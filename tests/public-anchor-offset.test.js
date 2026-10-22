@@ -1,5 +1,5 @@
-// Value: protects=다른 페이지의 '문의'·'참여 안내' 링크(/#contact, /work#programs)나 건너뛰기 링크로 이동하거나 글자 크기를 바꾼 뒤 앵커로 가도 대상 윗부분이 sticky 헤더 뒤에 가려지지 않고, Shift+Tab으로 돌아간 링크의 포커스 링도 가려지지 않으며, 헤더 메뉴로 포커스가 가도 페이지가 튀지 않음;
-//   fails_when=style.css의 앵커·포커스 scroll-margin-top이나 footer.php의 --header-h 갱신(첫 측정·ResizeObserver)이 빠지거나 이름이 어긋나거나, 여백이 헤더보다 크게 잡히거나, html에 scroll-padding을 다시 걸어 헤더 포커스 때 페이지가 튀거나, footer 스크립트가 예외로 멈춤;
+// Value: protects=다른 페이지의 '문의'·'참여 안내' 링크(/#contact, /work#programs)나 건너뛰기 링크로 이동하거나 글자 크기를 바꾼 뒤 앵커로 가도 대상 윗부분이 sticky 헤더 뒤에 가려지지 않고, Shift+Tab으로 돌아간 링크의 포커스 링도 가려지지 않으며, 헤더 메뉴로 포커스가 가도 페이지가 튀지 않고, 모바일 메뉴를 연 채 Tab으로 본문에 가면 메뉴가 닫힘;
+//   fails_when=style.css의 앵커·포커스 scroll-margin-top이나 footer.php의 --header-h 갱신(첫 측정·ResizeObserver)이 빠지거나 이름이 어긋나거나, 여백이 헤더보다 크게 잡히거나, html에 scroll-padding을 다시 걸어 헤더 포커스 때 페이지가 튀거나, footer.php의 focusout 메뉴 닫기가 빠지거나, footer 스크립트가 예외로 멈춤;
 //   why_new=다른 테스트는 HTML 문자열·HTTP 상태만 보고(public-http-smoke.sh는 /#contact가 200인지만 확인) 실제 스크롤 위치를 재는 브라우저 테스트가 없음; seam=none;
 //   no_claim=Chrome 헤드리스 한 엔진만 측정(Safari·Firefox·실기기 미확인), 브라우저 글자 크기는 Page.setFontSizes로 흉내 냄, 키보드는 /about의 정해진 경우만 잼, 섹션 윗선의 1px 겹침 자체는 고정하지 않음(스크롤 반올림 ±0.5px)
 // 실행: SITE_BASE_URL=http://localhost:8080/younglabor node --test tests/public-anchor-offset.test.js (Chrome 필요, 다른 경로면 CHROME_BIN 지정)
@@ -30,12 +30,20 @@ const cases = [
 const userAgent = 'Mozilla/5.0 (younglabor-anchor-bot)';
 const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'yl-anchor-offset-'));
 const chrome = spawn(chromeBin, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${userDataDir}`, `--user-agent=${userAgent}`, '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
-// Chrome이 프로필 쓰기를 끝내고 종료한 뒤에 임시 프로필을 지운다
-const cleanup = () => new Promise((resolve) => {
-    if (chrome.exitCode !== null || chrome.signalCode !== null) return resolve();
-    chrome.once('exit', resolve);
+const exited = (ms) => new Promise((resolve) => {
+    if (chrome.exitCode !== null || chrome.signalCode !== null) return resolve(true);
+    const timer = setTimeout(() => resolve(false), ms);
+    chrome.once('exit', () => { clearTimeout(timer); resolve(true); });
+});
+// Chrome이 프로필 쓰기를 끝내고 종료한 뒤에 임시 프로필을 지운다. SIGTERM에 5초 안에 끝나지 않으면 SIGKILL로 올려 테스트가 멈추지 않게 한다
+const cleanup = async () => {
     chrome.kill();
-}).then(() => fs.rmSync(userDataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+    if (!await exited(5000)) { chrome.kill('SIGKILL'); await exited(2000); }
+    // Chrome 하위 프로세스가 stderr를 물고 남아도 Node가 끝나도록 파이프를 닫는다
+    chrome.stderr.destroy();
+    // 프로필을 못 지워도 테스트 결과는 바꾸지 않는다
+    try { fs.rmSync(userDataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch (error) { console.warn(`임시 프로필을 지우지 못했습니다(${userDataDir}): ${error.message}`); }
+};
 const watchdog = setTimeout(() => { console.error('시간 초과(60초)'); cleanup().finally(() => process.exit(1)); }, 60000);
 
 const devtoolsPort = new Promise((resolve, reject) => {
@@ -118,11 +126,6 @@ async function pageTarget(port) {
         if (errorText) throw new Error(`${url} 열기 실패: ${errorText}`);
         await loaded;
     };
-    // 서버가 꺼졌거나 주소가 틀리면 오류 페이지를 재지 않도록 먼저 상태를 확인한다
-    for (const pagePath of new Set([...cases.map((test) => test.path), '/about'].map((url) => url.split('#')[0]))) {
-        const response = await fetch(base + pagePath, { headers: { 'user-agent': userAgent } });
-        assert.equal(response.status, 200, `${base + pagePath}가 200을 반환해야 합니다(SITE_BASE_URL·서버 확인)`);
-    }
     const noExceptions = (label) => assert.deepEqual(exceptions.splice(0), [], `${label}: 공개 페이지 스크립트에서 예외가 났습니다`);
     const openPage = async (width, scale, pagePath) => {
         // 앞 경우와 해시만 다른 주소면 같은 문서 안 이동이라 load 이벤트가 없다. 빈 페이지를 거쳐 매번 새로 연다.
@@ -130,6 +133,10 @@ async function pageTarget(port) {
         await page.send('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false });
         await fontSizes(scale);
         await navigate(base + pagePath);
+        // 서버가 꺼졌거나 주소가 틀리면 오류 페이지를 재지 않도록 상태를 확인한다. Node fetch로 미리 확인하면 keep-alive 연결이 남아
+        // 연결을 하나씩만 받는 서버(httpd -X 미리보기)에서 Chrome 요청이 수십 초 멈춘다
+        const status = await evaluate(`performance.getEntriesByType('navigation')[0]?.responseStatus`);
+        assert.equal(status, 200, `${base + pagePath}가 200을 반환해야 합니다(SITE_BASE_URL·서버 확인)`);
         await evaluate(settle);
     };
 
@@ -207,6 +214,22 @@ async function pageTarget(port) {
         noExceptions(check.label);
         assert.ok(after.moved, `${check.label}: 포커스가 기대한 헤더 요소로 가지 않았습니다`);
         assert.ok(Math.abs(after.scrollY - before) <= 1, `${check.label}: 페이지가 ${(before - after.scrollY).toFixed(0)}px 움직였습니다`);
+    }
+
+    // 모바일 메뉴를 연 채 Tab으로 본문에 가면 메뉴가 닫혀야 한다. 드롭다운은 --header-h에 들어가지 않아 열려 있으면 바로 아래 본문 포커스를 가린다
+    {
+        const label = '375px · 100% · / 모바일 메뉴에서 Tab으로 본문';
+        await openPage(375, 1, '/');
+        // 다음 본문 요소를 드롭다운이 덮는 높이(헤더 아래 200px)에 둬서, 브라우저가 스크롤하지 않고 그 자리에서 포커스하게 한다
+        const prepared = await evaluate(`(() => { document.documentElement.style.scrollBehavior = 'auto'; const first = [...document.querySelectorAll('main a[href], main button, main input, main select, main textarea')].find((el) => el.offsetParent); first.dataset.anchorTarget = '1'; scrollTo(0, first.getBoundingClientRect().top + scrollY - 200); document.querySelector('.mobile-menu-btn').click(); const links = document.querySelectorAll('#nav a'); links[links.length - 1].focus({ preventScroll: true }); return { open: document.getElementById('nav').classList.contains('active'), inNav: !!document.activeElement.closest('#nav') }; })()`);
+        assert.ok(prepared.open && prepared.inNav, `${label}: 준비 실패(메뉴가 열리지 않았거나 마지막 메뉴 링크에 포커스하지 못함)`);
+        await keyPress('Tab', 'Tab', 9);
+        await evaluate(settle);
+        const after = await evaluate(`(() => { const el = document.activeElement; const r = el.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + Math.min(r.width, 40) / 2, r.top + r.height / 2); return { isTarget: el.dataset.anchorTarget === '1', open: document.getElementById('nav').classList.contains('active'), expanded: document.querySelector('.mobile-menu-btn').getAttribute('aria-expanded'), visible: !!hit && el.contains(hit) }; })()`);
+        noExceptions(label);
+        assert.ok(after.isTarget, `${label}: Tab이 첫 본문 요소로 이동하지 않았습니다`);
+        assert.ok(!after.open && after.expanded === 'false', `${label}: 포커스가 헤더 밖으로 나갔는데 메뉴가 열려 있습니다`);
+        assert.ok(after.visible, `${label}: 포커스된 본문 요소가 다른 요소에 가려집니다`);
     }
     page.close();
 })().then(() => { clearTimeout(watchdog); return cleanup(); }, (error) => { console.error(error); clearTimeout(watchdog); return cleanup().finally(() => process.exit(1)); });

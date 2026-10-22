@@ -52,6 +52,8 @@
         setHeaderHeight();
         if ('ResizeObserver' in window) new ResizeObserver(setHeaderHeight).observe(siteHeader);
         else window.addEventListener('resize', setHeaderHeight);
+        // 모바일 메뉴를 연 채 Tab으로 헤더 밖에 포커스가 가면 메뉴를 닫는다. 드롭다운은 --header-h에 들어가지 않아 열려 있으면 본문 포커스를 가린다
+        siteHeader.addEventListener('focusout', event => { if (event.relatedTarget && !siteHeader.contains(event.relatedTarget) && document.getElementById('nav').classList.contains('active')) toggleMenu(); });
     }
 
     if ('IntersectionObserver' in window) {
