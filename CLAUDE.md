@@ -144,7 +144,7 @@ Provides global helpers: `env()`, `url()`, `isLocal()`, `isProduction()`, `detec
 GitHub Actions (`.github/workflows/deploy.yml`) → `main` push → HMAC-signed webhook → `api/deploy.php` on the 카페24 server downloads the repo ZIP and overwrites files. See `DEPLOYMENT.md` for the full flow, excluded files, and troubleshooting.
 
 - Secret: `DEPLOY_SECRET` must match between GitHub Secrets and server `.env`
-- Deploy excludes `.env*`, `.git`, `.github`, `CLAUDE.md`, `.claude`, `deploy.log`
+- Deploy excludes `.env*`, `.git`, `.github`, `.gitignore`, `CLAUDE.md`, `.claude`, `deploy.log`, `tests`, `scripts` (source of truth: `$CONFIG['exclude']` in `api/deploy.php`)
 - Status: `gh run list --limit 5`; re-run: `gh run rerun <run-id>`
 - **Prune sync (opt-in)**: set `DEPLOY_PRUNE_REMOVED=true` in server `.env` to also delete files on production that were removed from git. Always protects the exclude list above plus anything matching the deployed `.gitignore` (e.g. `data/file/notices/*` user uploads). Defaults to `false` — review `api/deploy.php`'s prune block before enabling on a live server.
 - **DB migration**: production has no PHP CLI and code deploy never touches the DB. Run the manual **Migrate Cafe24 DB** workflow (`.github/workflows/migrate.yml`): `status` is read-only, `apply` runs `migrateRenewal()` + `seedRenewal()` (idempotent; back up the DB first). `gh workflow run migrate.yml -f mode=status`. Deploy and migrate share a server-side `flock` on `deploy.log`; a request that arrives while another runs gets 409.
