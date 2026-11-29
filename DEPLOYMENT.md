@@ -21,7 +21,7 @@ PR 병합 → main push → GitHub Actions(Deploy to Cafe24) → 서명된 webho
 
 ### 2단계: 서버 수신 (`api/deploy.php`)
 1. POST만 허용, HMAC 서명 검증 (서버 `.env`에 `DEPLOY_SECRET`이 없으면 거부)
-2. `deploy.log`에 배타적 잠금(`flock`) — 다른 배포나 DB 이관이 실행 중이면 409로 거부
+2. `deploy.log`에 배타적 잠금(`flock`) — 다른 배포나 DB 이관이 실행 중이면 409로 거부. 단 `deploy.log`를 열 수 없거나 서버가 `flock`을 지원하지 않으면 **잠금 없이 진행**하므로, 이때는 동시 실행이 409로 막힌다는 보장이 없습니다 ([동시 실행 잠금](#동시-실행-잠금) 참고)
 3. `push` 이벤트이고 `ref`가 `refs/heads/main`인지 확인 (아니면 무시하고 200)
 4. GitHub API에서 `main` ZIP(zipball) 다운로드 후 해제
 5. 제외 목록을 뺀 모든 파일을 서버에 덮어쓰기
@@ -90,8 +90,14 @@ gh workflow run migrate.yml -f mode=apply
 
 - `main` ref에서만 실행됩니다.
 - 요청에 `requested_at`(Unix 시각)이 들어가고, 서버 시각과 300초 넘게 차이 나면 재사용 요청으로 보고 거부합니다.
-- 배포와 이관은 서버의 같은 `flock` 잠금을 쓰므로 동시에 오면 나중 요청이 409를 받습니다. 워크플로는 이관 전용 concurrency 그룹(`cafe24-db-migration`)을 써서 대기 중인 배포를 취소하지 않습니다.
+- 배포와 이관은 서버의 같은 `flock` 잠금을 쓰므로 동시에 오면 나중 요청이 409를 받습니다(잠금이 동작할 때만 — 아래 [동시 실행 잠금](#동시-실행-잠금)). 워크플로는 이관 전용 concurrency 그룹(`cafe24-db-migration`)을 써서 대기 중인 배포를 취소하지 않습니다.
 - 응답에 `Ignored event: migrate`가 오면 서버의 `deploy.php`가 옛 버전입니다. Deploy to Cafe24를 다시 실행한 뒤 이관을 재시도하세요.
+
+### 동시 실행 잠금
+서버는 `deploy.log`를 잠금 파일로 씁니다. 파일을 열 수 없거나(권한·디스크 문제) 파일 시스템이 `flock`을 지원하지 않으면 요청을 거부하지 않고 **잠금 없이** 처리합니다. 이 경우 배포와 이관이 겹쳐도 409가 나지 않으므로:
+
+- 사이트 루트에 `deploy.log`가 만들어지고 웹 서버 사용자가 쓸 수 있는지 확인합니다. 로그가 쌓이지 않으면 파일을 열 수 없는 상태라 잠금도 동작하지 않습니다. 로그가 쌓여도 호스팅 파일 시스템이 `flock`을 지원하지 않을 수 있습니다.
+- 잠금이 동작한다고 확인하기 전까지는 순서를 직접 지킵니다: 진행 중인 Deploy to Cafe24 실행이 끝난 것을 `gh run list --workflow deploy.yml`로 확인한 뒤 이관을 실행하고, 이관 중에는 `main`에 병합하지 않습니다.
 
 ## 설정
 
