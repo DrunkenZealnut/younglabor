@@ -156,6 +156,7 @@ GitHub Actions (`.github/workflows/deploy.yml`) → `main` push → HMAC-signed 
 Some content is hard-coded instead of DB-managed (`content_posts`):
 
 - `research/semiconductor-textbook.php` — 『반도체고등학교 노동안전교과서 제작을 위한 기초연구보고서』(2026.11) 소개. Copy (stats, findings, 15장 목차) lives in PHP arrays at the top of the file; PDF is `assets/files/semiconductor-textbook-basic-research-2026.pdf` (1104판). Linked from the home page (`report-feature` block after '네 가지 방식') and the top of `resources/index.php`. Styles: `.report-*` at the end of `assets/css/style.css`. Test: `tests/research-report-page.test.php`.
+- `apps.php` (`/apps`) — 청쎈이 만든 앱 소개(SafeCam·기초 노동상담, 2026.11 App Store 출시). 문구는 각 앱 스토어 설명에서 확인한 것만 PHP 배열에 둔다. 이미지 `assets/images/apps/`(스크린샷: SafeCam은 App Store, 기초 노동상담은 laborconsult `mobile/store/screenshots`). Google Play는 미공개라 링크 없음. 진입: `tools.php`·`resources/index.php` 배너, 푸터 '앱'. Styles: `.app-*`. Test: `tests/apps-page.test.php`.
 - To replace the report, overwrite the PDF at the same path (`assetUrl()` cache-busts by mtime) and update the copy if numbers change.
 
 ## External APIs

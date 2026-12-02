@@ -856,3 +856,45 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .resources-feature { margin-bottom: 3rem; }
 @media (max-width: 1100px) { .report-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .report-findings { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .report-stats, .report-findings, .report-download-layout, .report-feature { grid-template-columns: 1fr; } .report-download-layout, .report-feature { gap: 2rem; } .report-chapters li { grid-template-columns: 3.75rem 1fr; } }
+
+/* 앱 소개 (apps.php) */
+.app-jump { display: flex; flex-wrap: wrap; gap: 0; margin-top: 2.5rem; border: var(--hairline); width: fit-content; max-width: 100%; }
+.app-jump a { display: flex; align-items: center; gap: .9rem; padding: .9rem 1.4rem; color: var(--color-ink); font-weight: 650; text-decoration: none; }
+.app-jump a + a { border-left: var(--hairline); }
+.app-jump a:hover { background: var(--color-lime); }
+.app-jump img { width: 40px; height: 40px; }
+.app-intro { display: grid; grid-template-columns: 1.6fr 1fr; gap: clamp(2rem, 5vw, 5rem); align-items: start; margin-bottom: clamp(3rem, 6vw, 5rem); }
+.app-title { display: flex; align-items: center; gap: 1.5rem; margin-bottom: 1.75rem; }
+.app-title img { width: 88px; height: 88px; flex-shrink: 0; border: var(--hairline); }
+.app-title .eyebrow { margin-bottom: .4rem; }
+.app-title h2 { font-size: clamp(2.4rem, 6vw, 4.5rem); line-height: 1.05; letter-spacing: -.06em; font-weight: 800; }
+.app-tagline { font-size: clamp(1.25rem, 2.4vw, 1.75rem); line-height: 1.5; letter-spacing: -.03em; font-weight: 700; margin-bottom: 1.25rem; max-width: 40rem; }
+.app-lead { line-height: 1.9; margin-bottom: 2rem; max-width: 42rem; }
+.app-subtitle { font-size: var(--fs-caption, .875rem); color: var(--color-gray); font-weight: 600; margin: 0 0 1rem; }
+.app-features { margin-bottom: clamp(3rem, 6vw, 5rem); }
+.app-features h4 { font-size: 1.3rem; letter-spacing: -.04em; line-height: 1.4; margin: 1.1rem 0 .8rem; }
+.app-features li:first-child { background: var(--color-lime); }
+.app-screens { display: grid; grid-template-columns: repeat(3, minmax(0, 220px)); gap: clamp(1rem, 3vw, 2.5rem); margin-bottom: clamp(3rem, 6vw, 5rem); }
+.app-screens figure { margin: 0; min-width: 0; }
+.app-screens img { display: block; width: 100%; height: auto; border: var(--hairline); background: #fff; }
+.app-screens figcaption { margin-top: .8rem; font-size: .9rem; line-height: 1.6; }
+.app-notes { display: grid; grid-template-columns: 2fr 1fr; gap: clamp(2rem, 5vw, 5rem); border-top: var(--hairline); padding-top: 2rem; }
+.app-notes .notice-panel p { line-height: 1.85; }
+.app-links { list-style: none; border-top: var(--hairline); }
+.app-links li { border-bottom: var(--hairline); }
+.app-links a { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem 0; color: var(--color-ink); font-weight: 600; text-decoration: none; }
+.app-links a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.app-download-list { display: flex; flex-direction: column; align-items: stretch; gap: 1rem; align-self: center; }
+.app-feature-badges { display: flex; gap: .75rem; margin-bottom: 1rem; }
+.app-feature-badges img { width: 48px; height: 48px; border: var(--hairline); }
+@media (max-width: 760px) {
+    .app-intro, .app-notes { grid-template-columns: 1fr; }
+    .app-title { gap: 1rem; }
+    .app-title img { width: 64px; height: 64px; }
+    .app-screens { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
+    .app-screens figcaption { font-size: .8rem; }
+    .app-jump { width: 100%; }
+    .app-jump a { flex: 1 1 100%; }
+    .app-jump a + a { border-left: 0; border-top: var(--hairline); }
+}
+.app-feature { background: #fff; margin-bottom: 3rem; }
