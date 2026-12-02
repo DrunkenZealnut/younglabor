@@ -21,6 +21,15 @@ require_once __DIR__ . '/includes/header.php';
 
 <section class="section">
     <div class="container">
+        <article class="report-feature app-feature">
+            <div>
+                <div class="app-feature-badges"><img src="<?php echo htmlspecialchars(assetUrl('assets/images/apps/safecam-icon.png'), ENT_QUOTES, 'UTF-8'); ?>" width="48" height="48" alt=""><img src="<?php echo htmlspecialchars(assetUrl('assets/images/apps/laborconsult-icon.png'), ENT_QUOTES, 'UTF-8'); ?>" width="48" height="48" alt=""></div>
+                <p class="eyebrow">앱 · 2026.11 App Store 출시</p>
+                <h2><a href="<?php echo htmlspecialchars(url('apps'), ENT_QUOTES, 'UTF-8'); ?>">SafeCam과 기초 노동상담,<br>이제 iPhone 앱으로 쓸 수 있습니다.</a></h2>
+                <p>작업장의 위험을 찍어 기록하는 SafeCam, 노동법 질문에 근거와 함께 답하는 기초 노동상담. 두 앱 모두 무료이고 계정 없이 쓸 수 있습니다.</p>
+            </div>
+            <div class="report-feature-actions"><a class="btn-cta" href="<?php echo htmlspecialchars(url('apps'), ENT_QUOTES, 'UTF-8'); ?>">앱 소개 보기 <span aria-hidden="true">↗</span></a></div>
+        </article>
         <div class="tool-grid">
         <?php foreach (siteTools() as $tool): ?>
             <article class="tool-card">
