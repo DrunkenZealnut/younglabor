@@ -5,10 +5,14 @@ require_once __DIR__ . '/../includes/Database.php';
 require_once __DIR__ . '/../includes/PageTracker.php';
 require_once __DIR__ . '/../includes/Services.php';
 
-$slug = isset($_GET['slug']) && is_string($_GET['slug']) ? $_GET['slug'] : '';
+// slug는 주소 경로에서 읽는다. .htaccess의 QSA가 ?slug=를 뒤에 붙이면 $_GET['slug']가 덮어써지기 때문
+$requestPath = (string)parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
+if (preg_match('~/services/([a-z0-9-]+)/?$~', $requestPath, $match)) $slug = $match[1];
+else $slug = isset($_GET['slug']) && is_string($_GET['slug']) ? $_GET['slug'] : '';
 $service = siteService($slug);
 $types = siteServiceTypes();
 $currentPage = 'services';
+$currentServiceSlug = $service['slug'] ?? '';
 
 if (!$service) {
     http_response_code(404);

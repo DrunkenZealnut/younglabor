@@ -63,6 +63,14 @@ foreach (['RewriteRule ^services/?$ services/index.php', 'RewriteRule ^services/
 $apps = file_get_contents($root . '/apps.php');
 if (strpos($apps, "header('Location: ' . url('services'), true, 301)") === false) fail('apps.php가 /services로 301 리다이렉트하지 않습니다.');
 if (strpos(file_get_contents($root . '/services/view.php'), 'http_response_code(404)') === false) fail('없는 서비스 주소는 404여야 합니다.');
+// /services/laborgame?slug=safecam: QSA가 붙인 쿼리가 경로의 slug를 덮지 않아야 한다
+$_SERVER['REQUEST_URI'] = '/younglabor/services/laborgame?slug=safecam';
+$_GET = ['slug' => 'safecam'];
+ob_start();
+try { (function () use ($root) { global $site, $theme; include $root . '/services/view.php'; })(); } finally { $html = ob_get_clean(); }
+if (strpos($html, '<h1 id="service-title">노동인권게임</h1>') === false) fail('경로 slug 대신 쿼리 slug로 서비스를 골랐습니다.');
+if (strpos($html, 'href="' . url('services/laborgame') . '" aria-current="page"') === false) fail('헤더 하위 메뉴가 현재 서비스를 aria-current로 표시하지 않습니다.');
+if (preg_match('~nav-group-link[^>]*aria-current~', $html)) fail('상세 페이지에서 서비스 목록 링크에 aria-current가 붙었습니다.');
 
 // 헤더 '서비스' 메뉴는 데이터에서 그리고, 펼침 단추에 aria-expanded·aria-controls가 있다
 $header = file_get_contents($root . '/includes/header.php');

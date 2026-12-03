@@ -54,7 +54,12 @@
         };
         toggle.addEventListener('click', () => setOpen(!group.classList.contains('open')));
         // Esc는 document에서 받는다: Safari는 마우스로 누른 단추에 포커스를 주지 않아 group 안에서 keydown이 안 생길 수 있다
-        document.addEventListener('keydown', event => { if (event.key === 'Escape' && group.classList.contains('open')) { event.stopImmediatePropagation(); setOpen(false); toggle.focus(); } }, true);
+        const toggleShown = () => toggle.offsetParent !== null;
+        document.addEventListener('keydown', event => { if (event.key === 'Escape' && group.classList.contains('open') && toggleShown()) { event.stopImmediatePropagation(); setOpen(false); toggle.focus(); } }, true);
+        // 마우스로 열어 단추에 포커스가 없었어도, 포커스가 그룹 밖으로 가면 닫는다
+        document.addEventListener('focusin', event => { if (!group.contains(event.target)) setOpen(false); });
+        // 모바일 폭으로 바뀌면 단추가 숨으므로 열린 상태를 지운다
+        window.matchMedia('(max-width: 799px)').addEventListener('change', event => { if (event.matches) setOpen(false); });
         group.addEventListener('focusout', event => { if (event.relatedTarget && !group.contains(event.relatedTarget)) setOpen(false); });
         // 바깥 누르기는 pointerdown: iOS Safari는 클릭할 수 없는 곳을 탭하면 click을 보내지 않는다
         document.addEventListener('pointerdown', event => { if (!group.contains(event.target)) setOpen(false); });

@@ -918,7 +918,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
     .nav-submenu-all { grid-column: 1 / -1; padding-top: 1rem !important; font-size: .9rem !important; }
 }
 @media (max-width: 799px) {
-    /* 모바일 메뉴 안에서는 하위 메뉴를 펼쳐 둔다 */
+    /* 모바일 메뉴 안에서는 하위 메뉴를 펼쳐 둔다. 낮은 화면에서도 끝까지 닿도록 메뉴를 화면 높이 안에서 스크롤 */
+    .nav { max-height: calc(100vh - var(--header-h, 76px)); max-height: calc(100dvh - var(--header-h, 76px)); overflow-y: auto; overscroll-behavior: contain; }
     .nav-group { flex-wrap: wrap; }
     .nav-group-link { flex: 1 0 100%; }
     .nav-submenu { display: block; flex: 1 0 100%; border-left: var(--hairline); padding-left: 1rem; margin-bottom: .5rem; }

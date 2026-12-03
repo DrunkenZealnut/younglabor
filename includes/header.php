@@ -36,7 +36,7 @@ if (!isset($pageUrl)) $pageUrl = url($currentPage === 'home' ? '' : $currentPage
                 <?php endforeach; ?>
                 <?php // '서비스' 묶음: 링크는 목록(/services), ▾ 단추는 앱·웹 하위 메뉴(includes/Services.php에서 자동). JS 없으면 단추는 숨고 링크만 남는다 ?>
                 <div class="nav-group<?php echo $currentPage==='services'?' active':''; ?>">
-                    <a class="nav-group-link<?php echo $currentPage==='services'?' active':''; ?>" href="<?php echo serviceEscape(url('services')); ?>"<?php echo $currentPage==='services'?' aria-current="page"':''; ?>>서비스</a>
+                    <a class="nav-group-link<?php echo $currentPage==='services'?' active':''; ?>" href="<?php echo serviceEscape(url('services')); ?>"<?php echo $currentPage==='services'&&empty($currentServiceSlug)?' aria-current="page"':''; ?>>서비스</a>
                     <button class="nav-group-toggle" type="button" aria-expanded="false" aria-controls="nav-services"><span class="sr-only">서비스 하위 메뉴 펼치기</span><span class="nav-group-caret" aria-hidden="true"></span></button>
                     <div class="nav-submenu" id="nav-services">
                         <?php foreach (siteServicesByType() as $type => $group): ?>
@@ -44,7 +44,7 @@ if (!isset($pageUrl)) $pageUrl = url($currentPage === 'home' ? '' : $currentPage
                             <p class="nav-submenu-label" id="nav-services-<?php echo serviceEscape($type); ?>"><?php echo serviceEscape($group['meta']['title']); ?></p>
                             <ul aria-labelledby="nav-services-<?php echo serviceEscape($type); ?>">
                                 <?php foreach ($group['services'] as $navService): ?>
-                                <li><a href="<?php echo serviceEscape(serviceUrl($navService)); ?>"><?php echo serviceEscape($navService['name']); ?></a></li>
+                                <li><a href="<?php echo serviceEscape(serviceUrl($navService)); ?>"<?php echo ($currentServiceSlug ?? '')===$navService['slug']?' aria-current="page"':''; ?>><?php echo serviceEscape($navService['name']); ?></a></li>
                                 <?php endforeach; ?>
                             </ul>
                         </div>
