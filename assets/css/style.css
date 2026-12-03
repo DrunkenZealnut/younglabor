@@ -857,7 +857,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 @media (max-width: 1100px) { .report-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .report-findings { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .report-stats, .report-findings, .report-download-layout, .report-feature { grid-template-columns: 1fr; } .report-download-layout, .report-feature { gap: 2rem; } .report-chapters li { grid-template-columns: 3.75rem 1fr; } }
 
-/* 앱 소개 (apps.php) */
+/* 서비스 소개 공통 (services/view.php, 원래 apps.php에서 시작) */
 .app-jump { display: flex; flex-wrap: wrap; gap: 0; margin-top: 2.5rem; border: var(--hairline); width: fit-content; max-width: 100%; }
 .app-jump a { display: flex; align-items: center; gap: .9rem; padding: .9rem 1.4rem; color: var(--color-ink); font-weight: 650; text-decoration: none; }
 .app-jump a + a { border-left: var(--hairline); }

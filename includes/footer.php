@@ -53,9 +53,11 @@
             label.textContent = open ? '서비스 하위 메뉴 접기' : '서비스 하위 메뉴 펼치기';
         };
         toggle.addEventListener('click', () => setOpen(!group.classList.contains('open')));
-        group.addEventListener('keydown', event => { if (event.key === 'Escape' && group.classList.contains('open')) { event.stopPropagation(); setOpen(false); toggle.focus(); } });
+        // Esc는 document에서 받는다: Safari는 마우스로 누른 단추에 포커스를 주지 않아 group 안에서 keydown이 안 생길 수 있다
+        document.addEventListener('keydown', event => { if (event.key === 'Escape' && group.classList.contains('open')) { event.stopImmediatePropagation(); setOpen(false); toggle.focus(); } }, true);
         group.addEventListener('focusout', event => { if (event.relatedTarget && !group.contains(event.relatedTarget)) setOpen(false); });
-        document.addEventListener('click', event => { if (!group.contains(event.target)) setOpen(false); });
+        // 바깥 누르기는 pointerdown: iOS Safari는 클릭할 수 없는 곳을 탭하면 click을 보내지 않는다
+        document.addEventListener('pointerdown', event => { if (!group.contains(event.target)) setOpen(false); });
     });
 
     document.addEventListener('keydown', event => { if(event.key === 'Escape' && document.getElementById('nav').classList.contains('active')) { toggleMenu(); document.querySelector('.mobile-menu-btn').focus(); } });
