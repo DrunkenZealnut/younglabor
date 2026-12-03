@@ -8,7 +8,7 @@ if (expectedClubState && !['open', 'closed'].includes(expectedClubState)) {
 }
 
 (async () => {
-    for (const path of ['/', '/about', '/work', '/work/incubating/2026', '/work/programs/2026-youth-labor', '/youth-labor', '/board', '/resources/', '/tools', '/club']) {
+    for (const path of ['/', '/about', '/work', '/work/incubating/2026', '/work/programs/2026-youth-labor', '/youth-labor', '/board', '/resources/', '/tools', '/club', '/services', '/services/laborgame']) {
         const response = await fetch(base + path, { headers });
         assert.equal(response.status, 200, `${path} must return 200`);
         assert.equal(response.redirected, false, `${path} must not redirect`);

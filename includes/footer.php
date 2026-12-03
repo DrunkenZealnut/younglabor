@@ -6,7 +6,7 @@
             <div class="footer-grid">
                 <div class="footer-brand">
             <nav class="footer-menu" aria-label="푸터 메뉴">
-                <?php foreach(['about'=>'단체소개','work'=>'사업소개','youth-labor'=>'청년과노동','board'=>'게시판','resources'=>'자료실','tools'=>'온라인 도구','apps'=>'앱','privacy'=>'개인정보 안내'] as $path=>$label): ?><a href="<?php echo publicEscape(url($path)); ?>"><?php echo $label; ?></a><?php endforeach; ?>
+                <?php foreach(['about'=>'단체소개','work'=>'사업소개','youth-labor'=>'청년과노동','board'=>'게시판','resources'=>'자료실','tools'=>'온라인 도구','services'=>'서비스','privacy'=>'개인정보 안내'] as $path=>$label): ?><a href="<?php echo publicEscape(url($path)); ?>"><?php echo $label; ?></a><?php endforeach; ?>
             </nav>
                     <div class="footer-wordmark"><?php echo htmlspecialchars('청쎈', ENT_QUOTES, 'UTF-8'); ?></div>
                     <p class="footer-copyright">&copy; <?php echo date('Y'); ?> <?php echo htmlspecialchars($site['name'], ENT_QUOTES, 'UTF-8'); ?></p>
@@ -42,6 +42,21 @@
         btn.setAttribute('aria-label', isOpen ? '메뉴 닫기' : '메뉴 열기');
         btn.textContent = isOpen ? '✕' : '☰';
     }
+
+    // 헤더 '서비스' 하위 메뉴(데스크톱 드롭다운). 모바일 메뉴에서는 CSS가 하위 메뉴를 펼쳐 두고 단추를 숨긴다
+    document.querySelectorAll('.nav-group').forEach(group => {
+        const toggle = group.querySelector('.nav-group-toggle');
+        const label = toggle.querySelector('.sr-only');
+        const setOpen = open => {
+            group.classList.toggle('open', open);
+            toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            label.textContent = open ? '서비스 하위 메뉴 접기' : '서비스 하위 메뉴 펼치기';
+        };
+        toggle.addEventListener('click', () => setOpen(!group.classList.contains('open')));
+        group.addEventListener('keydown', event => { if (event.key === 'Escape' && group.classList.contains('open')) { event.stopPropagation(); setOpen(false); toggle.focus(); } });
+        group.addEventListener('focusout', event => { if (event.relatedTarget && !group.contains(event.relatedTarget)) setOpen(false); });
+        document.addEventListener('click', event => { if (!group.contains(event.target)) setOpen(false); });
+    });
 
     document.addEventListener('keydown', event => { if(event.key === 'Escape' && document.getElementById('nav').classList.contains('active')) { toggleMenu(); document.querySelector('.mobile-menu-btn').focus(); } });
 
