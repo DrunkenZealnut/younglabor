@@ -59,7 +59,13 @@
         // 마우스로 열어 단추에 포커스가 없었어도, 포커스가 그룹 밖으로 가면 닫는다
         document.addEventListener('focusin', event => { if (!group.contains(event.target)) setOpen(false); });
         // 모바일 폭으로 바뀌면 단추가 숨으므로 열린 상태를 지운다
-        window.matchMedia('(max-width: 799px)').addEventListener('change', event => { if (event.matches) setOpen(false); });
+        if (window.matchMedia) {
+            const mobileQuery = window.matchMedia('(max-width: 799px)');
+            const closeOnMobile = event => { if (event.matches) setOpen(false); };
+            // 구형 Safari(14 이전)는 MediaQueryList.addEventListener가 없어 addListener로 대신한다. 예외가 나면 아래 스크립트가 모두 멈춘다
+            if (mobileQuery.addEventListener) mobileQuery.addEventListener('change', closeOnMobile);
+            else if (mobileQuery.addListener) mobileQuery.addListener(closeOnMobile);
+        }
         group.addEventListener('focusout', event => { if (event.relatedTarget && !group.contains(event.relatedTarget)) setOpen(false); });
         // 바깥 누르기는 pointerdown: iOS Safari는 클릭할 수 없는 곳을 탭하면 click을 보내지 않는다
         document.addEventListener('pointerdown', event => { if (!group.contains(event.target)) setOpen(false); });
