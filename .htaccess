@@ -32,6 +32,10 @@ RewriteRule ^youth-labor/([a-z0-9-]+)/?$ youth-labor/view.php?slug=$1 [L,QSA]
 RewriteRule ^board/?$ board/index.php [L,QSA]
 RewriteRule ^board/([a-z0-9-]+)/?$ board/view.php?slug=$1 [L,QSA]
 
+# 청쎈이 만든 서비스(앱·웹). 예전 /apps는 apps.php가 /services로 301
+RewriteRule ^services/?$ services/index.php [L,QSA]
+RewriteRule ^services/([a-z0-9-]+)/?$ services/view.php?slug=$1 [L,QSA]
+
 RewriteRule ^committee/?$ committee/index.php [L,QSA]
 RewriteRule ^admin/?$ admin/index.php [L,QSA]
 

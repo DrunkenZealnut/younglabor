@@ -2,6 +2,7 @@
 /** Shared public header. */
 require_once __DIR__ . '/SiteContent.php';
 require_once __DIR__ . '/WorkPresenter.php';
+require_once __DIR__ . '/Services.php';
 if (!isset($currentPage)) $currentPage = 'home';
 if (!isset($pageTitle)) $pageTitle = $site['name'];
 if (!isset($pageDescription)) $pageDescription = $site['slogan'];
@@ -33,6 +34,24 @@ if (!isset($pageUrl)) $pageUrl = url($currentPage === 'home' ? '' : $currentPage
                 <?php foreach (['about'=>'단체소개','work'=>'사업소개','youth-labor'=>'청년과노동','board'=>'게시판'] as $path=>$label): ?>
                 <a href="<?php echo publicEscape(url($path)); ?>"<?php echo $currentPage===$path?' class="active" aria-current="page"':''; ?>><?php echo $label; ?></a>
                 <?php endforeach; ?>
+                <?php // '서비스' 묶음: 링크는 목록(/services), ▾ 단추는 앱·웹 하위 메뉴(includes/Services.php에서 자동). JS 없으면 단추는 숨고 링크만 남는다 ?>
+                <div class="nav-group<?php echo $currentPage==='services'?' active':''; ?>">
+                    <a class="nav-group-link<?php echo $currentPage==='services'?' active':''; ?>" href="<?php echo serviceEscape(url('services')); ?>"<?php echo $currentPage==='services'&&empty($currentServiceSlug)?' aria-current="page"':''; ?>>서비스</a>
+                    <button class="nav-group-toggle" type="button" aria-expanded="false" aria-controls="nav-services"><span class="sr-only">서비스 하위 메뉴 펼치기</span><span class="nav-group-caret" aria-hidden="true"></span></button>
+                    <div class="nav-submenu" id="nav-services">
+                        <?php foreach (siteServicesByType() as $type => $group): ?>
+                        <div class="nav-submenu-group">
+                            <p class="nav-submenu-label" id="nav-services-<?php echo serviceEscape($type); ?>"><?php echo serviceEscape($group['meta']['title']); ?></p>
+                            <ul aria-labelledby="nav-services-<?php echo serviceEscape($type); ?>">
+                                <?php foreach ($group['services'] as $navService): ?>
+                                <li><a href="<?php echo serviceEscape(serviceUrl($navService)); ?>"<?php echo ($currentServiceSlug ?? '')===$navService['slug']?' aria-current="page"':''; ?>><?php echo serviceEscape($navService['name']); ?></a></li>
+                                <?php endforeach; ?>
+                            </ul>
+                        </div>
+                        <?php endforeach; ?>
+                        <a class="nav-submenu-all" href="<?php echo serviceEscape(url('services')); ?>">전체 서비스 보기 <span aria-hidden="true">→</span></a>
+                    </div>
+                </div>
             </nav>
         </div>
     </header>

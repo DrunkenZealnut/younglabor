@@ -156,7 +156,7 @@ GitHub Actions (`.github/workflows/deploy.yml`) → `main` push → HMAC-signed 
 Some content is hard-coded instead of DB-managed (`content_posts`):
 
 - `research/semiconductor-textbook.php` — 『반도체고등학교 노동안전교과서 제작을 위한 기초연구보고서』(2026.11) 소개. Copy (stats, findings, 15장 목차) lives in PHP arrays at the top of the file; PDF is `assets/files/semiconductor-textbook-basic-research-2026.pdf` (1104판). Linked from the home page (`report-feature` block after '네 가지 방식') and the top of `resources/index.php`. Styles: `.report-*` at the end of `assets/css/style.css`. Test: `tests/research-report-page.test.php`.
-- `apps.php` (`/apps`) — 청쎈이 만든 앱 소개(SafeCam·기초 노동상담, 2026.11 App Store 출시). 문구는 각 앱 스토어 설명에서 확인한 것만 PHP 배열에 둔다. 이미지 `assets/images/apps/`(스크린샷: SafeCam은 App Store, 기초 노동상담은 laborconsult `mobile/store/screenshots`). Google Play는 미공개라 링크 없음. 진입: `tools.php`·`resources/index.php` 배너, 푸터 '앱'. Styles: `.app-*`. Test: `tests/apps-page.test.php`.
+- 청쎈이 만든 서비스(앱·웹) — 데이터는 `includes/Services.php`의 `siteServices()` 한 곳. 항목 하나(`slug`·`type`(`app`|`web`)·문구·`screens` 등)를 더하면 `/services` 목록(`services/index.php`), `/services/{slug}` 소개(`services/view.php`), 헤더 '서비스' 하위 메뉴에 자동 반영된다. 종류를 늘리려면 `siteServiceTypes()`에 추가. 문구는 각 스토어 설명·사이트·저장소에서 확인한 것만 쓴다. 이미지: 앱 `assets/images/apps/`(세로 폰 화면), 웹 `assets/images/services/`(1280×800 사이트 캡처, `screenOrientation => 'landscape'`). Google Play는 미공개라 링크 없음. 예전 `/apps`(`apps.php`)는 `/services`로 301. 진입: 헤더·푸터 '서비스', `tools.php`·`resources/index.php` 배너. Styles: `.app-*`·`.service-*`·`.nav-group`/`.nav-submenu`. Test: `tests/services-page.test.php`.
 - To replace the report, overwrite the PDF at the same path (`assetUrl()` cache-busts by mtime) and update the copy if numbers change.
 
 ## External APIs
