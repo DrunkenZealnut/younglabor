@@ -28,7 +28,7 @@ foreach ($services as $service) {
         if ($ignored === 0) fail("$path가 .gitignore에 걸려 배포되지 않습니다.");
     }
 }
-foreach (['safecam' => 'app', 'laborconsult' => 'app', 'laborgame' => 'web'] as $slug => $type) {
+foreach (['safecam' => 'app', 'laborconsult' => 'app', 'laborgame' => 'web', 'safefactory' => 'web'] as $slug => $type) {
     $service = siteService($slug);
     if (!$service || $service['type'] !== $type) fail("$slug가 '$type' 서비스로 없습니다.");
 }
@@ -42,6 +42,7 @@ foreach ([
     'https://safecam-privacy.vercel.app/terms',
     'https://laborconsult.vercel.app/privacy.html',
     'https://laborgame.vercel.app/',
+    'https://safefactory.kr/',
     'AI 분석은 참고 정보이며 법적 효력이 없습니다.',
     '법률 자문이 아닙니다',
     '전문가의 감수를 아직 받지 않았습니다',

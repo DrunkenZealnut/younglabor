@@ -141,6 +141,43 @@ function siteServices(): array
                 ['label' => '선생님: 수업 열기', 'url' => 'https://laborgame.vercel.app/host'],
             ],
         ],
+        // SafeFactory: safefactory.kr 첫 화면·학습하기·MSDS·뉴스 페이지와 저장소(DrunkenZealnut/SafeFactory)에서 확인 (2026-12-03).
+        // 저장소상 노동법 도메인은 꺼져 있어([LABORLAW_DISABLED]) 노동법 기능은 쓰지 않는다
+        [
+            'slug' => 'safefactory',
+            'type' => 'web',
+            'name' => 'SafeFactory',
+            'tagline' => '반도체와 산업안전을 질문하고 배우는 AI 학습 플랫폼.',
+            'intro' => 'SafeFactory는 반도체 분야 특성화고 학생을 위한 반도체·산업안전 AI 학습 플랫폼입니다. NCS 반도체 학습자료, 안전교육 자료, KOSHA 가이드와 물질안전보건자료(MSDS)를 한곳에서 검색하고, 궁금한 것을 AI에게 물어볼 수 있습니다.',
+            'audience' => '반도체 분야 특성화고 학생과 교사, 산업안전을 배우려는 청년',
+            'primary' => ['label' => 'SafeFactory 열기', 'url' => 'https://safefactory.kr/'],
+            'features' => [
+                ['title' => 'AI 학습하기', 'body' => '질문을 입력하면 AI가 관련 자료를 검색해 답변을 만듭니다. "클린룸에서 지켜야 할 안전수칙", "반도체 현장실습 시 주의사항"처럼 자유롭게 묻거나 키워드로 찾을 수 있습니다.'],
+                ['title' => 'MSDS 검색', 'body' => '산업안전보건공단 물질안전보건자료를 화학물질 국문명·영문명, CAS 번호, UN 번호, KE 번호로 찾고, GHS 분류와 취급 주의사항을 확인합니다.'],
+                ['title' => '노동안전 뉴스', 'body' => '산업재해, 안전규정, 정책 변경 등 노동안전 뉴스를 자동으로 모아 사고사례·법령개정·반도체·특성화고·직업교육 같은 분류로 보여 줍니다.'],
+                ['title' => '반도체 8대 공정 지도', 'body' => '웨이퍼 제조부터 패키징까지 8대 공정을 관계도로 보여 주고, 공정을 눌러 관련 학습자료를 찾을 수 있습니다.'],
+                ['title' => '공유질문과 커뮤니티', 'body' => '다른 학생들이 AI에게 물어본 질문과 답변을 모아 보고, 질문/답변·정보 공유·자유 게시판에서 이야기를 나눕니다.'],
+            ],
+            'screenOrientation' => 'landscape',
+            'screens' => [
+                ['src' => 'assets/images/services/safefactory-home.jpg', 'caption' => '첫 화면 — AI 질문, 반도체 8대 공정 지도'],
+                ['src' => 'assets/images/services/safefactory-news.jpg', 'caption' => '노동안전 뉴스 — 사고사례·법령개정·반도체 등 분류별 뉴스'],
+            ],
+            'facts' => [
+                '이용' => '무료 · 웹 브라우저',
+                '자료' => 'NCS 반도체 · 안전교육 · KOSHA 가이드 · MSDS',
+                '운영' => '청년노동자인권센터',
+            ],
+            'notes' => [
+                'AI 답변은 참고용이며 법적 효력이 없습니다.',
+                '서비스는 제작 중이라 내용과 기능이 바뀔 수 있습니다. 외부 서비스로 이동하면 SafeFactory의 이용약관과 개인정보 처리방침이 적용됩니다.',
+            ],
+            'links' => [
+                ['label' => 'AI 학습하기', 'url' => 'https://safefactory.kr/learn'],
+                ['label' => 'MSDS 검색', 'url' => 'https://safefactory.kr/msds'],
+                ['label' => '노동안전 뉴스', 'url' => 'https://safefactory.kr/news'],
+            ],
+        ],
     ];
 }
 
