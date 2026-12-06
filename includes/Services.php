@@ -9,7 +9,7 @@
  * 항목 필드
  *   slug      주소 /services/{slug}. 공유된 뒤에는 바꾸지 않는다(소문자·숫자·하이픈)
  *   type      'app'(스토어 앱) | 'web'(웹사이트) | 'channel'(영상 채널) — siteServiceTypes()의 키
- *   status    (선택) 'upcoming'이면 준비 중. primary·features·screens·links를 비워 두고,
+ *   status    (선택) 'upcoming'이면 준비 중. primary·links는 비워 두고(features·screens는 선택),
  *             소개 페이지는 바로가기 대신 개설 예정 블록(facts의 '개설 예정', upcomingNote)과 문의 경로를 보여 준다
  *   name, tagline(한 줄), intro(소개 문단), audience(누가 쓰나요)
  *   icon      정사각형 아이콘(선택). 없으면 이름 첫 글자 블록을 그린다
@@ -184,7 +184,7 @@ function siteServices(): array
             ],
         ],
         // 유튜브 채널: 2027년 상반기 개설 예정. 채널 정보는 반도체영상제작하기 봇 답변(2026-12-07)에서 확인한 것만 쓴다.
-        // 채널 이름은 미정 — 정해지면 name·facts['채널 이름']을 바꾼다. 채널을 열면 status를 빼고 primary·links(채널 주소)를 채운다.
+        // 채널 이름은 미정 — 정해지면 name·facts['채널 이름']을 바꾼다. 채널을 열면 status를 빼고 primary·links(채널 주소)를 채우고, notes·intro·facts의 미개설 문구도 고친다.
         // 열리기 전에는 채널 주소, 구독자 수, 확정되지 않은 일정·이름·편성을 쓰지 않는다. 미리보기는 모두 AI 생성 이미지(표기 필수)
         [
             'slug' => 'youtube',

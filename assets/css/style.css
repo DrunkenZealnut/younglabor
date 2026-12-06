@@ -970,6 +970,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .service-upcoming-when { font-size: clamp(2.6rem, 7vw, 5.5rem); font-weight: 800; letter-spacing: -.06em; line-height: 1; }
 .service-upcoming-body { max-width: 30rem; line-height: 1.8; }
 .service-upcoming-body a { color: #fff; text-underline-offset: 4px; font-weight: 700; }
+.service-upcoming-body a:focus-visible { outline-color: #fff; }
 .service-ai-mark { display: block; margin-top: .2rem; font-size: .75rem; color: var(--color-gray); }
 .service-screens-note { margin: -.5rem 0 1.5rem; font-size: .9rem; line-height: 1.7; }
 .app-screens-many { grid-template-columns: repeat(5, minmax(0, 1fr)); }
