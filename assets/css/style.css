@@ -962,7 +962,21 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .service-mini-list a { display: flex; align-items: center; gap: .9rem; padding: 1rem 1.2rem; border-right: var(--hairline); border-bottom: var(--hairline); background: #fff; color: var(--color-ink); font-weight: 650; text-decoration: none; height: 100%; }
 .service-mini-list a:hover { background: var(--color-lime); }
 .service-mini-type { margin-left: auto; font-size: .75rem; font-weight: 500; }
+.service-status { display: inline-block; padding: .2rem .6rem; background: var(--color-lime); color: var(--color-ink); border: 1px solid var(--color-ink); font-size: .8rem; font-weight: 700; letter-spacing: 0; line-height: 1.5; vertical-align: middle; }
+.nav-submenu-status { display: block; font-size: .75rem; font-weight: 600; color: var(--color-gray); }
+/* 준비 중 서비스: 바로가기 대신 개설 예정 블록 (보라 블록 + 흰 글자) */
+.service-upcoming { display: grid; grid-template-columns: auto 1fr; align-items: end; gap: .5rem clamp(2rem, 5vw, 4rem); padding: clamp(1.75rem, 4vw, 3rem); margin-bottom: clamp(3rem, 6vw, 5rem); background: var(--color-purple); color: #fff; }
+.service-upcoming-label { grid-column: 1 / -1; font-size: .9rem; font-weight: 700; }
+.service-upcoming-when { font-size: clamp(2.6rem, 7vw, 5.5rem); font-weight: 800; letter-spacing: -.06em; line-height: 1; }
+.service-upcoming-body { max-width: 30rem; line-height: 1.8; }
+.service-upcoming-body a { color: #fff; text-underline-offset: 4px; font-weight: 700; }
+.service-upcoming-body a:focus-visible { outline-color: #fff; }
+.service-ai-mark { display: block; margin-top: .2rem; font-size: .75rem; color: var(--color-gray); }
+.service-screens-note { margin: -.5rem 0 1.5rem; font-size: .9rem; line-height: 1.7; }
+.app-screens-many { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 @media (max-width: 760px) {
+    .service-upcoming { grid-template-columns: 1fr; }
+    .app-screens-many { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .service-type-jump { width: 100%; }
     .service-type-jump a { flex: 1 1 50%; }
     .app-screens-wide { grid-template-columns: 1fr; }

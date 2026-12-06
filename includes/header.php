@@ -44,7 +44,7 @@ if (!isset($pageUrl)) $pageUrl = url($currentPage === 'home' ? '' : $currentPage
                             <p class="nav-submenu-label" id="nav-services-<?php echo serviceEscape($type); ?>"><?php echo serviceEscape($group['meta']['title']); ?></p>
                             <ul aria-labelledby="nav-services-<?php echo serviceEscape($type); ?>">
                                 <?php foreach ($group['services'] as $navService): ?>
-                                <li><a href="<?php echo serviceEscape(serviceUrl($navService)); ?>"<?php echo ($currentServiceSlug ?? '')===$navService['slug']?' aria-current="page"':''; ?>><?php echo serviceEscape($navService['name']); ?></a></li>
+                                <li><a href="<?php echo serviceEscape(serviceUrl($navService)); ?>"<?php echo ($currentServiceSlug ?? '')===$navService['slug']?' aria-current="page"':''; ?>><?php echo serviceEscape($navService['name']); ?><?php if (serviceIsUpcoming($navService)): ?> <span class="nav-submenu-status">준비 중</span><?php endif; ?></a></li>
                                 <?php endforeach; ?>
                             </ul>
                         </div>

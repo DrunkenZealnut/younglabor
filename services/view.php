@@ -41,6 +41,8 @@ $pageDescription = $service['tagline'];
 $pageUrl = serviceUrl($service);
 require_once __DIR__ . '/../includes/header.php';
 $landscape = ($service['screenOrientation'] ?? 'portrait') === 'landscape';
+[$screenWidth, $screenHeight] = $service['screenSize'] ?? ($landscape ? [1280, 800] : [600, 1300]);
+$upcoming = serviceIsUpcoming($service);
 ?>
 <section class="section app-section service-detail" aria-labelledby="service-title">
     <div class="container">
@@ -54,13 +56,15 @@ $landscape = ($service['screenOrientation'] ?? 'portrait') === 'landscape';
                 <div class="app-title">
                     <?php renderServiceIcon($service, 88, $service['name'] . ' 아이콘'); ?>
                     <div>
-                        <p class="eyebrow"><?php echo serviceEscape($typeMeta['label']); ?></p>
+                        <p class="eyebrow"><?php echo serviceEscape($typeMeta['label']); ?><?php if ($upcoming): ?> <?php renderServiceStatus($service); ?><?php endif; ?></p>
                         <h1 id="service-title"><?php echo serviceEscape($service['name']); ?></h1>
                     </div>
                 </div>
                 <p class="app-tagline"><?php echo serviceEscape($service['tagline']); ?></p>
                 <p class="app-lead"><?php echo serviceEscape($service['intro']); ?></p>
+                <?php if (!empty($service['primary'])): ?>
                 <a class="btn-cta" href="<?php echo serviceEscape($service['primary']['url']); ?>"><?php echo serviceEscape($service['primary']['label']); ?><?php echo serviceExternalMark(); ?></a>
+                <?php endif; ?>
             </div>
             <dl class="program-facts app-facts">
                 <div><dt>누가 쓰나요</dt><dd><?php echo serviceEscape($service['audience']); ?></dd></div>
@@ -70,7 +74,16 @@ $landscape = ($service['screenOrientation'] ?? 'portrait') === 'landscape';
             </dl>
         </div>
 
-        <h2 class="app-subtitle">주요 기능</h2>
+        <?php if ($upcoming): ?>
+        <div class="service-upcoming">
+            <p class="service-upcoming-label">개설 예정</p>
+            <p class="service-upcoming-when"><?php echo serviceEscape($service['facts']['개설 예정'] ?? '공개 예정'); ?></p>
+            <p class="service-upcoming-body"><?php echo serviceEscape($service['upcomingNote'] ?? '열면 이 페이지에서 먼저 알려 드립니다.'); ?> 궁금한 점이나 함께하고 싶은 이야기는 <a href="<?php echo serviceEscape(url('') . '#contact'); ?>">청쎈에 문의</a>해 주세요.</p>
+        </div>
+        <?php endif; ?>
+
+        <?php if (!empty($service['features'])): ?>
+        <h2 class="app-subtitle"><?php echo serviceEscape($service['featuresTitle'] ?? '주요 기능'); ?></h2>
         <ol class="report-findings app-features">
             <?php foreach ($service['features'] as $featureIndex => $feature): ?>
             <li>
@@ -80,16 +93,20 @@ $landscape = ($service['screenOrientation'] ?? 'portrait') === 'landscape';
             </li>
             <?php endforeach; ?>
         </ol>
+        <?php endif; ?>
 
-        <h2 class="app-subtitle">화면</h2>
-        <div class="app-screens<?php echo $landscape ? ' app-screens-wide' : ''; ?>">
+        <?php if (!empty($service['screens'])): ?>
+        <h2 class="app-subtitle"><?php echo serviceEscape($service['screensTitle'] ?? '화면'); ?></h2>
+        <?php if (!empty($service['screensNote'])): ?><p class="service-screens-note"><?php echo serviceEscape($service['screensNote']); ?></p><?php endif; ?>
+        <div class="app-screens<?php echo $landscape ? ' app-screens-wide' : ''; ?><?php echo count($service['screens']) > 3 && !$landscape ? ' app-screens-many' : ''; ?>">
             <?php foreach ($service['screens'] as $screen): ?>
             <figure>
-                <img src="<?php echo serviceEscape(assetUrl($screen['src'])); ?>" width="<?php echo $landscape ? 1280 : 600; ?>" height="<?php echo $landscape ? 800 : 1300; ?>" loading="lazy" decoding="async" alt="<?php echo serviceEscape($service['name'] . ' 화면: ' . $screen['caption']); ?>">
-                <figcaption><?php echo serviceEscape($screen['caption']); ?></figcaption>
+                <img src="<?php echo serviceEscape(assetUrl($screen['src'])); ?>" width="<?php echo (int)$screenWidth; ?>" height="<?php echo (int)$screenHeight; ?>" loading="lazy" decoding="async" alt="<?php echo serviceEscape($service['name'] . ' 화면: ' . $screen['caption'] . (!empty($service['screensAiGenerated']) ? ' (AI 생성 이미지)' : '')); ?>">
+                <figcaption><?php echo serviceEscape($screen['caption']); ?><?php if (!empty($service['screensAiGenerated'])): ?> <span class="service-ai-mark">AI 생성 이미지</span><?php endif; ?></figcaption>
             </figure>
             <?php endforeach; ?>
         </div>
+        <?php endif; ?>
 
         <div class="app-notes">
             <div class="notice-panel">
@@ -97,11 +114,13 @@ $landscape = ($service['screenOrientation'] ?? 'portrait') === 'landscape';
                 <p><?php echo $noteIndex === 0 ? '<strong>' . serviceEscape($note) . '</strong>' : serviceEscape($note); ?></p>
                 <?php endforeach; ?>
             </div>
+            <?php if (!empty($service['links'])): ?>
             <ul class="app-links">
                 <?php foreach ($service['links'] as $link): ?>
                 <li><a href="<?php echo serviceEscape($link['url']); ?>"><?php echo serviceEscape($link['label']); ?><?php echo serviceExternalMark(); ?></a></li>
                 <?php endforeach; ?>
             </ul>
+            <?php endif; ?>
         </div>
     </div>
 </section>
@@ -114,7 +133,7 @@ $landscape = ($service['screenOrientation'] ?? 'portrait') === 'landscape';
         </div>
         <ul class="service-mini-list">
             <?php foreach (siteServices() as $other): if ($other['slug'] === $service['slug']) continue; ?>
-            <li><a href="<?php echo serviceEscape(serviceUrl($other)); ?>"><?php renderServiceIcon($other, 40); ?><span><?php echo serviceEscape($other['name']); ?></span><span class="service-mini-type"><?php echo serviceEscape($types[$other['type']]['label']); ?></span></a></li>
+            <li><a href="<?php echo serviceEscape(serviceUrl($other)); ?>"><?php renderServiceIcon($other, 40); ?><span><?php echo serviceEscape($other['name']); ?></span><span class="service-mini-type"><?php echo serviceEscape($types[$other['type']]['label'] . (serviceIsUpcoming($other) ? ' · 준비 중' : '')); ?></span></a></li>
             <?php endforeach; ?>
         </ul>
     </div>
