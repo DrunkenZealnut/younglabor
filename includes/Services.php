@@ -8,12 +8,16 @@
  *
  * 항목 필드
  *   slug      주소 /services/{slug}. 공유된 뒤에는 바꾸지 않는다(소문자·숫자·하이픈)
- *   type      'app'(스토어 앱) | 'web'(웹사이트) — siteServiceTypes()의 키
+ *   type      'app'(스토어 앱) | 'web'(웹사이트) | 'channel'(영상 채널) — siteServiceTypes()의 키
+ *   status    (선택) 'upcoming'이면 준비 중. primary·features·screens·links를 비워 두고,
+ *             소개 페이지는 바로가기 대신 개설 예정 블록(facts의 '개설 예정', upcomingNote)과 문의 경로를 보여 준다
  *   name, tagline(한 줄), intro(소개 문단), audience(누가 쓰나요)
  *   icon      정사각형 아이콘(선택). 없으면 이름 첫 글자 블록을 그린다
  *   primary   ['label' => 단추 글, 'url' => 바로가기]
  *   features  [['title', 'body'], ...]
- *   screens   [['src', 'caption'], ...] — screenOrientation이 'portrait'(폰)·'landscape'(웹)
+ *   screens   [['src', 'caption'], ...] — screenOrientation이 'portrait'(폰)·'landscape'(웹), screenSize(선택) [가로, 세로]
+ *   screensAiGenerated(선택) true면 장면마다 'AI 생성 이미지' 표기
+ *   featuresTitle·screensTitle(선택) 섹션 제목(기본 '주요 기능'·'화면'), screensNote(선택) 화면 위 설명
  *   facts     ['라벨' => '값'], notes(주의 문장, 첫 줄 굵게), links([['label','url']])
  */
 
@@ -22,6 +26,7 @@ function siteServiceTypes(): array
     return [
         'app' => ['label' => '앱', 'title' => '앱', 'description' => '스마트폰에 설치해 쓰는 앱'],
         'web' => ['label' => '웹서비스', 'title' => '웹서비스', 'description' => '설치 없이 브라우저로 여는 웹사이트'],
+        'channel' => ['label' => '영상 채널', 'title' => '영상 채널', 'description' => '영상으로 보고 듣는 채널'],
     ];
 }
 
@@ -178,6 +183,49 @@ function siteServices(): array
                 ['label' => '노동안전 뉴스', 'url' => 'https://safefactory.kr/news'],
             ],
         ],
+        // 유튜브 채널: 2027년 상반기 개설 예정. 채널 정보는 반도체영상제작하기 봇 답변(2026-12-07)에서 확인한 것만 쓴다.
+        // 채널 이름은 미정 — 정해지면 name·facts['채널 이름']을 바꾼다. 채널을 열면 status를 빼고 primary·links(채널 주소)를 채운다.
+        // 열리기 전에는 채널 주소, 구독자 수, 확정되지 않은 일정·이름·편성을 쓰지 않는다. 미리보기는 모두 AI 생성 이미지(표기 필수)
+        [
+            'slug' => 'youtube',
+            'type' => 'channel',
+            'status' => 'upcoming',
+            'name' => '청쎈 유튜브 채널',
+            'tagline' => '반도체 공장의 공정과 그 안에서 일하는 사람의 안전을 잇는 이야기를 준비하고 있습니다.',
+            'intro' => '청년노동자인권센터가 반도체 산업과 노동안전을 다루는 유튜브 채널을 2027년 상반기에 엽니다. "이게 이것 때문이었어?" 싶은 연결 이야기로 반도체 공장의 공정과 그 안에서 일하는 사람의 안전을 풀어 냅니다. 쉬운 설명을 뼈대로, 공정마다 숨은 위험요소와 대책을 함께 다룹니다.',
+            'audience' => '청소년과 반도체에 관심 있는 누구나 (특성화고 학생·현장실습생 포함)',
+            'upcomingNote' => '채널을 열면 이 페이지에서 주소와 첫 영상을 알려 드립니다.',
+            'featuresTitle' => '시즌 1 숏폼 — 제작 중',
+            'features' => [
+                ['title' => '방진복은 누구를 보호할까?', 'body' => '클린룸과 방진복의 역사를 따라갑니다.'],
+                ['title' => '620명의 조사가 20만 명의 기록이 되기까지', 'body' => '한국콘트롤데이타 노동자 건강조사에서 반도체 유해인자를 밝혀 온 운동까지 이어 봅니다.'],
+                ['title' => '목장에서 시작된 AI 칩', 'body' => 'TSMC의 역사와 함께 파운드리, EUV, GAA, 패키징 기술을 풀어 봅니다.'],
+            ],
+            'screensTitle' => '미리보기',
+            'screensNote' => '아래 장면은 모두 AI로 생성한 이미지입니다. 실제 영상에서는 바뀔 수 있습니다.',
+            'screensAiGenerated' => true,
+            'screenOrientation' => 'portrait',
+            'screenSize' => [600, 1075],
+            'screens' => [
+                ['src' => 'assets/images/services/youtube-ep01-gown.jpg', 'caption' => '1화 — 클린룸의 방진복'],
+                ['src' => 'assets/images/services/youtube-ep01-airflow.jpg', 'caption' => '1화 — 위에서 아래로 흐르는 클린룸 공기'],
+                ['src' => 'assets/images/services/youtube-ep02-workbench.jpg', 'caption' => '2화 — 1977년 구로의 작업장'],
+                ['src' => 'assets/images/services/youtube-ep02-ending.jpg', 'caption' => '2화 — 기록을 이어 온 사람들'],
+                ['src' => 'assets/images/services/youtube-ep03-chip.jpg', 'caption' => '3화 — AI 칩'],
+            ],
+            'facts' => [
+                '개설 예정' => '2027년 상반기',
+                '채널 이름' => '공개 예정',
+                '주제' => '반도체 공정 · 노동안전',
+                '형식' => '세로 숏폼(9:16) · 1편 약 90~105초',
+                '제작' => '단순화한 3D 애니메이션(AI 생성 이미지·영상) · AI 나레이션',
+            ],
+            'notes' => [
+                '채널은 아직 열리지 않았습니다.',
+                '시즌 1 다음에는 공정별 영상과 위험요소·대책, 소재·부품·장비(소부장) 같은 관련 산업 이야기를 이어 갈 계획입니다. 편성은 아직 정하지 않았습니다.',
+                '채널 주소와 첫 영상은 채널을 연 뒤 이 페이지에 안내합니다.',
+            ],
+        ],
     ];
 }
 
@@ -190,6 +238,18 @@ function siteServicesByType(): array
         if ($items) $grouped[$type] = ['meta' => $meta, 'services' => $items];
     }
     return $grouped;
+}
+
+/** 아직 열지 않은(준비 중) 서비스인가 */
+function serviceIsUpcoming(?array $service): bool
+{
+    return ($service['status'] ?? '') === 'upcoming';
+}
+
+/** 준비 중 표시 */
+function renderServiceStatus(array $service): void
+{
+    if (serviceIsUpcoming($service)) echo '<span class="service-status">준비 중</span>';
 }
 
 function siteService(string $slug): ?array
