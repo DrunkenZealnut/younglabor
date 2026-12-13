@@ -7,6 +7,19 @@ function renewalAddColumn(PDO $pdo,string $table,string $column,string $definiti
  $q=$pdo->prepare('SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name=? AND column_name=?'); $q->execute([$table,$column]);
  if (!$q->fetchColumn()) $pdo->exec("ALTER TABLE `$table` ADD `$column` $definition");
 }
+function renewalIndexExists(PDO $pdo,string $table,string $index): bool {
+ $q=$pdo->prepare('SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name=? AND index_name=?'); $q->execute([$table,$index]); return (bool)$q->fetchColumn();
+}
+/** 카드뉴스 갤러리: content_files에 gallery 용도와 순서를 더하고, 게시 API 재전송 방지 표를 만든다. 재실행 가능. */
+function migrateCardGallery(PDO $pdo): void {
+ $pdo->exec("ALTER TABLE content_files MODIFY purpose ENUM('cover','attachment','gallery') NOT NULL");
+ renewalAddColumn($pdo,'content_files','sort_order',"SMALLINT UNSIGNED NOT NULL DEFAULT 0 AFTER purpose");
+ // 새 유일 키를 먼저 만들고 옛 키를 지운다(post_id 외래 키가 기댈 인덱스가 사라지지 않게). cover·attachment는 sort_order 0이라 글당 1장 그대로
+ if(!renewalIndexExists($pdo,'content_files','uq_content_file_slot')) $pdo->exec("ALTER TABLE content_files ADD UNIQUE KEY uq_content_file_slot (post_id, purpose, sort_order)");
+ if(renewalIndexExists($pdo,'content_files','uq_content_file_purpose')) $pdo->exec("ALTER TABLE content_files DROP INDEX uq_content_file_purpose");
+ $pdo->exec("CREATE TABLE IF NOT EXISTS publish_nonces (nonce CHAR(64) NOT NULL PRIMARY KEY, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX idx_publish_nonce_created (created_at)) ENGINE=InnoDB DEFAULT CHARSET=ascii");
+ $pdo->exec("INSERT IGNORE INTO renewal_migrations(name) VALUES ('20261213-card-gallery')");
+}
 function migrateRenewal(PDO $pdo): void {
  if (!renewalTableExists($pdo,'content_posts')) $pdo->exec(file_get_contents(__DIR__.'/../database/migrations/20260921_create_managed_content.sql'));
  $pdo->exec("CREATE TABLE IF NOT EXISTS renewal_migrations (name VARCHAR(100) PRIMARY KEY, applied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB");
@@ -24,4 +37,5 @@ function migrateRenewal(PDO $pdo): void {
  foreach(['public_author'=>"VARCHAR(160) NULL",'editorial_category'=>"VARCHAR(30) NULL",'work_area_id'=>"INT UNSIGNED NULL",'program_id'=>"INT UNSIGNED NULL",'home_featured'=>"TINYINT(1) NOT NULL DEFAULT 0"] as $column=>$def) renewalAddColumn($pdo,'content_posts',$column,$def);
  if(renewalTableExists($pdo,'inquiries')) renewalAddColumn($pdo,'inquiries','inquiry_type',"VARCHAR(30) NOT NULL DEFAULT 'general'");
  $pdo->exec("INSERT IGNORE INTO renewal_migrations(name) VALUES ('20261011-renewal')");
+ migrateCardGallery($pdo);
 }

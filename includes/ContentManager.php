@@ -141,6 +141,72 @@ class ContentManager
         return $savedId;
     }
 
+    /**
+     * 게시 API가 받은 카드뉴스를 활동 소식 초안으로 만든다. 상태는 항상 draft(공개는 관리자가 한다).
+     * $cards: [['upload' => $_FILES 한 장, 'alt' => 대체 텍스트], ...] 순서대로. 첫 장은 목록 표지로도 복제한다.
+     */
+    public function createGalleryDraft(array $input, array $cards): int
+    {
+        $input['type'] = 'activity';
+        $input['status'] = 'draft';
+        $input['alt_text'] = (string)($cards[0]['alt'] ?? '');
+        $input['remove_cover'] = false;
+        $input['home_featured'] = false;
+        unset($input['id']);
+        $validation = validateContentInput($input);
+        $values = $validation['values'];
+        $errors = $validation['errors'];
+        $authorId = filter_var($input['author_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($authorId === false) {
+            $errors['author_id'] = '작성자 정보가 올바르지 않습니다.';
+        }
+        $values['author_id'] = $authorId === false ? 0 : (int)$authorId;
+        if ($cards === [] || count($cards) > ContentRepository::GALLERY_MAX) {
+            $errors['cards'] = '카드 이미지는 1장 이상 ' . ContentRepository::GALLERY_MAX . '장 이하로 보내 주세요.';
+        }
+        foreach ($cards as $index => $card) {
+            $alt = trim((string)($card['alt'] ?? ''));
+            if ($alt === '' || mb_strlen($alt, 'UTF-8') > 255) {
+                $errors['cards'] = (($index + 1) . '번째 카드의 대체 텍스트를 1자 이상 255자 이하로 입력해 주세요.');
+            }
+        }
+        if ($errors !== []) {
+            throw new ContentValidationException($errors, $values);
+        }
+
+        $staged = [];
+        $stored = [];
+        try {
+            foreach ($cards as $card) {
+                $staged[] = $this->storage->stageGalleryImage($card['upload'], trim((string)$card['alt']));
+            }
+            $cover = $this->storage->duplicateStaged($staged[0], 'cover');
+            $staged[] = $cover;
+
+            $this->pdo->beginTransaction();
+            $savedId = $this->repository->save($values, null);
+            $stored[] = $storedCover = $this->storage->promote($cover);
+            $this->repository->replaceFile($savedId, $storedCover);
+            foreach (array_slice($staged, 0, count($cards)) as $index => $item) {
+                $stored[] = $file = $this->storage->promote($item);
+                $this->repository->addGalleryFile($savedId, $file, $index + 1);
+            }
+            $this->pdo->commit();
+        } catch (Throwable $error) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            foreach ($stored as $file) {
+                $this->storage->remove((string)$file['storage_name']);
+            }
+            foreach ($staged as $item) {
+                $this->storage->discard($item);
+            }
+            throw $error;
+        }
+        return $savedId;
+    }
+
     public function delete(int $id, int $expectedRevision): void
     {
         $detached = [];

@@ -20,7 +20,8 @@ if ($id && $existing === null) {
 
 $files = $existing ? $repository->filesForPost((int)$existing['id']) : [];
 $fileByPurpose = [];
-foreach ($files as $file) $fileByPurpose[$file['purpose']] = $file;
+foreach ($files as $file) if ($file['purpose'] !== 'gallery') $fileByPurpose[$file['purpose']] = $file;
+$gallery = $existing ? $repository->galleryForPost((int)$existing['id']) : [];
 $values = $existing ?: [
     'type'=>'activity', 'title'=>'', 'slug'=>'', 'summary'=>'', 'body'=>'',
     'content_date'=>date('Y-m-d'), 'status'=>'draft', 'outlet'=>'',
@@ -95,12 +96,21 @@ unset($_SESSION['content_flash']);
 adminHeader();
 ?>
 <style>
-.content-form{max-width:900px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.form-field{margin-bottom:18px}.form-field.full{grid-column:1/-1}.form-field label{display:block;font-size:13px;font-weight:700;margin-bottom:7px}.form-field input,.form-field select,.form-field textarea{width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}.form-field textarea{min-height:120px;resize:vertical}.field-error{color:#dc2626;font-size:12px;margin-top:5px}.field-help{color:#64748b;font-size:12px;margin-top:5px}.type-section[hidden]{display:none}@media(max-width:768px){.form-grid{grid-template-columns:1fr}}
+.content-form{max-width:900px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.form-field{margin-bottom:18px}.form-field.full{grid-column:1/-1}.form-field label{display:block;font-size:13px;font-weight:700;margin-bottom:7px}.form-field input,.form-field select,.form-field textarea{width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}.form-field textarea{min-height:120px;resize:vertical}.field-error{color:#dc2626;font-size:12px;margin-top:5px}.field-help{color:#64748b;font-size:12px;margin-top:5px}.type-section[hidden]{display:none}.admin-gallery{margin:0 0 24px;padding:16px;border:1px solid #cbd5e1;border-radius:8px}.admin-gallery h2{font-size:15px;margin:0 0 4px}.admin-gallery ol{display:flex;gap:12px;overflow-x:auto;list-style:none;margin:12px 0 0;padding:0 0 8px;scroll-snap-type:x mandatory}.admin-gallery li{flex:0 0 180px;scroll-snap-align:start}.admin-gallery img{display:block;width:180px;aspect-ratio:4/5;object-fit:contain;background:#f1f5f9;border:1px solid #cbd5e1}.admin-gallery figcaption{font-size:12px;margin-top:6px;line-height:1.5;word-break:keep-all}@media(max-width:768px){.form-grid{grid-template-columns:1fr}}
 </style>
 <div class="main-header"><h1><?php echo $existing ? '콘텐츠 수정' : '새 콘텐츠'; ?></h1><a class="btn btn-outline" href="<?php echo e(url('admin/content.php')); ?>">목록</a></div>
 <?php if ($flash): ?><div class="card" style="margin-bottom:16px;border-left:4px solid #22c55e"><?php echo e((string)$flash['message']); ?></div><?php endif; ?>
 <?php if ($generalError): ?><div class="card" style="margin-bottom:16px;border-left:4px solid #ef4444"><?php echo e($generalError); ?><?php if ($conflicted): ?> <a href="<?php echo e(url('admin/content-edit.php?id=' . (int)$existing['id'])); ?>">최신 내용 다시 불러오기</a><?php endif; ?></div><?php endif; ?>
 
+<?php if ($gallery !== []): ?>
+<section class="card content-form admin-gallery" aria-labelledby="admin-gallery-title">
+    <h2 id="admin-gallery-title">카드뉴스 <?php echo count($gallery); ?>장</h2>
+    <div class="field-help">게시 API로 받은 순서대로 공개 화면에 나옵니다. 첫 장은 목록 표지로도 쓰입니다. 상태를 '공개'로 바꿔 저장하면 게시됩니다.</div>
+    <ol>
+        <?php foreach ($gallery as $card): ?><li><figure><a href="<?php echo e(url('admin/media.php?id=' . (int)$card['file_id'])); ?>" target="_blank" rel="noopener"><img src="<?php echo e(url('admin/media.php?id=' . (int)$card['file_id'] . '&w=480')); ?>" alt="<?php echo e((string)$card['file_alt_text']); ?>" loading="lazy" width="180" height="225"></a><figcaption><?php echo (int)$card['sort_order']; ?>. <?php echo e((string)$card['file_alt_text']); ?></figcaption></figure></li><?php endforeach; ?>
+    </ol>
+</section>
+<?php endif; ?>
 <form class="card content-form" method="post" enctype="multipart/form-data">
     <?php echo csrfField(); ?>
     <?php if ($existing): ?><input type="hidden" name="expected_revision" value="<?php echo (int)$formRevision; ?>"><?php endif; ?>

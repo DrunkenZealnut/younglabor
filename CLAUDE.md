@@ -144,7 +144,7 @@ Provides global helpers: `env()`, `url()`, `isLocal()`, `isProduction()`, `detec
 GitHub Actions (`.github/workflows/deploy.yml`) → `main` push → HMAC-signed webhook → `api/deploy.php` on the 카페24 server downloads the repo ZIP and overwrites files. See `DEPLOYMENT.md` for the full flow, excluded files, and troubleshooting.
 
 - Secret: `DEPLOY_SECRET` must match between GitHub Secrets and server `.env`
-- Deploy excludes `.env*`, `.git`, `.github`, `.gitignore`, `CLAUDE.md`, `.claude`, `deploy.log`, `tests`, `scripts` (source of truth: `$CONFIG['exclude']` in `api/deploy.php`)
+- Deploy excludes `.env*`, `.git`, `.github`, `.gitignore`, `CLAUDE.md`, `.claude`, `deploy.log`, `tests`, `scripts`, `tools` (source of truth: `$CONFIG['exclude']` in `api/deploy.php`)
 - Status: `gh run list --limit 5`; re-run: `gh run rerun <run-id>`
 - **Prune sync (opt-in)**: set `DEPLOY_PRUNE_REMOVED=true` in server `.env` to also delete files on production that were removed from git. Always protects the exclude list above plus anything matching the deployed `.gitignore` (e.g. `data/file/notices/*` user uploads). Defaults to `false` — review `api/deploy.php`'s prune block before enabling on a live server.
 - **DB migration**: production has no PHP CLI and code deploy never touches the DB. Run the manual **Migrate Cafe24 DB** workflow (`.github/workflows/migrate.yml`): `status` is read-only, `apply` runs `migrateRenewal()` + `seedRenewal()` (idempotent; back up the DB first). `gh workflow run migrate.yml -f mode=status`. Deploy and migrate share a server-side `flock` on `deploy.log`; a request that arrives while another runs gets 409.
@@ -158,6 +158,14 @@ Some content is hard-coded instead of DB-managed (`content_posts`):
 - `research/semiconductor-textbook.php` — 『반도체고등학교 노동안전교과서 제작을 위한 기초연구보고서』(2026.11) 소개. Copy (stats, findings, 15장 목차) lives in PHP arrays at the top of the file; PDF is `assets/files/semiconductor-textbook-basic-research-2026.pdf` (1104판). Linked from the home page (`report-feature` block after '네 가지 방식') and the top of `resources/index.php`. Styles: `.report-*` at the end of `assets/css/style.css`. Test: `tests/research-report-page.test.php`.
 - 청쎈이 만든 서비스(앱·웹) — 데이터는 `includes/Services.php`의 `siteServices()` 한 곳. 항목 하나(`slug`·`type`(`app`|`web`)·문구·`screens` 등)를 더하면 `/services` 목록(`services/index.php`), `/services/{slug}` 소개(`services/view.php`), 헤더 '서비스' 하위 메뉴에 자동 반영된다. 종류를 늘리려면 `siteServiceTypes()`에 추가. 아직 열지 않은 서비스는 `status => 'upcoming'`(예: 유튜브 채널 `youtube`, 종류 `channel`): 바로가기·링크 없이 '준비 중' 표시와 개설 예정 블록, 문의(`/#contact`) 링크만 나온다. 열면 `status`를 빼고 `primary`·`links`를 채우고, `notes`·`tagline`·`intro`·`facts`의 미개설 문구('아직 열리지 않았습니다', '개설 예정' 등)도 고친다. 미리보기가 AI 생성 이미지면 `screensAiGenerated => true`. 문구는 각 스토어 설명·사이트·저장소에서 확인한 것만 쓴다. 이미지: 앱 `assets/images/apps/`(세로 폰 화면), 웹 `assets/images/services/`(1280×800 사이트 캡처, `screenOrientation => 'landscape'`). Google Play는 미공개라 링크 없음. 예전 `/apps`(`apps.php`)는 `/services`로 301. 진입: 헤더·푸터 '서비스', `tools.php`·`resources/index.php` 배너. Styles: `.app-*`·`.service-*`·`.nav-group`/`.nav-submenu`. Test: `tests/services-page.test.php`.
 - To replace the report, overwrite the PDF at the same path (`assetUrl()` cache-busts by mtime) and update the copy if numbers change.
+
+## Card News Publish API (draft only)
+
+- `api/publish.php` — 카드뉴스(활동 소식)를 **항상 draft로** 만든다. 공개는 관리자 편집 화면에서 상태를 '공개'로 바꿔 저장. 서명·재전송 방지 규칙은 `includes/PublishApi.php`(HMAC-SHA256, `X-Publish-Timestamp`·`X-Publish-Nonce`·`X-Publish-Signature`, 5분 시차, nonce는 `publish_nonces` 표). `PUBLISH_SECRET`(32자 이상)이 서버 `.env`에 없으면 503으로 꺼진다. 작성자는 `PUBLISH_AUTHOR_ID`(선택) 또는 가장 작은 `admin_user.id`.
+- 갤러리: `content_files.purpose='gallery'` + `sort_order`(1부터, 최대 10장). 유일 키 `uq_content_file_slot(post_id,purpose,sort_order)` — cover·attachment는 sort_order 0이라 글당 1장 그대로. 첫 카드는 목록 표지(cover)로도 복제된다. 상세 페이지는 갤러리가 있으면 표지 대신 `includes/CardGallery.php`(가로 스크롤 스냅 + `assets/js/card-gallery.js`)를 보여 준다. 초안 이미지 미리보기는 `admin/media.php`(로그인 필요, `no-store`).
+- 이관: `migrateCardGallery()`(`includes/RenewalMigration.php`, 마커 `20261213-card-gallery`) — migrate 워크플로 `apply`가 `migrateRenewal()` 안에서 실행한다.
+- 호출 예시: `tools/publish-cardnews.py --cards <PNG 폴더> --post <게시글.md>` (비밀은 `PUBLISH_SECRET` 환경변수, 주소는 `PUBLISH_URL`). `tools/`는 배포 제외이고 웹에서 403, `/tools` 페이지는 `.htaccess`가 `tools.php`로 직접 연결한다.
+- 로컬 주의: XAMPP 번들 PHP 8.2는 GD WebP가 없어 표지·카드 업로드가 실패한다. 로컬 시험은 Homebrew PHP 8.4로. Test: `tests/publish-api.test.php`, `tests/integration/publish-endpoint.test.php`.
 
 ## External APIs
 
