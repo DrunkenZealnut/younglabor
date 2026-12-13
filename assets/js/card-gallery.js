@@ -11,8 +11,11 @@
     var next = gallery.querySelector('[data-gallery-next]');
     if (slides.length < 2) return;
     nav.hidden = false;
+    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
     function index() {
       var left = track.scrollLeft, best = 0, distance = Infinity;
+      // 넓은 화면에서는 마지막 카드가 왼쪽 끝까지 오지 못하고 스크롤이 멈춘다: 끝에 닿았으면 마지막 장
+      if (left >= track.scrollWidth - track.clientWidth - 2) return slides.length - 1;
       slides.forEach(function (slide, i) {
         var d = Math.abs(slide.offsetLeft - track.offsetLeft - left);
         if (d < distance) { distance = d; best = i; }
@@ -26,8 +29,12 @@
       next.disabled = i === slides.length - 1;
     }
     function go(step) {
-      var target = slides[Math.max(0, Math.min(slides.length - 1, index() + step))];
-      track.scrollTo({ left: target.offsetLeft - track.offsetLeft, behavior: 'smooth' });
+      var max = track.scrollWidth - track.clientWidth;
+      var i = Math.max(0, Math.min(slides.length - 1, index() + step));
+      // 끝에서 뒤로 갈 때: 시작점이 스크롤 한계 너머인 카드는 건너뛰어 실제로 움직이게 한다
+      while (step < 0 && i > 0 && slides[i].offsetLeft - track.offsetLeft >= max - 2) i--;
+      var target = slides[i];
+      track.scrollTo({ left: target.offsetLeft - track.offsetLeft, behavior: reduceMotion && reduceMotion.matches ? 'auto' : 'smooth' });
     }
     prev.addEventListener('click', function () { go(-1); });
     next.addEventListener('click', function () { go(1); });

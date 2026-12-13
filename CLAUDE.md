@@ -164,7 +164,7 @@ Some content is hard-coded instead of DB-managed (`content_posts`):
 - `api/publish.php` — 카드뉴스(활동 소식)를 **항상 draft로** 만든다. 공개는 관리자 편집 화면에서 상태를 '공개'로 바꿔 저장. 서명·재전송 방지 규칙은 `includes/PublishApi.php`(HMAC-SHA256, `X-Publish-Timestamp`·`X-Publish-Nonce`·`X-Publish-Signature`, 5분 시차, nonce는 `publish_nonces` 표). `PUBLISH_SECRET`(32자 이상)이 서버 `.env`에 없으면 503으로 꺼진다. 작성자는 `PUBLISH_AUTHOR_ID`(선택) 또는 가장 작은 `admin_user.id`.
 - 갤러리: `content_files.purpose='gallery'` + `sort_order`(1부터, 최대 10장). 유일 키 `uq_content_file_slot(post_id,purpose,sort_order)` — cover·attachment는 sort_order 0이라 글당 1장 그대로. 첫 카드는 목록 표지(cover)로도 복제된다. 상세 페이지는 갤러리가 있으면 표지 대신 `includes/CardGallery.php`(가로 스크롤 스냅 + `assets/js/card-gallery.js`)를 보여 준다. 초안 이미지 미리보기는 `admin/media.php`(로그인 필요, `no-store`).
 - 이관: `migrateCardGallery()`(`includes/RenewalMigration.php`, 마커 `20261213-card-gallery`) — migrate 워크플로 `apply`가 `migrateRenewal()` 안에서 실행한다.
-- 호출 예시: `tools/publish-cardnews.py --cards <PNG 폴더> --post <게시글.md>` (비밀은 `PUBLISH_SECRET` 환경변수, 주소는 `PUBLISH_URL`). `tools/`는 배포 제외이고 웹에서 403, `/tools` 페이지는 `.htaccess`가 `tools.php`로 직접 연결한다.
+- 호출 예시: `python3 tools/publish-cardnews.py --cards <PNG 폴더> --post <게시글.md>` (비밀은 `PUBLISH_SECRET` 환경변수, 주소는 `PUBLISH_URL`). `tools/`는 배포 제외이고 웹에서 403, `/tools` 페이지는 `.htaccess`가 `tools.php`로 직접 연결한다.
 - 로컬 주의: XAMPP 번들 PHP 8.2는 GD WebP가 없어 표지·카드 업로드가 실패한다. 로컬 시험은 Homebrew PHP 8.4로. Test: `tests/publish-api.test.php`, `tests/integration/publish-endpoint.test.php`.
 
 ## External APIs

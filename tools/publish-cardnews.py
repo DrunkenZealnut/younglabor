@@ -10,7 +10,8 @@
   PUBLISH_SECRET  서버 .env의 PUBLISH_SECRET과 같은 값 (32자 이상). 파일이나 명령 인자에 적지 말 것
   PUBLISH_URL     기본값 https://younglabor.kr/api/publish.php
 
-카드 폴더: PNG·JPEG·WebP를 파일 이름의 자연 순서(1, 2, …, 10)로 보낸다. 장당 5 MiB, 최대 10장.
+카드 폴더: PNG·JPEG·WebP를 파일 이름의 자연 순서(1, 2, …, 10)로 보낸다. 장당 5 MiB, 최대 10장,
+요청 전체(카드 합계 + 글) 40 MiB 이하. 넘으면 보내기 전에 멈춘다.
 
 게시글.md 형식 (앞머리 블록은 선택)
   ---
@@ -42,6 +43,14 @@ from pathlib import Path
 IMAGE_TYPES = {'.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp'}
 MAX_CARDS = 10
 MAX_CARD_BYTES = 5 * 1024 * 1024
+MAX_REQUEST_BYTES = 40 * 1024 * 1024  # includes/PublishApi.php PUBLISH_MAX_REQUEST_BYTES와 같게
+
+
+def unquote(value: str) -> str:
+    """양끝이 같은 따옴표일 때만 한 쌍을 벗긴다 (값 안의 'quote'는 그대로)."""
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in ('"', "'"):
+        return value[1:-1]
+    return value
 
 
 def natural_key(path: Path):
@@ -63,7 +72,7 @@ def parse_post(text: str) -> dict:
                 continue
             item = re.match(r'^\s+-\s*(.*)$', line)
             if item and key == 'alts':
-                alts.append(item.group(1).strip().strip('"\''))
+                alts.append(unquote(item.group(1).strip()))
                 continue
             pair = re.match(r'^([A-Za-z_]+):\s*(.*)$', line)
             if not pair:
@@ -71,7 +80,7 @@ def parse_post(text: str) -> dict:
             key, value = pair.group(1), pair.group(2).strip()
             if key in ('date', 'slug'):  # 제목·요약의 '#해시태그'는 그대로 둔다
                 value = re.sub(r'\s+#.*$', '', value)
-            value = value.strip().strip('"\'')
+            value = unquote(value.strip())
             if key != 'alts':
                 meta[key] = value
     else:
@@ -126,6 +135,8 @@ def build_request(url: str, secret: str, meta_json: str, cards: list):
                      f'Content-Type: {IMAGE_TYPES[card.suffix.lower()]}\r\n\r\n'.encode('utf-8') + data + b'\r\n')
     parts.append(f'--{boundary}--\r\n'.encode('utf-8'))
     body = b''.join(parts)
+    if len(body) > MAX_REQUEST_BYTES:
+        raise SystemExit(f'요청 전체가 {len(body) / 1048576:.1f} MiB로 40 MiB 한도를 넘습니다. 카드 용량을 줄여 주세요.')
     return urllib.request.Request(url, data=body, method='POST', headers={
         'Content-Type': f'multipart/form-data; boundary={boundary}',
         'X-Publish-Timestamp': timestamp,

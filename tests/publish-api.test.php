@@ -72,4 +72,25 @@ try {
 } finally {
     exec('rm -rf ' . escapeshellarg($root) . ' ' . escapeshellarg("$root-card.png") . ' ' . escapeshellarg("$root-big.png"));
 }
+// 호출 스크립트: 따옴표는 양끝 한 쌍만 벗기고, 40 MiB를 넘는 요청은 보내기 전에 멈춘다
+$py = <<<'PY'
+import importlib.util, sys, tempfile, pathlib
+sys.dont_write_bytecode = True
+spec = importlib.util.spec_from_file_location('pc', sys.argv[1]); pc = importlib.util.module_from_spec(spec); spec.loader.exec_module(pc)
+post = pc.parse_post("---\ntitle: 오늘의 키워드 '노동'\nsummary: \"따옴표 요약\"\nslug: a-b # 주석\nalts:\n  - '첫 장'\n  - 둘째 '장'\n---\n본문\n")
+assert post['title'] == "오늘의 키워드 '노동'", post['title']
+assert post['summary'] == '따옴표 요약' and post['slug'] == 'a-b', post
+assert post['alts'] == ['첫 장', "둘째 '장'"], post['alts']
+d = pathlib.Path(tempfile.mkdtemp()); big = d / 'big.png'; big.write_bytes(b'0' * (pc.MAX_REQUEST_BYTES + 1))
+try:
+    pc.build_request('http://127.0.0.1:9/x', 'k' * 32, '{}', [big]); sys.exit('size not checked')
+except SystemExit as e:
+    assert '40 MiB' in str(e), e
+print('ok')
+PY;
+$pyFile = sys_get_temp_dir() . '/publish-client-' . getmypid() . '.py';
+file_put_contents($pyFile, $py);
+exec('python3 ' . escapeshellarg($pyFile) . ' ' . escapeshellarg(__DIR__ . '/../tools/publish-cardnews.py') . ' 2>&1', $pyOut, $pyStatus);
+@unlink($pyFile);
+check($pyStatus === 0 && end($pyOut) === 'ok', 'client quote handling and size limit: ' . implode(' | ', $pyOut));
 echo "PASS publish API signing rules and gallery staging\n";

@@ -55,8 +55,8 @@ class ContentStorage
         $copy['variants'] = [];
         $written = [];
         try {
+            $written[] = $copy['staged_path'];  // 복제가 부분 파일을 남기고 실패해도 지우도록 먼저 등록
             if (!@copy($source, $copy['staged_path'])) throw new ContentUploadException('Staged file could not be copied.');
-            $written[] = $copy['staged_path'];
             @chmod($copy['staged_path'], 0600);
             foreach (($staged['variants'] ?? []) as $width => $variant) {
                 $variantSource = (string)($variant['staged_path'] ?? '');
@@ -65,8 +65,8 @@ class ContentStorage
                 }
                 $variantName = $this->variantStorageName($storageName, (int)$width);
                 $variantPath = $this->staging . DIRECTORY_SEPARATOR . $variantName;
-                if (!@copy($variantSource, $variantPath)) throw new ContentUploadException('Staged file could not be copied.');
                 $written[] = $variantPath;
+                if (!@copy($variantSource, $variantPath)) throw new ContentUploadException('Staged file could not be copied.');
                 @chmod($variantPath, 0600);
                 $copy['variants'][$width] = array_replace($variant, ['staged_path' => $variantPath, 'storage_name' => $variantName]);
             }
