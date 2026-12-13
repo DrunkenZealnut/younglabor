@@ -208,11 +208,11 @@ class ContentRepository
     /** 글의 갤러리 이미지를 순서대로 (공개 여부는 호출하는 쪽이 글 상태로 판단) */
     public function galleryForPost(int $postId): array
     {
-        $stmt = $this->pdo->prepare(
-            "SELECT id AS file_id, sort_order, original_name, width AS file_width, height AS file_height, alt_text AS file_alt_text"
-            . " FROM content_files WHERE post_id = :post_id AND purpose = 'gallery' AND cleanup_pending = 0 ORDER BY sort_order, id"
-        );
         try {
+            $stmt = $this->pdo->prepare(
+                "SELECT id AS file_id, sort_order, original_name, width AS file_width, height AS file_height, alt_text AS file_alt_text"
+                . " FROM content_files WHERE post_id = :post_id AND purpose = 'gallery' AND cleanup_pending = 0 ORDER BY sort_order, id"
+            );
             $stmt->execute([':post_id' => $postId]);
         } catch (PDOException $error) {
             // 코드 배포 뒤 migrate apply 전(sort_order 없음)에도 상세·관리자 화면이 갤러리 없이 열리게 한다
