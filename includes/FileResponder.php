@@ -52,7 +52,7 @@ function hashContentHandle($handle): ?string
     return @rewind($handle) ? $hash : null;
 }
 
-function streamContentFile(array $file, string $absolutePath, bool $attachment, bool $hashActualBytes = false): void
+function streamContentFile(array $file, string $absolutePath, bool $attachment, bool $hashActualBytes = false, bool $private = false): void
 {
     $handle = @fopen($absolutePath, 'rb');
     if ($handle === false) {
@@ -109,6 +109,9 @@ function streamContentFile(array $file, string $absolutePath, bool $attachment, 
             http_response_code(206);
             header("Content-Range: bytes {$start}-{$end}/{$size}");
         }
+    } elseif ($private) {
+        // 관리자 미리보기(초안 이미지)는 공유 캐시(Cloudflare 등)에 남기지 않는다
+        header('Cache-Control: private, no-store');
     } else {
         header('Cache-Control: public, max-age=31536000, immutable');
     }

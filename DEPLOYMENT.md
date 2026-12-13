@@ -38,6 +38,7 @@ PR 병합 → main push → GitHub Actions(Deploy to Cafe24) → 서명된 webho
 | `CLAUDE.md`, `.claude` | 개발 도구 설정 |
 | `deploy.log` | 서버 배포 로그 겸 잠금 파일 |
 | `tests`, `scripts` | 로컬 테스트·CLI 스크립트 (운영 서버에는 PHP CLI가 없음) |
+| `tools` | 로컬에서 카드뉴스 게시 API를 부르는 스크립트 (`/tools` 페이지는 `tools.php`라 배포됨) |
 
 `database/migrations`는 DB 이관 요청이 읽기 때문에 **배포됩니다.** 웹 직접 접근은 `.htaccess`가 막습니다 (`docs`, `includes`, `tests`, `scripts`, `database` 경로와 `.md`·`.sql`·`.log` 파일, 점(.)으로 시작하는 경로는 403).
 

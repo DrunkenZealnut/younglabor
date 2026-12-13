@@ -4,6 +4,7 @@ class ContentUploadException extends RuntimeException {}
 
 class ContentStorage
 {
+    public const GALLERY_MAX_PIXELS = 20000000;
     protected string $root;
     protected string $staging;
     private $uploadMover;
@@ -27,6 +28,59 @@ class ContentStorage
 
     public function stageCover(array $upload, string $altText): array
     {
+        return $this->stageImage($upload, $altText, 'cover');
+    }
+
+    /** 카드뉴스 갤러리 한 장: 표지와 같은 검증·webp 재인코딩, 용도만 gallery */
+    public function stageGalleryImage(array $upload, string $altText): array
+    {
+        return $this->stageImage($upload, $altText, 'gallery');
+    }
+
+    /** 스테이징된 이미지(원본과 480·960 축소본)를 새 저장 이름으로 복제한다. 갤러리 첫 장을 표지로도 쓸 때 사용 */
+    public function duplicateStaged(array $staged, string $purpose): array
+    {
+        if (!in_array($purpose, ['cover', 'gallery'], true)) {
+            throw new ContentUploadException('Invalid staged purpose.');
+        }
+        $source = (string)($staged['staged_path'] ?? '');
+        if (!is_file($source) || dirname($source) !== $this->staging) {
+            throw new ContentUploadException('Invalid staged file.');
+        }
+        $storageName = bin2hex(random_bytes(32));
+        $copy = $staged;
+        $copy['purpose'] = $purpose;
+        $copy['storage_name'] = $storageName;
+        $copy['staged_path'] = $this->staging . DIRECTORY_SEPARATOR . $storageName;
+        $copy['variants'] = [];
+        $written = [];
+        try {
+            $written[] = $copy['staged_path'];  // 복제가 부분 파일을 남기고 실패해도 지우도록 먼저 등록
+            if (!@copy($source, $copy['staged_path'])) throw new ContentUploadException('Staged file could not be copied.');
+            @chmod($copy['staged_path'], 0600);
+            foreach (($staged['variants'] ?? []) as $width => $variant) {
+                $variantSource = (string)($variant['staged_path'] ?? '');
+                if (!is_file($variantSource) || dirname($variantSource) !== $this->staging) {
+                    throw new ContentUploadException('Invalid staged file.');
+                }
+                $variantName = $this->variantStorageName($storageName, (int)$width);
+                $variantPath = $this->staging . DIRECTORY_SEPARATOR . $variantName;
+                $written[] = $variantPath;
+                if (!@copy($variantSource, $variantPath)) throw new ContentUploadException('Staged file could not be copied.');
+                @chmod($variantPath, 0600);
+                $copy['variants'][$width] = array_replace($variant, ['staged_path' => $variantPath, 'storage_name' => $variantName]);
+            }
+        } catch (Throwable $error) {
+            foreach ($written as $path) {
+                if (is_file($path)) @unlink($path);
+            }
+            throw $error;
+        }
+        return $copy;
+    }
+
+    private function stageImage(array $upload, string $altText, string $purpose): array
+    {
         $this->assertUpload($upload, 5 * 1024 * 1024);
         $source = (string)$upload['tmp_name'];
         $finfo = new finfo(FILEINFO_MIME_TYPE);
@@ -37,6 +91,10 @@ class ContentStorage
         $dimensions = @getimagesize($source);
         if ($dimensions === false || $dimensions[0] < 1 || $dimensions[1] < 1 || $dimensions[0] > 6000 || $dimensions[1] > 6000) {
             throw new ContentUploadException('Invalid cover dimensions.');
+        }
+        // 갤러리는 여러 장을 한 요청에서 GD로 풀므로 픽셀 수를 제한한다(메모리 초과 fatal 방지). 표지 한도는 그대로
+        if ($purpose === 'gallery' && $dimensions[0] * $dimensions[1] > self::GALLERY_MAX_PIXELS) {
+            throw new ContentUploadException('Gallery image has too many pixels.');
         }
 
         $rawPath = $this->staging . DIRECTORY_SEPARATOR . bin2hex(random_bytes(16)) . '.upload';
@@ -83,7 +141,7 @@ class ContentStorage
             }
             return [
                 'staged_path' => $stagedPath,
-                'purpose' => 'cover',
+                'purpose' => $purpose,
                 'storage_name' => $storageName,
                 'original_name' => $this->safeOriginalName((string)$upload['name']),
                 'mime' => 'image/webp',
@@ -220,6 +278,19 @@ class ContentStorage
         foreach ($paths as $path) {
             if ($path !== '' && dirname($path) === $this->staging && is_file($path)) @unlink($path);
         }
+    }
+
+    /** fatal 등으로 남은 오래된 스테이징 파일을 지운다(잠금 파일 제외). 지운 개수 */
+    public function sweepStaging(int $maxAgeSeconds = 3600): int
+    {
+        $removed = 0;
+        $cutoff = time() - max(60, $maxAgeSeconds);
+        foreach (scandir($this->staging) ?: [] as $name) {
+            if ($name === '.' || $name === '..' || substr($name, -5) === '.lock') continue;
+            $path = $this->staging . DIRECTORY_SEPARATOR . $name;
+            if (is_file($path) && (int)@filemtime($path) < $cutoff && @unlink($path)) $removed++;
+        }
+        return $removed;
     }
 
     public function remove(string $storageName): bool

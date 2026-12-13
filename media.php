@@ -9,7 +9,8 @@ $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options'=>['min_ran
 try {
     if ($id === false || $id === null) throw new RuntimeException('not found');
     $repository = new ContentRepository(Database::getInstance()->getConnection());
-    $file = $repository->findPublishedFile((int)$id, 'cover');
+    // 표지와 카드뉴스 갤러리 이미지 (공개된 글의 것만)
+    $file = $repository->findPublishedFile((int)$id, 'cover') ?? $repository->findPublishedFile((int)$id, 'gallery');
     if ($file === null) throw new RuntimeException('not found');
     $storage = new ContentStorage(contentStoragePath());
     $path = $storage->pathFor((string)$file['storage_name']);

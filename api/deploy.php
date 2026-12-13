@@ -26,6 +26,8 @@ $CONFIG = [
         'deploy.log',
         // database/migrations는 이관 요청(migrate)이 읽으므로 배포한다. 웹 접근은 .htaccess가 차단
         'tests', 'scripts',
+        // tools/ = 로컬에서 게시 API를 부르는 스크립트. 서버에는 필요 없다
+        'tools',
     ],
     // git에서 삭제된 파일을 프로덕션에서도 정리할지 여부 (기본 비활성 — 검토 후 .env에서 켤 것)
     'prune' => env('DEPLOY_PRUNE_REMOVED', 'false') === 'true',

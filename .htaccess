@@ -21,6 +21,9 @@ RewriteRule ^(?:backup|dbeditor)(?:/|$) - [F,L,NC]
 RewriteRule \.(?:bak|backup|sql(?:\.gz)?|zip|tar|tgz|gz|7z)$ - [F,L,NC]
 RewriteRule \.(?:log|sql|md)$ - [F,L,NC]
 RewriteRule ^(?:docs|includes|tests|scripts|database)(?:/|$) - [F,L,NC]
+# tools/ = 로컬 호출 스크립트(배포 제외). /tools 페이지(tools.php)는 폴더가 있어도 그대로 연다
+RewriteRule ^tools/. - [F,L,NC]
+RewriteRule ^tools/?$ tools.php [L,QSA]
 
 # 청쎈 네 메뉴와 사업·프로그램 상세
 RewriteRule ^work/?$ work/index.php [L,QSA]

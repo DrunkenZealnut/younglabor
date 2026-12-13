@@ -6,7 +6,8 @@ class ContentSlugConflictException extends ContentConflictException {}
 class ContentRepository
 {
     private const TYPES = ['activity', 'press', 'resource', 'article', 'notice'];
-    private const PURPOSES = ['cover', 'attachment'];
+    private const PURPOSES = ['cover', 'attachment', 'gallery'];
+    public const GALLERY_MAX = 10;
 
     protected PDO $pdo;
 
@@ -156,6 +157,9 @@ class ContentRepository
     {
         $purpose = (string)($file['purpose'] ?? '');
         $this->assertPurpose($purpose);
+        if ($purpose === 'gallery') {
+            throw new InvalidArgumentException('Gallery files are added with addGalleryFile.');
+        }
         $detached = $this->detachFile($postId, $purpose);
         $sql = "INSERT INTO content_files"
             . " (post_id, purpose, storage_name, original_name, mime, byte_size, sha256, width, height, alt_text, cleanup_pending)"
@@ -176,6 +180,63 @@ class ContentRepository
         return $detached;
     }
 
+    /** 갤러리 한 장을 순서(1부터)와 함께 붙인다. 같은 글·같은 순서는 유일 키가 막는다 */
+    public function addGalleryFile(int $postId, array $file, int $sortOrder): void
+    {
+        if ($sortOrder < 1 || $sortOrder > self::GALLERY_MAX) {
+            throw new InvalidArgumentException('Invalid gallery order.');
+        }
+        $stmt = $this->pdo->prepare(
+            "INSERT INTO content_files"
+            . " (post_id, purpose, sort_order, storage_name, original_name, mime, byte_size, sha256, width, height, alt_text, cleanup_pending)"
+            . " VALUES (:post_id, 'gallery', :sort_order, :storage_name, :original_name, :mime, :byte_size, :sha256, :width, :height, :alt_text, 0)"
+        );
+        $stmt->execute([
+            ':post_id' => $postId,
+            ':sort_order' => $sortOrder,
+            ':storage_name' => $file['storage_name'],
+            ':original_name' => $file['original_name'],
+            ':mime' => $file['mime'],
+            ':byte_size' => $file['byte_size'],
+            ':sha256' => $file['sha256'],
+            ':width' => $file['width'] ?? null,
+            ':height' => $file['height'] ?? null,
+            ':alt_text' => $file['alt_text'] ?? null,
+        ]);
+    }
+
+    /** 글의 갤러리 이미지를 순서대로 (공개 여부는 호출하는 쪽이 글 상태로 판단) */
+    public function galleryForPost(int $postId): array
+    {
+        try {
+            $stmt = $this->pdo->prepare(
+                "SELECT id AS file_id, sort_order, original_name, width AS file_width, height AS file_height, alt_text AS file_alt_text"
+                . " FROM content_files WHERE post_id = :post_id AND purpose = 'gallery' AND cleanup_pending = 0 ORDER BY sort_order, id"
+            );
+            $stmt->execute([':post_id' => $postId]);
+        } catch (PDOException $error) {
+            // 코드 배포 뒤 migrate apply 전(sort_order 없음)에도 상세·관리자 화면이 갤러리 없이 열리게 한다
+            if ($error->getCode() === '42S22') return [];
+            throw $error;
+        }
+        return $stmt->fetchAll();
+    }
+
+    /** 관리자 미리보기용: 글 상태와 관계없이 표지·갤러리 이미지를 찾는다 */
+    public function findImageFileForAdmin(int $id): ?array
+    {
+        if ($id < 1) {
+            return null;
+        }
+        $stmt = $this->pdo->prepare(
+            "SELECT f.* FROM content_files f WHERE f.id = :id AND f.purpose IN ('cover','gallery')"
+            . " AND f.cleanup_pending = 0 AND f.post_id IS NOT NULL LIMIT 1"
+        );
+        $stmt->execute([':id' => $id]);
+        $row = $stmt->fetch();
+        return $row === false ? null : $row;
+    }
+
     public function filesForPost(int $postId): array
     {
         $stmt = $this->pdo->prepare('SELECT * FROM content_files WHERE post_id = :post_id AND cleanup_pending = 0 ORDER BY id');
@@ -186,6 +247,9 @@ class ContentRepository
     public function updateFileAltText(int $postId, string $purpose, string $altText): void
     {
         $this->assertPurpose($purpose);
+        if ($purpose === 'gallery') {
+            throw new InvalidArgumentException('Gallery alt text is per image.');
+        }
         $stmt = $this->pdo->prepare(
             'UPDATE content_files SET alt_text = :alt_text WHERE post_id = :post_id AND purpose = :purpose AND cleanup_pending = 0'
         );
@@ -198,6 +262,9 @@ class ContentRepository
     public function detachFile(int $postId, string $purpose): array
     {
         $this->assertPurpose($purpose);
+        if ($purpose === 'gallery') {
+            throw new InvalidArgumentException('Gallery files are not detached one purpose at a time.');
+        }
         $stmt = $this->pdo->prepare('SELECT * FROM content_files WHERE post_id = :post_id AND purpose = :purpose AND cleanup_pending = 0 LIMIT 1');
         $stmt->execute([':post_id' => $postId, ':purpose' => $purpose]);
         $row = $stmt->fetch();

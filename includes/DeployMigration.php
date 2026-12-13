@@ -13,7 +13,7 @@ const DEPLOY_MIGRATION_MAX_AGE = 300;
 const DEPLOY_MIGRATION_TABLES = [
     'content_posts', 'content_files',
     'work_areas', 'work_funding', 'work_units', 'work_programs', 'work_sessions', 'work_unit_areas',
-    'renewal_migrations',
+    'renewal_migrations', 'publish_nonces',
 ];
 
 function deployMigrationRequestIsFresh(array $data, int $now): bool
@@ -42,7 +42,11 @@ function deployMigrationStatus(PDO $pdo): array
         : [];
 
     // 문의 폼(api/contact.php)이 쓰는 컬럼. 이관은 inquiries가 없으면 이 컬럼을 건너뛰므로 따로 확인한다
-    $columns = ['inquiries.inquiry_type' => deployMigrationColumnExists($pdo, 'inquiries', 'inquiry_type')];
+    $columns = [
+        'inquiries.inquiry_type' => deployMigrationColumnExists($pdo, 'inquiries', 'inquiry_type'),
+        // 카드뉴스 갤러리 순서 (20261213-card-gallery)
+        'content_files.sort_order' => deployMigrationColumnExists($pdo, 'content_files', 'sort_order'),
+    ];
 
     $counts = [];
     foreach (['work_areas', 'work_programs', 'work_sessions'] as $table) {
@@ -50,7 +54,8 @@ function deployMigrationStatus(PDO $pdo): array
     }
 
     return [
-        'pending' => in_array(false, $tables, true) || in_array(false, $columns, true) || !in_array('20261011-renewal', $applied, true),
+        'pending' => in_array(false, $tables, true) || in_array(false, $columns, true) || !in_array('20261011-renewal', $applied, true)
+            || !in_array('20261213-card-gallery', $applied, true),
         'tables' => $tables,
         'columns' => $columns,
         'applied' => $applied,

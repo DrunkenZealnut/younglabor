@@ -982,3 +982,20 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
     .app-screens-wide { grid-template-columns: 1fr; }
     .service-detail .app-title .service-icon { width: 64px; height: 64px; }
 }
+
+/* 카드뉴스 갤러리 (includes/CardGallery.php) — 세로 카드 1080x1350을 가로로 넘겨 본다 */
+.card-gallery { margin: 0 0 3rem; border-top: var(--hairline); padding-top: 1.25rem; }
+.card-gallery-bar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.card-gallery-count { font-weight: 700; font-variant-numeric: tabular-nums; color: #111; }
+.card-gallery-nav { display: flex; }
+.card-gallery-nav[hidden] { display: none; }
+.card-gallery-nav button { width: 48px; height: 48px; border: var(--hairline); background: #fff; color: #111; font: inherit; font-size: 1.2rem; cursor: pointer; }
+.card-gallery-nav button + button { border-left: 0; }
+.card-gallery-nav button:hover:not(:disabled) { background: #111; color: #fff; }
+.card-gallery-nav button:disabled { opacity: .35; cursor: default; }
+.card-gallery-track { display: flex; gap: 12px; margin: 0; padding: 0 0 .75rem; list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+.card-gallery-track:focus-visible { outline: 3px solid #430086; outline-offset: 4px; }
+.card-gallery-slide { flex: 0 0 min(86%, 420px); scroll-snap-align: start; border: var(--hairline); background: #f4f3ee; }
+.card-gallery-slide img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: contain; }
+.card-gallery-hint { margin-top: .5rem; font-size: .85rem; color: #111; }
+@media (prefers-reduced-motion: reduce) { .card-gallery-track { scroll-behavior: auto; } }

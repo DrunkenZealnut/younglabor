@@ -1,12 +1,12 @@
 <?php
 require_once __DIR__ . '/../includes/DeploySafety.php';
 
-$copyExcluded = ['.env*', '.git', '.github', '.gitignore', 'CLAUDE.md', '.claude', 'deploy.log', 'tests', 'scripts'];
-foreach (['.env', '.env.local', '.env.production', '.env.staging', '.env.staging/secret', '.env.production/private/nested', '.git/config', '.github/workflows/deploy.yml', 'CLAUDE.md', '.claude/settings.json', 'deploy.log', 'tests/content-storage.test.php', 'scripts/audit/collect-production-inventory.sh'] as $path) {
+$copyExcluded = ['.env*', '.git', '.github', '.gitignore', 'CLAUDE.md', '.claude', 'deploy.log', 'tests', 'scripts', 'tools'];
+foreach (['tools/publish-cardnews.py', '.env', '.env.local', '.env.production', '.env.staging', '.env.staging/secret', '.env.production/private/nested', '.git/config', '.github/workflows/deploy.yml', 'CLAUDE.md', '.claude/settings.json', 'deploy.log', 'tests/content-storage.test.php', 'scripts/audit/collect-production-inventory.sh'] as $path) {
     if (!deploymentPathIsExcluded($path, $copyExcluded)) exit(1);
 }
 // 이관 요청(migrate)이 서버에서 읽는 SQL은 배포 대상
-foreach (['environment.php', 'nested/.env.staging', 'git/config', 'github/workflows/deploy.yml', 'CLAUDE.md.bak', 'deploy.log.1', 'tests-archive/file.php', 'database/migrations/20260921_create_managed_content.sql'] as $path) {
+foreach (['tools.php', 'nested/.env.staging', 'git/config', 'github/workflows/deploy.yml', 'CLAUDE.md.bak', 'deploy.log.1', 'tests-archive/file.php', 'database/migrations/20260921_create_managed_content.sql'] as $path) {
     if (deploymentPathIsExcluded($path, $copyExcluded)) exit(1);
 }
 
@@ -18,7 +18,7 @@ foreach (['backup-old/site.zip', 'data/files-notice.txt', 'wp-content/themes/the
 }
 
 $deploySource = file_get_contents(__DIR__ . '/../api/deploy.php');
-foreach (["'tests', 'scripts',\n", 'deploymentPathIsExcluded(', 'deploymentPathIsProtectedProductionData('] as $needle) {
+foreach (["'tests', 'scripts',\n", "'tools',\n", 'deploymentPathIsExcluded(', 'deploymentPathIsProtectedProductionData('] as $needle) {
     if (strpos($deploySource, $needle) === false) exit(1);
 }
 
