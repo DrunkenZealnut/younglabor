@@ -43,6 +43,8 @@ try {
  $p->exec("ALTER TABLE content_files MODIFY purpose ENUM('cover','attachment') NOT NULL");
  $p->exec("DROP TABLE publish_nonces");
  $p->exec("DELETE FROM renewal_migrations WHERE name='20261213-card-gallery'");
+ require_once __DIR__.'/../../includes/ContentRepository.php';
+ check((new ContentRepository($p))->galleryForPost($postId)===[],'pages still render between code deploy and migrate apply');
  $old=deployMigrationStatus($p);
  check($old['pending']===true && $old['columns']['content_files.sort_order']===false && $old['tables']['publish_nonces']===false,'pre-gallery DB reports pending');
  check(deployMigrationApply($p)['pending']===false,'gallery migration applies on pre-gallery DB');

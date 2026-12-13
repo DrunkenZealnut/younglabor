@@ -111,12 +111,13 @@ try {
  check(strpos($list['raw'],'first-day-cards')!==false && preg_match('~class="content-cover"~',$list['raw'])===1,'list shows the card cover');
 
  // 프로세스 밖 호출: tools/publish-cardnews.py가 같은 규칙으로 서명한다
- $md="$tmp/게시글.md";file_put_contents($md,"---\ntitle: 스크립트로 보낸 카드뉴스\nsummary: 스크립트 요약\ndate: 2026-12-14\nslug: script-cards\n---\n본문 첫 줄\n\n둘째 문단\n");
+ $md="$tmp/게시글.md";file_put_contents($md,"---\ntitle: 스크립트로 보낸 카드뉴스\nsummary: 스크립트 요약 #청소년노동\ndate: 2026-12-14\nslug: script-cards\n---\n본문 첫 줄\n\n둘째 문단\n");
  $cmd=sprintf('PUBLISH_SECRET=%s PUBLISH_URL=%s python3 %s --cards %s --post %s 2>&1',escapeshellarg($secret),escapeshellarg($endpoint),escapeshellarg("$root/tools/publish-cardnews.py"),escapeshellarg("$tmp/cards"),escapeshellarg($md));
  exec($cmd,$out,$status);
  check($status===0 && strpos(implode("\n",$out),'HTTP 201')!==false,'python client publishes a draft: '.implode(' | ',$out));
- $script=$p->query("SELECT id,status,body FROM content_posts WHERE slug='script-cards'")->fetch();
+ $script=$p->query("SELECT id,status,body,summary FROM content_posts WHERE slug='script-cards'")->fetch();
  check($script && $script['status']==='draft' && $script['body']==="본문 첫 줄\n\n둘째 문단",'script draft stored with body');
+ check($script['summary']==='스크립트 요약 #청소년노동','hashtags in summary kept by the client');
  check($p->query("SELECT GROUP_CONCAT(alt_text ORDER BY sort_order SEPARATOR '|') FROM content_files WHERE post_id={$script['id']} AND purpose='gallery'")->fetchColumn()==='스크립트로 보낸 카드뉴스 카드뉴스 1/6|스크립트로 보낸 카드뉴스 카드뉴스 2/6|스크립트로 보낸 카드뉴스 카드뉴스 3/6|스크립트로 보낸 카드뉴스 카드뉴스 4/6|스크립트로 보낸 카드뉴스 카드뉴스 5/6|스크립트로 보낸 카드뉴스 카드뉴스 6/6','default alt texts numbered in order');
  exec(str_replace('PUBLISH_SECRET='.escapeshellarg($secret),'PUBLISH_SECRET='.escapeshellarg(str_repeat('x',40)),$cmd),$out2,$status2);
  check($status2===1 && strpos(implode("\n",$out2),'HTTP 401')!==false,'python client with wrong secret is refused');

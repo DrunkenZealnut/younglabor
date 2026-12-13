@@ -4,7 +4,7 @@
  *
  * POST multipart/form-data
  *   meta     JSON 문자열 {title, summary, body, content_date?, slug?, alts?: [카드별 대체 텍스트]}
- *   cards[]  카드 이미지 (PNG·JPEG·WebP, 장당 5 MiB, 최대 10장, 보낸 순서 = 표시 순서)
+ *   cards[]  카드 이미지 (PNG·JPEG·WebP, 장당 5 MiB·2천만 화소, 최대 10장, 보낸 순서 = 표시 순서)
  * 헤더
  *   X-Publish-Timestamp  유닉스 초 (서버 시각과 5분 이내)
  *   X-Publish-Nonce      요청마다 새 16진수 32~64자 (재사용 거부)
@@ -109,14 +109,16 @@ try {
     $repository = new ContentRepository($pdo);
     $configuredAuthor = filter_var(env('PUBLISH_AUTHOR_ID', ''), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     $authorId = $configuredAuthor ?: (int)$pdo->query('SELECT MIN(id) FROM admin_user')->fetchColumn();
-    $manager = new ContentManager($pdo, $repository, new ContentStorage(contentStoragePath()));
+    $storage = new ContentStorage(contentStoragePath());
+    $storage->sweepStaging(3600);
+    $manager = new ContentManager($pdo, $repository, $storage);
     $id = $manager->createGalleryDraft($parsed['input'] + ['author_id' => $authorId], $cards);
 } catch (ContentValidationException $error) {
     publishRespond(false, '글 정보를 확인해 주세요.', 422, ['fields' => array_values(array_unique(array_values($error->errors())))]);
 } catch (ContentSlugConflictException $error) {
     publishRespond(false, '같은 주소 이름(slug)의 글이 이미 있습니다.', 409);
 } catch (ContentUploadException $error) {
-    publishRespond(false, '카드 이미지를 확인해 주세요. PNG·JPEG·WebP, 장당 5 MiB, 가로·세로 6000px 이하만 받습니다.', 400);
+    publishRespond(false, '카드 이미지를 확인해 주세요. PNG·JPEG·WebP, 장당 5 MiB, 가로·세로 6000px·2천만 화소 이하만 받습니다.', 400);
 } catch (Throwable $error) {
     error_log('Publish API: draft save failed (' . get_class($error) . ')');
     publishRespond(false, '지금은 처리할 수 없습니다. 잠시 후 다시 시도해 주세요.', 500);

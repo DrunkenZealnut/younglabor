@@ -52,7 +52,24 @@ try {
     check(is_file($storage->pathFor($stored['storage_name'])) && is_file($storage->pathForVariant($stored['storage_name'], 480)), 'duplicate promotes with its variants');
     $storage->discard($card);
     check(!is_file($card['staged_path']), 'original discarded separately');
+    // 갤러리 픽셀 상한(메모리 보호), 표지는 기존 한도 그대로
+    $big = "$root-big.png";
+    $canvas = imagecreatetruecolor(5000, 4100);
+    imagepng($canvas, $big);
+    imagedestroy($canvas);
+    $rejected = false;
+    try { $storage->stageGalleryImage(['error' => UPLOAD_ERR_OK, 'tmp_name' => $big, 'size' => filesize($big), 'name' => 'big.png'], '큰 카드'); } catch (ContentUploadException $e) { $rejected = true; }
+    check($rejected && is_file($big), 'gallery image over 20MP rejected before decoding');
+    @unlink($big);
+    // 오래된 스테이징 파일 정리(잠금 파일·새 파일은 남김)
+    $stale = $root . '/.staging/' . str_repeat('1', 64);
+    $fresh = $root . '/.staging/' . str_repeat('2', 64);
+    $lock = $root . '/.staging/old.lock';
+    foreach ([$stale, $fresh, $lock] as $f) file_put_contents($f, 'x');
+    touch($stale, time() - 7200);
+    touch($lock, time() - 7200);
+    check($storage->sweepStaging(3600) >= 1 && !is_file($stale) && is_file($fresh) && is_file($lock), 'sweep removes only old staged files');
 } finally {
-    exec('rm -rf ' . escapeshellarg($root) . ' ' . escapeshellarg("$root-card.png"));
+    exec('rm -rf ' . escapeshellarg($root) . ' ' . escapeshellarg("$root-card.png") . ' ' . escapeshellarg("$root-big.png"));
 }
 echo "PASS publish API signing rules and gallery staging\n";

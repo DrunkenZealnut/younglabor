@@ -69,7 +69,9 @@ def parse_post(text: str) -> dict:
             if not pair:
                 raise SystemExit(f'게시글.md: 앞머리 줄을 읽지 못했습니다: {line}')
             key, value = pair.group(1), pair.group(2).strip()
-            value = re.sub(r'\s+#.*$', '', value).strip().strip('"\'')
+            if key in ('date', 'slug'):  # 제목·요약의 '#해시태그'는 그대로 둔다
+                value = re.sub(r'\s+#.*$', '', value)
+            value = value.strip().strip('"\'')
             if key != 'alts':
                 meta[key] = value
     else:
