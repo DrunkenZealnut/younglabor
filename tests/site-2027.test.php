@@ -78,4 +78,9 @@ if (!str_contains($renameSql, "SET title = 'AI 바이브코딩체험단'") || !s
 foreach (['includes/PageTracker.php', 'admin/dashboard.php', 'admin/contacts.php'] as $f) if (!str_contains(file_get_contents($root . '/' . $f), 'NewsletterService::purgeExpired(')) fail2027("$f에서 만료 기록을 정리하지 않습니다.");
 // 메일 대신 로그(MAIL_LOG_ONLY)는 로컬에서만
 if (!preg_match("/isLocal\(\) && filter_var\(env\('MAIL_LOG_ONLY'/", $api)) fail2027('MAIL_LOG_ONLY가 로컬로 제한되지 않았습니다.');
+// 확인 메일 본문: Mailer가 base64 머리글을 붙이므로 인코딩된 본문을 넘겨야 링크가 보인다
+require_once $root . '/includes/NewsletterService.php';
+if (!str_contains($api, 'NewsletterService::confirmationMailPayload(') || str_contains($api, 'confirmationMailBody(')) fail2027('확인 메일 본문을 base64로 넘기지 않습니다.');
+$payload = NewsletterService::confirmationMailPayload('https://younglabor.kr/subscribe-confirm?token=' . str_repeat('a', 64));
+if (max(array_map('strlen', explode("\r\n", $payload))) > 76 || !str_contains((string)base64_decode(str_replace("\r\n", '', $payload), true), 'subscribe-confirm?token=' . str_repeat('a', 64))) fail2027('확인 메일 base64 본문이 올바르지 않습니다.');
 echo "PASS 2027 재구성 1단계\n";

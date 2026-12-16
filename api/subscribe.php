@@ -12,7 +12,7 @@ try{
   static function(string $to,string $confirmUrl): bool {
    // 로컬 미리보기 전용: MAIL_LOG_ONLY=true이면 메일을 보내지 않고 확인 링크를 PHP 오류 로그에 남긴다(운영에서는 무시)
    if(isLocal() && filter_var(env('MAIL_LOG_ONLY','false'),FILTER_VALIDATE_BOOLEAN)){error_log('[newsletter-confirm-link] '.$confirmUrl);return true;}
-   $mailer=new Mailer();return $mailer->isConfigured() && $mailer->send($to,'[청쎈] 소식 받기 확인',NewsletterService::confirmationMailBody($confirmUrl));},
+   $mailer=new Mailer();return $mailer->isConfigured() && $mailer->send($to,'[청쎈] 소식 받기 확인',NewsletterService::confirmationMailPayload($confirmUrl));},
   static fn(string $token): string => url('subscribe-confirm').'?token='.$token
  );
  $result=$service->request($input,$_SERVER['REMOTE_ADDR']??'');

@@ -140,6 +140,12 @@ class NewsletterService
         }
     }
 
+    /** Mailer::send()에 넘길 본문. Mailer는 'Content-Transfer-Encoding: base64' 머리글만 붙이고 본문을 그대로 쓰므로 여기서 인코딩한다(76자 줄바꿈) */
+    public static function confirmationMailPayload(string $confirmUrl): string
+    {
+        return chunk_split(base64_encode(self::confirmationMailBody($confirmUrl)), 76, "\r\n");
+    }
+
     public static function confirmationMailBody(string $confirmUrl): string
     {
         $url = htmlspecialchars($confirmUrl, ENT_QUOTES, 'UTF-8');
