@@ -8,9 +8,8 @@ if(in_array($mode,['identity','all'],true)){
  check($caught,'canonical club identity must not silently break');
 }
 if(in_array($mode,['home','all'],true)){
- $q=$p->prepare('UPDATE work_programs SET home_featured=0 WHERE id=?');$q->execute([$id]);
- try{check(!str_contains(file_get_contents($base.'/'),'href="'.$base.'/club"'),'home hidden program must be omitted');check(str_contains(file_get_contents($base.'/club'),'상시모집'),'detail stays public');}
- finally{$q=$p->prepare('UPDATE work_programs SET home_featured=? WHERE id=?');$q->execute([$club['home_featured'],$id]);}
+ // 2027 첫 화면은 DB의 home_featured 프로그램 카드 대신 '지금 참여할 수 있는 것'(includes/Plan2027.php)에서 체험단으로 잇는다
+ check(str_contains(file_get_contents($base.'/'),'href="'.$base.'/club"'),'home links the 체험단');check(str_contains(file_get_contents($base.'/club'),'2027년 2월 모집'),'detail stays public');
 }
 if(in_array($mode,['funding','all'],true)){
  $html=file_get_contents($base.'/work/incubating/2026');check((bool)preg_match('/상시모집<\/span>[\s\S]*?<h3>AI 바이브코딩체험단/',$html),'funding card shares rolling recruitment');
