@@ -10,6 +10,9 @@ $db = Database::getInstance()->getConnection();
 // 필터 & 검색
 $search = trim($_GET['search'] ?? '');
 $status = trim($_GET['status'] ?? '');
+$type = trim($_GET['type'] ?? '');
+$inquiryTypes = ['general', 'education', 'cooperation', 'participation', 'newsletter'];
+if (!in_array($type, $inquiryTypes, true)) $type = '';
 $page = max(1, (int)($_GET['page'] ?? 1));
 $perPage = 20;
 $offset = ($page - 1) * $perPage;
@@ -27,6 +30,10 @@ if ($search !== '') {
 if ($status !== '') {
     $where[] = "status = :status";
     $params[':status'] = $status;
+}
+if ($type !== '') {
+    $where[] = "inquiry_type = :type";
+    $params[':type'] = $type;
 }
 
 $whereClause = $where ? 'WHERE ' . implode(' AND ', $where) : '';
@@ -61,8 +68,12 @@ adminHeader();
             <option value="done" <?php echo $status === 'done' ? 'selected' : ''; ?>>답변완료</option>
             <option value="closed" <?php echo $status === 'closed' ? 'selected' : ''; ?>>보관</option>
         </select>
+        <select name="type" onchange="this.form.submit()" aria-label="문의 유형">
+            <option value="">전체 유형</option>
+            <?php foreach ($inquiryTypes as $t): ?><option value="<?php echo e($t); ?>" <?php echo $type === $t ? 'selected' : ''; ?>><?php echo e(inquiryTypeLabel($t)); ?></option><?php endforeach; ?>
+        </select>
         <button type="submit" class="btn btn-primary btn-sm">검색</button>
-        <?php if ($search || $status): ?>
+        <?php if ($search || $status || $type): ?>
             <a href="?" class="btn btn-outline btn-sm">초기화</a>
         <?php endif; ?>
     </form>
@@ -116,7 +127,7 @@ adminHeader();
         <?php if ($totalPages > 1): ?>
         <div class="pagination">
             <?php if ($page > 1): ?>
-                <a href="?page=<?php echo $page - 1; ?>&search=<?php echo urlencode($search); ?>&status=<?php echo urlencode($status); ?>">&laquo;</a>
+                <a href="?page=<?php echo $page - 1; ?>&search=<?php echo urlencode($search); ?>&status=<?php echo urlencode($status); ?>&type=<?php echo urlencode($type); ?>">&laquo;</a>
             <?php endif; ?>
             <?php
             $start = max(1, $page - 3);
@@ -126,11 +137,11 @@ adminHeader();
                 <?php if ($i === $page): ?>
                     <span class="active"><?php echo $i; ?></span>
                 <?php else: ?>
-                    <a href="?page=<?php echo $i; ?>&search=<?php echo urlencode($search); ?>&status=<?php echo urlencode($status); ?>"><?php echo $i; ?></a>
+                    <a href="?page=<?php echo $i; ?>&search=<?php echo urlencode($search); ?>&status=<?php echo urlencode($status); ?>&type=<?php echo urlencode($type); ?>"><?php echo $i; ?></a>
                 <?php endif; ?>
             <?php endfor; ?>
             <?php if ($page < $totalPages): ?>
-                <a href="?page=<?php echo $page + 1; ?>&search=<?php echo urlencode($search); ?>&status=<?php echo urlencode($status); ?>">&raquo;</a>
+                <a href="?page=<?php echo $page + 1; ?>&search=<?php echo urlencode($search); ?>&status=<?php echo urlencode($status); ?>&type=<?php echo urlencode($type); ?>">&raquo;</a>
             <?php endif; ?>
         </div>
         <?php endif; ?>

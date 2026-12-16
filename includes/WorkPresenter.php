@@ -18,8 +18,15 @@ function programAcceptsApplications(array $program, ?DateTimeImmutable $now = nu
  }catch(Throwable $e){return false;}
  return ($program['recruitment_mode']??'')==='dated';
 }
-function programStateLabel(array $program): string {
- if(programAcceptsApplications($program)) return ($program['recruitment_mode']??'')==='rolling' ? '상시모집' : '모집 중';
+/** 마지막 회차가 지난 강좌인가(회차 날짜가 있을 때만) */
+function programHasEnded(array $program, ?DateTimeImmutable $now = null): bool {
+ if(empty($program['last_session_at'])) return false;
+ $zone=new DateTimeZone('Asia/Seoul');$now=($now??new DateTimeImmutable('now',$zone))->setTimezone($zone);
+ try { return $now>=(new DateTimeImmutable($program['last_session_at'],$zone))->setTime(0,0)->modify('+1 day'); } catch(Throwable $e) { return false; }
+}
+function programStateLabel(array $program, ?DateTimeImmutable $now = null): string {
+ if(programAcceptsApplications($program,$now)) return ($program['recruitment_mode']??'')==='rolling' ? '상시모집' : '모집 중';
+ if(programHasEnded($program,$now)) return '진행 완료';
  return ($program['recruitment_status']??'')==='pending' ? '신청 안내 확인 중' : '접수 종료';
 }
 function programAction(array $program, ?DateTimeImmutable $now = null): ?array {

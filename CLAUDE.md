@@ -112,7 +112,7 @@ require_once __DIR__ . '/includes/header.php';
 require_once __DIR__ . '/includes/footer.php';
 ```
 
-Nav (in `includes/header.php`): 단체소개(`about`), 사업소개(`activities`), 소식(`news`), 동아리 신청(`committee`). Fonts: Pretendard via CDN.
+Nav (in `includes/header.php`): 청쎈 소개(`about`) · 하는 일(`work`) · 서비스(`services`, 하위 메뉴) · 소식·자료(`board`, 하위: 소식·청년과노동·연구·자료) · [함께하기](`join`, 버튼).
 
 ### Configuration Chain
 
@@ -158,6 +158,15 @@ Some content is hard-coded instead of DB-managed (`content_posts`):
 - `research/semiconductor-textbook.php` — 『반도체고등학교 노동안전교과서 제작을 위한 기초연구보고서』(2026.11) 소개. Copy (stats, findings, 15장 목차) lives in PHP arrays at the top of the file; PDF is `assets/files/semiconductor-textbook-basic-research-2026.pdf` (1104판). Linked from the home page (`report-feature` block after '네 가지 방식') and the top of `resources/index.php`. Styles: `.report-*` at the end of `assets/css/style.css`. Test: `tests/research-report-page.test.php`.
 - 청쎈이 만든 서비스(앱·웹) — 데이터는 `includes/Services.php`의 `siteServices()` 한 곳. 항목 하나(`slug`·`type`(`app`|`web`)·문구·`screens` 등)를 더하면 `/services` 목록(`services/index.php`), `/services/{slug}` 소개(`services/view.php`), 헤더 '서비스' 하위 메뉴에 자동 반영된다. 종류를 늘리려면 `siteServiceTypes()`에 추가. 아직 열지 않은 서비스는 `status => 'upcoming'`(예: 유튜브 채널 `youtube`, 종류 `channel`): 바로가기·링크 없이 '준비 중' 표시와 개설 예정 블록, 문의(`/#contact`) 링크만 나온다. 열면 `status`를 빼고 `primary`·`links`를 채우고, `notes`·`tagline`·`intro`·`facts`의 미개설 문구('아직 열리지 않았습니다', '개설 예정' 등)도 고친다. 미리보기가 AI 생성 이미지면 `screensAiGenerated => true`. 문구는 각 스토어 설명·사이트·저장소에서 확인한 것만 쓴다. 이미지: 앱 `assets/images/apps/`(세로 폰 화면), 웹 `assets/images/services/`(1280×800 사이트 캡처, `screenOrientation => 'landscape'`). Google Play는 미공개라 링크 없음. 예전 `/apps`(`apps.php`)는 `/services`로 301. 진입: 헤더·푸터 '서비스', `tools.php`·`resources/index.php` 배너. Styles: `.app-*`·`.service-*`·`.nav-group`/`.nav-submenu`. Test: `tests/services-page.test.php`.
 - To replace the report, overwrite the PDF at the same path (`assetUrl()` cache-busts by mtime) and update the copy if numbers change.
+
+## 2027 구조 (재구성 1단계, 2026-12)
+
+- 첫 화면·청쎈 소개·하는 일·함께하기의 문구와 일정은 `includes/Plan2027.php` 한 곳(`siteMission()`·`siteWorkCategories()`·`siteTimeline2027()`·`siteParticipation()`·`siteHistory()`·`siteOperatingRoles()`). 근거는 2027 인큐베이팅 신청서 — 없는 숫자·기관명·일정은 넣지 않는다. 시점은 `when`에 적고 '준비 중'은 쓰지 않는다.
+- 하는 일 3분류: `/work/content`·`/work/school`·`/work/voice` → `work/category.php`. 옛 `/work/areas/*`는 `work/area.php`가 301(`legacyWorkAreaTarget()`), `/tools`는 `tools.php`가 `/services`로 301. DB의 `work_areas`는 공개 화면에서 더 쓰지 않는다.
+- 운영위원은 실명 없이 역할만 공개한다(대표 이름은 `$site['representative']`).
+- 소식 받기: `renderSubscribeForm()` → `api/subscribe.php` → 문의함 `inquiries`에 `inquiry_type='newsletter'`(VARCHAR라 스키마 변경 없음, 같은 이메일은 한 번만). 관리 화면 `admin/contacts.php`에서 유형 '소식 받기'로 거른다.
+- `/club` = AI 바이브코딩체험단(2027년 2월 모집, 3~12월, 10명). 이름·일정은 `club.php`에 두고, 신청서 주소·접수 여부만 DB 프로그램(`vibecoding-club`)에서 읽는다.
+- Test: `tests/site-2027.test.php`.
 
 ## Card News Publish API (draft only)
 

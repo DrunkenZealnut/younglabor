@@ -12,7 +12,7 @@ expect() {
     exit 1
   fi
 }
-for path in / /about /work /work/incubating/2026 /work/programs/2026-youth-labor /youth-labor /board /resources/ /tools /club /admin/login.php; do
+for path in / /about /work /work/incubating/2026 /work/programs/2026-youth-labor /youth-labor /board /resources/ /work/content /join /club /admin/login.php; do
   expect "GET $path" "$(curl -sS -A "$ua" -o "$body" -w '%{http_code}' "$base_url$path")" 200
 done
 for old in activities activity/ press/ news; do

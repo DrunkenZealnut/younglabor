@@ -999,3 +999,140 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .card-gallery-slide img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: contain; }
 .card-gallery-hint { margin-top: .5rem; font-size: .85rem; color: #111; }
 @media (prefers-reduced-motion: reduce) { .card-gallery-track { scroll-behavior: auto; } }
+
+/* --------------------------------------------------------------------------
+   2027 재구성 1단계 — 첫 화면·청쎈 소개·하는 일·함께하기 (데이터: includes/Plan2027.php)
+   글자는 블랙/화이트만, 색은 블록에. 라운딩·그림자 없음
+   -------------------------------------------------------------------------- */
+.when-label { display: inline-block; margin: 0 0 .9rem; padding: .2rem .6rem; border: 1px solid currentColor; font-size: .8rem; font-weight: 600; line-height: 1.5; }
+
+/* 첫 장면: 한 줄 지향 + 9.5% */
+.hero-scope { margin-top: 1rem; font-size: 1rem; font-weight: 600; }
+.hero-stat, .stat-block { display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 1rem; padding: clamp(2rem, 4vw, 3.5rem); background: var(--color-purple); color: #fff; }
+.hero-stat { min-height: 520px; margin-right: calc(var(--space-gutter) * -1); }
+.hero-stat-value { font-size: clamp(5.5rem, 13vw, 11rem); font-weight: 800; line-height: .9; letter-spacing: -.06em; }
+.hero-stat-value::after { content: ''; display: block; width: 4.5rem; height: .7rem; margin-top: 1.4rem; background: var(--color-lime); }
+.hero-stat-label { max-width: 28rem; font-size: clamp(1.05rem, 1.6vw, 1.3rem); line-height: 1.6; }
+.hero-stat-source { color: #fff; font-size: .9rem; text-decoration: underline; text-underline-offset: 4px; }
+.hero-stat-source:hover { text-decoration-thickness: 2px; }
+.hero-stat-source:focus-visible { outline-color: var(--color-lime); }
+.stat-block { margin-bottom: 2rem; }
+.stat-block .hero-stat-value { font-size: clamp(4.5rem, 10vw, 8rem); }
+.about-problem, .about-funding, .partners-note { max-width: 44rem; line-height: 1.9; margin-bottom: 1.25rem; }
+
+/* 만든다 · 만난다 · 바꾼다 */
+.direction-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: var(--hairline); border-left: var(--hairline); }
+.direction-card { display: flex; flex-direction: column; min-height: 340px; padding: 2rem; border-right: var(--hairline); border-bottom: var(--hairline); background: #fff; }
+.direction-card:nth-child(2) { background: var(--color-lime); }
+.direction-card:nth-child(3) { background: var(--color-purple); color: #fff; }
+.direction-card:nth-child(3) a { color: #fff; }
+.direction-verb { display: flex; align-items: baseline; gap: .75rem; font-size: clamp(2.4rem, 4.5vw, 3.6rem); font-weight: 800; letter-spacing: -.06em; line-height: 1.1; margin-bottom: 1.5rem; }
+.direction-verb span { font-size: .9rem; font-weight: 700; letter-spacing: 0; }
+.direction-card h3 { font-size: 1.35rem; letter-spacing: -.03em; margin-bottom: .6rem; }
+.direction-card h3 a { color: inherit; text-decoration: none; }
+.direction-card p { line-height: 1.8; }
+.direction-card > p:not(.direction-verb):not(.when-label) { flex: 1; margin-bottom: 1.5rem; }
+.direction-card .when-label { align-self: flex-start; }
+
+/* 2027 한눈에: 가로 흐름 도식 */
+.year-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); list-style: none; border-top: 3px solid var(--color-ink); }
+.year-flow-club { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.year-flow > li { position: relative; padding: 2rem 1.5rem 0 0; }
+.year-flow > li::before { content: ''; position: absolute; top: -.6rem; left: 0; width: 1rem; height: 1rem; background: var(--color-lime); border: 2px solid var(--color-ink); }
+.year-flow > li:nth-child(3)::before { background: var(--color-purple); }
+.year-flow strong { display: block; font-size: clamp(1.6rem, 2.6vw, 2.2rem); letter-spacing: -.04em; margin-bottom: .75rem; }
+.year-flow ul { list-style: none; }
+.year-flow ul li { padding: .35rem 0; line-height: 1.6; }
+.year-flow ul li + li { border-top: 1px solid #d8d7cf; }
+
+/* 지금 참여할 수 있는 것 */
+.join-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); list-style: none; border-top: var(--hairline); border-left: var(--hairline); }
+.join-grid li { display: flex; flex-direction: column; padding: 1.75rem; border-right: var(--hairline); border-bottom: var(--hairline); }
+.join-grid h3 { font-size: 1.3rem; letter-spacing: -.03em; line-height: 1.4; margin-bottom: .5rem; }
+.join-grid p:not(.when-label) { flex: 1; color: var(--color-ink); margin-bottom: 1.5rem; }
+.join-grid .when-label { align-self: flex-start; background: var(--color-lime); border-color: var(--color-ink); }
+
+/* 청쎈이 만든 서비스 줄 */
+.service-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); list-style: none; border-top: var(--hairline); border-left: var(--hairline); }
+.service-strip a { display: flex; flex-direction: column; gap: .6rem; height: 100%; padding: 1.5rem; border-right: var(--hairline); border-bottom: var(--hairline); color: var(--color-ink); text-decoration: none; background: #fff; }
+.service-strip a:hover strong { text-decoration: underline; text-underline-offset: 4px; }
+.service-strip strong { font-size: 1.1rem; }
+.service-strip span:not(.service-icon) { font-size: .85rem; }
+
+/* 함께하는 곳, 소식 받기 */
+.partners-home .sponsor-box { margin-top: 0; margin-bottom: 1.25rem; }
+.subscribe-form { display: grid; gap: 1rem; max-width: 34rem; margin: 1.5rem 0; }
+.subscribe-form .form-group { margin-bottom: 0; }
+.subscribe-form input[type="email"] { width: 100%; min-height: 48px; padding: .75rem 1rem; border: 1px solid var(--color-ink); border-radius: 0; background: #fff; font: inherit; }
+.consent-check { display: flex; gap: .6rem; align-items: flex-start; font-size: .95rem; line-height: 1.6; }
+.consent-check input { width: 20px; height: 20px; margin-top: .15rem; flex: none; accent-color: var(--color-ink); }
+.consent-check a { color: inherit; }
+.subscribe-result:empty { display: none; }
+.subscribe-result { font-weight: 600; }
+.subscribe-form .btn-cta { justify-self: start; border: 0; cursor: pointer; }
+.contact-aside { max-width: 30rem; line-height: 1.8; }
+.contact-aside .contact-email { font-weight: 700; }
+
+/* 하는 일 상세: 단위사업 흐름 */
+.unit-flow { list-style: none; margin-top: 2.5rem; border-top: 3px solid var(--color-ink); }
+.unit-step { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: 1.5rem; padding: 2rem 0; border-bottom: var(--hairline); }
+.unit-index { font-size: 2.2rem; font-weight: 800; letter-spacing: -.05em; line-height: 1; }
+.unit-step h2 { font-size: clamp(1.4rem, 2.4vw, 2rem); letter-spacing: -.04em; line-height: 1.35; margin-bottom: .6rem; }
+.unit-step p { max-width: 46rem; line-height: 1.85; }
+.unit-step .when-label { background: var(--color-lime); border-color: var(--color-ink); }
+.unit-flow-voice .unit-step .when-label { background: var(--color-purple); border-color: var(--color-purple); color: #fff; }
+.unit-links { display: flex; flex-wrap: wrap; gap: .5rem 2rem; margin-top: 1rem; }
+.unit-links .arrow-link { gap: .5rem; }
+
+/* 청쎈 소개: 걸어온 길, 함께하는 사람들 */
+.history-line { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 3px solid var(--color-ink); }
+.history-line li { position: relative; padding: 2rem 1.25rem 0 0; }
+.history-line li::before { content: ''; position: absolute; top: -.6rem; left: 0; width: 1rem; height: 1rem; background: var(--color-ink); }
+.history-line li.history-next::before { background: var(--color-lime); border: 2px solid var(--color-ink); }
+.history-line time { display: block; font-size: 1.4rem; font-weight: 800; letter-spacing: -.03em; margin-bottom: .5rem; }
+.history-line a, .history-line strong { color: var(--color-ink); font-weight: 600; line-height: 1.6; text-underline-offset: 4px; }
+.people-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); list-style: none; border-top: var(--hairline); border-left: var(--hairline); }
+.people-grid li { display: flex; flex-direction: column; gap: .75rem; min-height: 170px; padding: 1.5rem; border-right: var(--hairline); border-bottom: var(--hairline); background: #fff; }
+.people-grid li.people-lead { background: var(--color-lime); }
+.people-grid span { font-size: .85rem; font-weight: 600; }
+.people-grid strong { font-size: 1.2rem; line-height: 1.45; letter-spacing: -.02em; }
+
+/* 함께하기 */
+.join-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1fr); list-style: none; border-top: var(--hairline); border-left: var(--hairline); }
+.join-steps li { display: flex; align-items: center; gap: 1rem; padding: 1.5rem; border-right: var(--hairline); border-bottom: var(--hairline); }
+.join-steps li:nth-child(1) { background: var(--color-lime); }
+.join-steps li.join-steps-side { background: var(--color-purple); }
+.join-steps li.join-steps-side a, .join-steps li.join-steps-side span { color: #fff; }
+.join-steps span { font-size: 2rem; font-weight: 800; line-height: 1; }
+.join-steps a { color: var(--color-ink); font-size: 1.15rem; font-weight: 700; text-underline-offset: 4px; }
+.join-steps li:not(:last-child):not(:nth-child(3)) span::after { content: ' →'; font-size: 1rem; }
+.role-list { list-style: none; margin-bottom: 2rem; border-top: var(--hairline); }
+.role-list li { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 1rem; padding: 1rem 0; border-bottom: var(--hairline); }
+.role-list span { line-height: 1.7; }
+.join-support { background: var(--color-lime); border-top: var(--hairline); }
+.next-edition { margin: 1.5rem 0; padding: 1.5rem; border: var(--hairline); background: var(--color-lime); }
+.next-edition p:not(.when-label) { margin-bottom: 1rem; line-height: 1.8; }
+
+/* 헤더 '소식·자료' 하위 메뉴는 한 줄 목록 */
+@media (min-width: 800px) {
+    .nav-group-news.open .nav-submenu { grid-template-columns: 1fr; min-width: 200px; }
+    .nav .nav-cta { padding: .55rem 1.1rem; }
+}
+
+@media (max-width: 1100px) {
+    .join-grid, .people-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .service-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .history-line { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 1.5rem; }
+}
+@media (max-width: 760px) {
+    .hero-stat { min-height: 0; margin: 0 -1.25rem; padding: 2.5rem 1.25rem; }
+    .direction-grid, .join-grid, .join-steps, .year-flow, .year-flow-club, .history-line { grid-template-columns: 1fr; }
+    .direction-card { min-height: 0; }
+    .year-flow, .history-line { border-top: 0; border-left: 3px solid var(--color-ink); }
+    .year-flow > li, .history-line li { padding: 0 0 1.75rem 1.75rem; }
+    .year-flow > li::before, .history-line li::before { top: .55rem; left: -.6rem; }
+    .service-strip, .people-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .unit-step { grid-template-columns: 1fr; gap: .75rem; }
+    .role-list li { grid-template-columns: 1fr; gap: .25rem; }
+    .join-steps li:not(:last-child):not(:nth-child(3)) span::after { content: ' ↓'; }
+}

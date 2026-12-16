@@ -9,7 +9,7 @@ PageTracker::track('서비스');
 $groups = siteServicesByType();
 $currentPage = 'services';
 $pageTitle = '청쎈이 만든 서비스 - ' . $site['name'];
-$pageDescription = '작업장의 위험을 기록하는 앱, 노동법 질문에 답하는 앱, 교실에서 함께 푸는 노동인권 게임, 준비 중인 유튜브 채널까지. 청년노동자인권센터가 만든 앱과 웹서비스를 소개합니다.';
+$pageDescription = '작업장의 위험을 기록하는 앱, 노동법 질문에 답하는 앱, 교실에서 함께 푸는 노동인권 게임, 2027 상반기에 여는 유튜브 채널까지. 청년노동자인권센터가 만든 앱과 웹서비스를 소개합니다.';
 $pageUrl = url('services');
 require_once __DIR__ . '/../includes/header.php';
 ?>

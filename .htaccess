@@ -21,12 +21,13 @@ RewriteRule ^(?:backup|dbeditor)(?:/|$) - [F,L,NC]
 RewriteRule \.(?:bak|backup|sql(?:\.gz)?|zip|tar|tgz|gz|7z)$ - [F,L,NC]
 RewriteRule \.(?:log|sql|md)$ - [F,L,NC]
 RewriteRule ^(?:docs|includes|tests|scripts|database)(?:/|$) - [F,L,NC]
-# tools/ = 로컬 호출 스크립트(배포 제외). /tools 페이지(tools.php)는 폴더가 있어도 그대로 연다
+# tools/ = 로컬 호출 스크립트(배포 제외). /tools 주소는 tools.php가 /services로 301 (폴더가 있어도 이 규칙이 먼저)
 RewriteRule ^tools/. - [F,L,NC]
 RewriteRule ^tools/?$ tools.php [L,QSA]
 
-# 청쎈 네 메뉴와 사업·프로그램 상세
+# 하는 일: 2027 3분류(content·school·voice)와 프로그램 상세. 옛 4분류 /work/areas/*는 area.php가 새 주소로 301
 RewriteRule ^work/?$ work/index.php [L,QSA]
+RewriteRule ^work/(content|school|voice)/?$ work/category.php?slug=$1 [L,QSA]
 RewriteRule ^work/areas/([a-z0-9-]+)/?$ work/area.php?slug=$1 [L,QSA]
 RewriteRule ^work/programs/([a-z0-9-]+)/?$ work/program.php?slug=$1 [L,QSA]
 RewriteRule ^work/incubating/([0-9]{4})/?$ work/incubating.php?year=$1 [L,QSA]

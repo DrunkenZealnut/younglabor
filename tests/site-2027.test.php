@@ -1,0 +1,58 @@
+<?php
+// 2027 재구성 1단계: 하는 일 3분류·옛 주소 넘김·시점 표시·운영위원 역할·소식 받기 검증
+$root = dirname(__DIR__);
+function fail2027(string $m): void { fwrite(STDERR, $m . "\n"); exit(1); }
+$_SERVER['HTTP_HOST'] = 'localhost:8080';
+require $root . '/config.php';
+require $root . '/includes/Plan2027.php';
+require $root . '/includes/ContactValidation.php';
+require $root . '/includes/Services.php';
+
+// 하는 일 = 신청서의 3개 사업활동, 주소는 .htaccess·개발 라우터와 같다
+$cats = siteWorkCategories();
+if (array_keys($cats) !== ['content', 'school', 'voice']) fail2027('하는 일 3분류 순서가 다릅니다.');
+if (array_column($cats, 'verb') !== ['만든다', '만난다', '바꾼다']) fail2027('만든다·만난다·바꾼다가 아닙니다.');
+foreach ($cats as $slug => $c) {
+    if (!$c['units']) fail2027("$slug: 단위사업이 없습니다.");
+    foreach ($c['units'] as $u) {
+        if (trim($u['when']) === '' || str_contains($u['when'], '준비 중')) fail2027("$slug/{$u['title']}: 시점 표시가 없습니다.");
+        foreach ($u['links'] as $l) if (!str_starts_with($l['href'], 'https://') && !preg_match('~^[a-z0-9/#-]+$~', $l['href'])) fail2027("{$u['title']}: 링크 형식이 잘못됐습니다.");
+    }
+}
+if (!str_contains(file_get_contents($root . '/.htaccess'), 'RewriteRule ^work/(content|school|voice)/?$ work/category.php?slug=$1')) fail2027('.htaccess에 3분류 주소가 없습니다.');
+if (!str_contains(file_get_contents($root . '/tests/support/dev-router.php'), "'~^/work/(content|school|voice)/?$~'=>'work/category.php'")) fail2027('개발 라우터에 3분류 주소가 없습니다.');
+
+// 옛 4분류 주소 → 새 주소, 모르는 slug는 404
+foreach (['education' => 'work/content', 'tools' => 'work/content', 'community' => 'work/school', 'voice' => 'work/voice', 'missing' => null] as $old => $new) {
+    if (legacyWorkAreaTarget($old) !== $new) fail2027("/work/areas/$old 넘김이 잘못됐습니다.");
+}
+
+// 운영위원은 실명 없이 역할만(신청서의 박**·민**·김** 같은 이름이 들어가지 않는다)
+$roles = siteOperatingRoles();
+if (count($roles) !== 4) fail2027('운영위원 역할은 4개입니다.');
+foreach ($roles as $r) if (preg_match('/[박민김]\*\*|김동규|박내현|김도현|민경인/u', $r)) fail2027('운영위원 실명이 들어 있습니다.');
+foreach (['about.php', 'includes/Plan2027.php'] as $f) if (preg_match('/김동규|박내현|김도현|민경인/u', file_get_contents($root . '/' . $f))) fail2027("$f에 운영위원 실명이 있습니다.");
+
+// '준비 중' 대신 시점 표시
+$yt = siteService('youtube');
+if (serviceOpensLabel($yt) !== '2027 상반기 공개') fail2027('유튜브 채널 시점 표시가 없습니다.');
+ob_start(); renderServiceStatus($yt); $status = ob_get_clean();
+if (!str_contains($status, '2027 상반기 공개') || str_contains($status, '준비 중')) fail2027('서비스 상태 표시가 시점이 아닙니다.');
+foreach (['index.php', 'includes/header.php', 'services/view.php', 'club.php', 'join.php'] as $f) if (str_contains(file_get_contents($root . '/' . $f), "'준비 중'") || str_contains(file_get_contents($root . '/' . $f), '>준비 중<')) fail2027("$f에 '준비 중' 표시가 남아 있습니다.");
+
+// 이름 맞추기: AI 바이브코딩체험단
+$club = file_get_contents($root . '/club.php');
+foreach (['AI 바이브코딩체험단', '2027년 2월', '3~12월', '학생 10명'] as $needle) if (!str_contains($club, $needle)) fail2027("체험단 페이지에 '$needle'이 없습니다.");
+if (str_contains(strip_tags(preg_replace('~//.*~', '', $club)), '바이브코딩동아리')) fail2027('체험단 페이지에 옛 이름이 보입니다.');
+
+// 소식 받기: 이메일+동의 필수, 문의함 유형 newsletter
+$ok = validateSubscribeInput(['email' => 'a@example.org', 'consent' => 'yes']);
+if ($ok['errors'] || $ok['values']['inquiry_type'] !== 'newsletter') fail2027('정상 소식 받기가 거절됩니다.');
+$bad = validateSubscribeInput(['email' => 'nope', 'consent' => '']);
+if (!isset($bad['errors']['email'], $bad['errors']['consent'])) fail2027('이메일·동의 검증이 빠졌습니다.');
+if (validateSubscribeInput(['email' => ['x'], 'consent' => 'yes'])['errors'] === []) fail2027('배열 이메일을 받습니다.');
+if (inquiryTypeLabel('newsletter') !== '소식 받기') fail2027('관리 화면에 소식 받기 유형 이름이 없습니다.');
+ob_start(); renderSubscribeForm('t'); $form = ob_get_clean();
+foreach (['type="email"', 'name="consent"', 'required', htmlspecialchars(url('privacy') . '#subscribe', ENT_QUOTES), htmlspecialchars(url('api/subscribe.php'), ENT_QUOTES)] as $needle) if (!str_contains($form, $needle)) fail2027("소식 받기 폼에 '$needle'이 없습니다.");
+if (!str_contains(file_get_contents($root . '/privacy.php'), 'id="subscribe"')) fail2027('개인정보 안내에 소식 받기 항목이 없습니다.');
+echo "PASS 2027 재구성 1단계\n";

@@ -31,11 +31,12 @@ if (!isset($pageUrl)) $pageUrl = url($currentPage === 'home' ? '' : $currentPage
             <a href="<?php echo url('/'); ?>" class="logo"><span class="logo-full">청년노동자<wbr>인권센터</span> <span class="logo-short">청쎈</span></a>
             <button class="mobile-menu-btn" type="button" onclick="toggleMenu()" aria-controls="nav" aria-expanded="false" aria-label="메뉴 열기">☰</button>
             <nav class="nav" id="nav" aria-label="주요 메뉴">
-                <?php foreach (['about'=>'단체소개','work'=>'사업소개','youth-labor'=>'청년과노동','board'=>'게시판'] as $path=>$label): ?>
+                <?php // 메뉴: 청쎈 소개 · 하는 일 · 서비스 · 소식·자료 · [함께하기]
+                foreach (['about'=>'청쎈 소개','work'=>'하는 일'] as $path=>$label): ?>
                 <a href="<?php echo publicEscape(url($path)); ?>"<?php echo $currentPage===$path?' class="active" aria-current="page"':''; ?>><?php echo $label; ?></a>
                 <?php endforeach; ?>
                 <?php // '서비스' 묶음: 링크는 목록(/services), ▾ 단추는 앱·웹 하위 메뉴(includes/Services.php에서 자동). JS 없으면 단추는 숨고 링크만 남는다 ?>
-                <div class="nav-group<?php echo $currentPage==='services'?' active':''; ?>">
+                <div class="nav-group<?php echo $currentPage==='services'?' active':''; ?>" data-menu-name="서비스">
                     <a class="nav-group-link<?php echo $currentPage==='services'?' active':''; ?>" href="<?php echo serviceEscape(url('services')); ?>"<?php echo $currentPage==='services'&&empty($currentServiceSlug)?' aria-current="page"':''; ?>>서비스</a>
                     <button class="nav-group-toggle" type="button" aria-expanded="false" aria-controls="nav-services"><span class="sr-only">서비스 하위 메뉴 펼치기</span><span class="nav-group-caret" aria-hidden="true"></span></button>
                     <div class="nav-submenu" id="nav-services">
@@ -44,7 +45,7 @@ if (!isset($pageUrl)) $pageUrl = url($currentPage === 'home' ? '' : $currentPage
                             <p class="nav-submenu-label" id="nav-services-<?php echo serviceEscape($type); ?>"><?php echo serviceEscape($group['meta']['title']); ?></p>
                             <ul aria-labelledby="nav-services-<?php echo serviceEscape($type); ?>">
                                 <?php foreach ($group['services'] as $navService): ?>
-                                <li><a href="<?php echo serviceEscape(serviceUrl($navService)); ?>"<?php echo ($currentServiceSlug ?? '')===$navService['slug']?' aria-current="page"':''; ?>><?php echo serviceEscape($navService['name']); ?><?php if (serviceIsUpcoming($navService)): ?> <span class="nav-submenu-status">준비 중</span><?php endif; ?></a></li>
+                                <li><a href="<?php echo serviceEscape(serviceUrl($navService)); ?>"<?php echo ($currentServiceSlug ?? '')===$navService['slug']?' aria-current="page"':''; ?>><?php echo serviceEscape($navService['name']); ?><?php if (serviceIsUpcoming($navService)): ?> <span class="nav-submenu-status"><?php echo serviceEscape(serviceOpensLabel($navService)); ?></span><?php endif; ?></a></li>
                                 <?php endforeach; ?>
                             </ul>
                         </div>
@@ -52,6 +53,20 @@ if (!isset($pageUrl)) $pageUrl = url($currentPage === 'home' ? '' : $currentPage
                         <a class="nav-submenu-all" href="<?php echo serviceEscape(url('services')); ?>">전체 서비스 보기 <span aria-hidden="true">→</span></a>
                     </div>
                 </div>
+                <?php // '소식·자료' 묶음: 링크는 소식(/board), ▾ 단추는 소식·청년과노동·연구·자료
+                $newsMenu=['board'=>'소식','youth-labor'=>'청년과노동','resources'=>'연구·자료'];$newsActive=isset($newsMenu[$currentPage]); ?>
+                <div class="nav-group nav-group-news<?php echo $newsActive?' active':''; ?>" data-menu-name="소식·자료">
+                    <a class="nav-group-link<?php echo $newsActive?' active':''; ?>" href="<?php echo publicEscape(url('board')); ?>"<?php echo $currentPage==='board'?' aria-current="page"':''; ?>>소식·자료</a>
+                    <button class="nav-group-toggle" type="button" aria-expanded="false" aria-controls="nav-news"><span class="sr-only">소식·자료 하위 메뉴 펼치기</span><span class="nav-group-caret" aria-hidden="true"></span></button>
+                    <div class="nav-submenu" id="nav-news">
+                        <ul>
+                            <?php foreach ($newsMenu as $path=>$label): ?>
+                            <li><a href="<?php echo publicEscape(url($path)); ?>"<?php echo $currentPage===$path?' aria-current="page"':''; ?>><?php echo $label; ?></a></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </div>
+                </div>
+                <a class="nav-cta<?php echo $currentPage==='join'?' active':''; ?>" href="<?php echo publicEscape(url('join')); ?>"<?php echo $currentPage==='join'?' aria-current="page"':''; ?>>함께하기</a>
             </nav>
         </div>
     </header>
