@@ -1,8 +1,9 @@
 <?php
 $home=file_get_contents(__DIR__.'/../index.php');
 $last=-1;
-// 첫 화면 순서(재구성 계획 5절): 첫 장면 → 만든다·만난다·바꾼다 → 2027 한눈에 → 지금 참여 → 서비스 → 새 소식 → 함께하는 곳 → 소식 받기·문의
-foreach(['renewal-hero','renderDirectionGrid()','renderTimeline2027()','siteParticipation()','siteServices()','<h2>새 소식','partners-home','renderSubscribeForm(','contact-form'] as $copy){$at=strpos($home,$copy);if($at===false || $at<=$last){fwrite(STDERR,"홈 순서가 다릅니다: $copy\n");exit(1);}$last=$at;}
+// 첫 화면 순서: 첫 장면 → 만든다·만난다·바꾼다 → 지금 참여 → 서비스 → 새 소식 → 소식 받기·문의 (올해 일정 도식과 지원사업 소개는 12-17에 뺐다)
+foreach(['renewal-hero','renderDirectionGrid()','siteParticipation()','siteServices()','<h2>새 소식','renderSubscribeForm(','contact-form'] as $copy){$at=strpos($home,$copy);if($at===false || $at<=$last){fwrite(STDERR,"홈 순서가 다릅니다: $copy\n");exit(1);}$last=$at;}
+foreach(['renderTimeline2027','올해의 흐름','partners-home','인큐베이팅'] as $gone)if(str_contains($home,$gone)){fwrite(STDERR,"홈에서 뺀 구역이 남아 있습니다: $gone\n");exit(1);}
 if(str_contains($home,'준비 중')){fwrite(STDERR,"홈에 '준비 중' 표시가 남아 있습니다.\n");exit(1);}
 
 // 첫 장면: h1 하나, 반도체고·직업계고가 앞에, 9.5%, 버튼 두 개(소식 받기 → /join#subscribe, 청쎈이 하는 일 → /work)

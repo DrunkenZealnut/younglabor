@@ -68,17 +68,6 @@ function siteWorkCategories(): array
     ];
 }
 
-/** 2027 한눈에(첫 화면·하는 일 공용) */
-function siteTimeline2027(): array
-{
-    return [
-        ['when' => '1~3월', 'items' => ['AI 바이브코딩체험단 모집(2월)', '홈페이지 첫 화면 개편']],
-        ['when' => '상반기', 'items' => ['온라인 노동안전보건교과서 공개', '강사 양성과정']],
-        ['when' => '9월', 'items' => ['창립식·토크콘서트']],
-        ['when' => '하반기', 'items' => ['시범교육 10학급', '「보이지 않는…」 2기', '토론회']],
-    ];
-}
-
 /** 지금 참여할 수 있는 것 */
 function siteParticipation(): array
 {
@@ -139,15 +128,6 @@ function renderDirectionGrid(): void { ?>
  </article>
 <?php endforeach; ?>
 </div>
-<?php }
-
-/** 2027 한눈에 — 가로 흐름 도식(좁은 화면에서는 세로) */
-function renderTimeline2027(): void { ?>
-<ol class="year-flow">
-<?php foreach (siteTimeline2027() as $step): ?>
- <li><strong><?php echo publicEscape($step['when']); ?></strong><ul><?php foreach ($step['items'] as $item): ?><li><?php echo publicEscape($item); ?></li><?php endforeach; ?></ul></li>
-<?php endforeach; ?>
-</ol>
 <?php }
 
 /** 소식 받기 폼(이메일 + 수신 동의). api/subscribe.php가 확인 메일을 보내고, /subscribe-confirm에서 확인해야 문의함(inquiries, 유형 '소식 받기') 명부에 들어간다 */

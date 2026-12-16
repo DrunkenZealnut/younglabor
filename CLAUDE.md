@@ -161,11 +161,12 @@ Some content is hard-coded instead of DB-managed (`content_posts`):
 
 ## 2027 구조 (재구성 1단계, 2026-12)
 
-- 첫 화면·청쎈 소개·하는 일·함께하기의 문구와 일정은 `includes/Plan2027.php` 한 곳(`siteMission()`·`siteWorkCategories()`·`siteTimeline2027()`·`siteParticipation()`·`siteHistory()`·`siteOperatingRoles()`). 근거는 2027 인큐베이팅 신청서 — 없는 숫자·기관명·일정은 넣지 않는다. 시점은 `when`에 적고 '준비 중'은 쓰지 않는다.
+- 첫 화면·청쎈 소개·하는 일·함께하기의 문구와 일정은 `includes/Plan2027.php` 한 곳(`siteMission()`·`siteWorkCategories()`·`siteParticipation()`·`siteHistory()`·`siteOperatingRoles()`). '2027 한눈에(올해의 흐름)' 일정 도식은 12-17 주인 결정으로 뺐다. 근거는 2027 인큐베이팅 신청서 — 없는 숫자·기관명·일정은 넣지 않는다. 시점은 `when`에 적고 '준비 중'은 쓰지 않는다.
 - 하는 일 3분류: `/work/content`·`/work/school`·`/work/voice` → `work/category.php`. 옛 `/work/areas/*`는 `work/area.php`가 301(`legacyWorkAreaTarget()`), `/tools`는 `tools.php`가 `/services`로 301. DB의 `work_areas`는 공개 화면에서 더 쓰지 않는다.
 - 운영위원은 실명 없이 역할만 공개한다(대표 이름은 `$site['representative']`).
 - 소식 받기(이중 동의): `renderSubscribeForm()` → `api/subscribe.php`가 `includes/NewsletterService.php`로 확인 메일만 보낸다(기존 `Mailer`, `MAIL_SMTP_*`). 토큰은 해시로 `newsletter_pending`에 두고, `/subscribe-confirm`(GET은 단추만, POST에서 확정)에서 확인해야 문의함 `inquiries`에 `inquiry_type='newsletter'`로 들어간다. 횟수 제한: 같은 IP 1시간 5회 넘으면 429, 같은 이메일 하루 3통까지만 메일. 횟수 확인·기록과 확인 처리는 MySQL 이름 잠금(`younglabor_newsletter`) 안에서 하고, 메일은 잠금을 푼 뒤 보낸다. 3일 지난 기록은 `NewsletterService::purgeExpired()`가 지우며 신청·확인 때뿐 아니라 공개 방문(`PageTracker::track`)과 관리 화면(대시보드·문의)에서도 돈다. 로컬 미리보기에서 메일 대신 확인 링크를 로그(`[newsletter-confirm-link]`)로 남기려면 `.env.local`에 `MAIL_LOG_ONLY=true`(로컬 환경에서만 적용). 표는 `migrateNewsletter()`(마커 `20261217-newsletter`, SQL `database/migrations/20261217_create_newsletter_pending.sql`). 관리 화면 `admin/contacts.php`에서 유형 '소식 받기'로 거른다. Test: `tests/integration/newsletter.test.php`(전용 _test DB).
-- 함께하는 곳(첫 화면): 협약·협력 기관 이름은 공개하지 않는다. 아름다운재단 지원 표기와 안내 문구만.
+- 아름다운재단 인큐베이팅을 소개하는 구역은 두지 않는다(첫 화면 함께하는 곳, 청쎈 소개 재정·지원, 하는 일 지원사업 탭은 12-17에 뺐고 `/work/incubating/{연도}`는 `/work`로 301). 남긴 표기: 바닥글 지원 로고, `/club`·프로그램 상세의 '지원으로 진행' 크레딧, 연구 페이지의 '지원' 항목. 협약·협력 기관 이름은 공개하지 않는다.
+- 2026년에 한 일 소식 3건(기초연구 보고서·캠페인 6회·「보이지 않는…」 1기): 원고 `tools/seed-posts/*/post.md`(캠페인 사진 4장은 얼굴 없는 장면, 메타데이터 제거). 운영: 보고서·강좌는 `database/migrations/20261217_seed_history_posts.sql`(`php tools/seed-history-posts.php --sql`로 생성), 캠페인은 `tools/publish-cardnews.py`로 초안 → 관리 화면에서 공개·홈 노출. 로컬: `TEST_DB_NAME=… php tools/seed-history-posts.php --apply <저장소 경로>`. 본문의 `https://younglabor.kr/…` 주소는 `linkSiteAddresses()`가 링크로 바꾼다. Test: `tests/history-posts.test.php`, `tests/integration/history-posts.test.php`.
 - 2026 프로그램·단위사업 공개 제목은 'AI 바이브코딩체험단'. 운영 DB는 `database/migrations/20261217_rename_vibecoding_club.sql`로 바꾼다(시드는 이미 반영).
 - `/club` = AI 바이브코딩체험단(2027년 2월 모집, 3~12월, 10명). 이름·일정은 `club.php`에 두고, 신청서 주소·접수 여부만 DB 프로그램(`vibecoding-club`)에서 읽는다.
 - Test: `tests/site-2027.test.php`.

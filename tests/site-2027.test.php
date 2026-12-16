@@ -63,9 +63,13 @@ $postAt = strpos($confirmPage, 'if($_SERVER[\'REQUEST_METHOD\']===\'POST\'){'); 
 if ($postAt === false || $confirmAt === false || $confirmAt < $postAt || substr_count($confirmPage, '->confirm(') !== 1) fail2027('확인 페이지가 POST에서만 확정해야 합니다.');
 // 함께하는 곳: 협약·협력 기관 이름은 첫 화면에 공개하지 않는다(아름다운재단 지원 표기와 안내 문구만)
 $home = file_get_contents($root . '/index.php');
-if (!preg_match('~<section class="section partners-home">.*?</section>~s', $home, $partners)) fail2027('함께하는 곳 섹션이 없습니다.');
-foreach (['반올림', '우리동네노동권찾기', '교육청', '특성화고', '한비네', '노동환경건강연구소', '희망씨'] as $org) if (str_contains($partners[0], $org)) fail2027("첫 화면 함께하는 곳에 기관 이름($org)이 있습니다.");
-if (!str_contains($partners[0], 'alt="아름다운재단"') || !str_contains($partners[0], '협약을 맺는 대로')) fail2027('함께하는 곳에 아름다운재단 표기·안내 문구가 없습니다.');
+// 12-17 주인 결정: 2027 한눈에(올해의 흐름)와 인큐베이팅 소개 구역을 뺀다. 바닥글의 작은 지원 표기는 남긴다
+foreach (['index.php', 'work/index.php', 'about.php'] as $f) { $src = file_get_contents($root . '/' . $f); foreach (['renderTimeline2027', '올해의 흐름', '2027 한눈에', 'partners-home', '인큐베이팅', '재정·지원', 'renderWorkTabs'] as $gone) if (str_contains($src, $gone)) fail2027("{$f}에 뺀 구역({$gone})이 남아 있습니다."); }
+if (function_exists('siteTimeline2027') || str_contains(file_get_contents($root . '/includes/Plan2027.php'), 'siteTimeline2027')) fail2027('2027 일정 데이터가 남아 있습니다.');
+if (!str_contains(file_get_contents($root . '/work/incubating.php'), "header('Location: '.url('work'),true,301)")) fail2027('옛 지원사업 주소가 하는 일로 넘어가지 않습니다.');
+$footer = file_get_contents($root . '/includes/footer.php');
+if (!str_contains($footer, 'siteSupportPartners()') || !str_contains($footer, 'beautiful-foundation-ci.png')) fail2027('바닥글 지원 표기가 없습니다.');
+foreach (['반올림', '우리동네노동권찾기', '교육청', '한비네', '노동환경건강연구소', '희망씨'] as $org) if (str_contains($home, $org)) fail2027("첫 화면에 기관 이름($org)이 있습니다.");
 // 체험단 이름: 시드와 운영 DB용 SQL
 if (str_contains(file_get_contents($root . '/includes/RenewalSeed.php'), '바이브코딩동아리')) fail2027('시드에 옛 이름이 남아 있습니다.');
 $renameSql = file_get_contents($root . '/database/migrations/20261217_rename_vibecoding_club.sql');
