@@ -1,7 +1,7 @@
 <?php
-require_once __DIR__.'/auth.php';require_once __DIR__.'/../includes/WorkRepository.php';
+require_once __DIR__.'/auth.php';require_once __DIR__.'/../includes/WorkRepository.php';require_once __DIR__.'/../includes/NewsletterService.php';
 $metrics=[];$programs=[];$error='';
-try{$pdo=Database::getInstance()->getConnection();$r=new WorkRepository($pdo);$programs=$r->listPrograms();$metrics=['공개 콘텐츠'=>(int)$pdo->query("SELECT COUNT(*) FROM content_posts WHERE status='published'")->fetchColumn(),'접수 중 프로그램'=>count(array_filter($programs,'programAcceptsApplications')),'미읽음 문의'=>getUnreadContactCount(),'전체 문의'=>(int)$pdo->query("SELECT COUNT(*) FROM inquiries WHERE inquiry_type <> 'newsletter'")->fetchColumn(),'소식 받기'=>(int)$pdo->query("SELECT COUNT(*) FROM inquiries WHERE inquiry_type = 'newsletter'")->fetchColumn()];}catch(Throwable $e){$error='일부 통계를 불러오지 못했습니다. 이관 적용 상태를 확인해 주세요.';}
+try{$pdo=Database::getInstance()->getConnection();NewsletterService::purgeExpired($pdo);$r=new WorkRepository($pdo);$programs=$r->listPrograms();$metrics=['공개 콘텐츠'=>(int)$pdo->query("SELECT COUNT(*) FROM content_posts WHERE status='published'")->fetchColumn(),'접수 중 프로그램'=>count(array_filter($programs,'programAcceptsApplications')),'미읽음 문의'=>getUnreadContactCount(),'전체 문의'=>(int)$pdo->query("SELECT COUNT(*) FROM inquiries WHERE inquiry_type <> 'newsletter'")->fetchColumn(),'소식 받기'=>(int)$pdo->query("SELECT COUNT(*) FROM inquiries WHERE inquiry_type = 'newsletter'")->fetchColumn()];}catch(Throwable $e){$error='일부 통계를 불러오지 못했습니다. 이관 적용 상태를 확인해 주세요.';}
 adminHeader();
 ?>
 <div class="main-header"><h1>대시보드</h1></div>

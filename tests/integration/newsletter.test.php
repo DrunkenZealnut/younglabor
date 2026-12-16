@@ -51,5 +51,28 @@ try {
  $mailOk=true;$svc->request(['email'=>'old@example.org','consent'=>'yes'],'192.0.2.60');preg_match('/token=([a-f0-9]{64})/',end($mails)[1],$m);
  $p->exec("UPDATE newsletter_pending SET created_at=NOW()-INTERVAL 49 HOUR WHERE email='old@example.org'");
  check(!$svc->confirm($m[1])['ok'] && $listed('old@example.org')===0,'expired token rejected');
+ // 8) 한도 자리는 메일을 보내기 전에 잠금 안에서 잡고, 메일을 보내는 동안에는 잠금을 놓는다
+ $other=renewalTestPdo();$seen=null;
+ $svc2=new NewsletterService($p,function($to,$link)use($p,$other,&$seen){$seen=[(int)$p->query("SELECT COUNT(*) FROM newsletter_pending WHERE email='race@example.org' AND token_hash IS NOT NULL")->fetchColumn(),(int)$other->query("SELECT GET_LOCK('younglabor_newsletter',0)")->fetchColumn()];$other->query("SELECT RELEASE_LOCK('younglabor_newsletter')")->fetchAll();return true;},static fn($t)=>'https://example.org/c?token='.$t);
+ $svc2->request(['email'=>'race@example.org','consent'=>'yes'],'192.0.2.70');
+ check($seen===[1,1],'slot reserved before mail, lock released during send');
+ // 다른 요청이 잠금을 쥐고 있으면 기다렸다가(최대 5초) 못 얻으면 메일 없이 503
+ $other->query("SELECT GET_LOCK('younglabor_newsletter',0)")->fetchAll();$before=count($mails);
+ $r=$svc->request(['email'=>'locked@example.org','consent'=>'yes'],'192.0.2.71');
+ $c=$svc->confirm(str_repeat('a',64));
+ $other->query("SELECT RELEASE_LOCK('younglabor_newsletter')")->fetchAll();
+ check($r['status']===503 && count($mails)===$before && !$c['ok'],'serialized: no mail without lock');
+
+ // 9) 같은 이메일의 링크 두 개를 차례로 눌러도 명부에는 한 번, 두 번째 링크는 무효
+ $mails=[];$svc->request(['email'=>'twice@example.org','consent'=>'yes'],'192.0.2.80');$svc->request(['email'=>'twice@example.org','consent'=>'yes'],'192.0.2.81');
+ preg_match('/token=([a-f0-9]{64})/',$mails[0][1],$t1);preg_match('/token=([a-f0-9]{64})/',$mails[1][1],$t2);
+ check($svc->confirm($t1[1])['ok'] && !$svc->confirm($t2[1])['ok'] && $listed('twice@example.org')===1,'one listing per email');
+
+ // 10) 만료 기록 정리는 새 신청 없이도 돈다(공개 방문·관리 화면에서 부르는 함수)
+ $p->exec("INSERT INTO newsletter_pending(email,token_hash,ip_hash,created_at) VALUES ('stale@example.org',NULL,'".str_repeat('b',64)."',NOW()-INTERVAL 4 DAY)");
+ NewsletterService::purgeExpired($p);
+ check(!(int)$p->query("SELECT COUNT(*) FROM newsletter_pending WHERE email='stale@example.org'")->fetchColumn() && (int)$p->query("SELECT COUNT(*) FROM newsletter_pending WHERE email='race@example.org'")->fetchColumn()===1,'purge removes only records older than 3 days');
+ $p->exec('RENAME TABLE newsletter_pending TO newsletter_pending_off');NewsletterService::purgeExpired($p);$p->exec('RENAME TABLE newsletter_pending_off TO newsletter_pending');
+ check(true,'purge tolerates missing table');
  echo "PASS newsletter double opt-in and rate limits\n";
 } finally { $server->exec("DROP DATABASE IF EXISTS $name"); }

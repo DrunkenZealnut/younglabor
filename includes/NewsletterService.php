@@ -17,6 +17,8 @@ class NewsletterService
     public const IP_LIMIT_PER_HOUR = 5;
     public const EMAIL_LIMIT_PER_DAY = 3;
     public const TOKEN_TTL_HOURS = 48;
+    public const RETENTION_DAYS = 3;
+    private const LOCK_NAME = 'younglabor_newsletter';
     public const SENT_MESSAGE = '확인 메일을 보냈습니다. 메일의 링크를 눌러 확인해야 신청이 끝납니다. 메일이 보이지 않으면 스팸함도 살펴 주세요.';
 
     private PDO $pdo;
@@ -45,31 +47,39 @@ class NewsletterService
         $email = $v['values']['email'];
         $ipHash = self::ipHash($ip);
 
-        // 오래된 기록 정리(확인 기한과 하루 한도보다 길게 둔 뒤 지운다)
-        $this->pdo->exec('DELETE FROM newsletter_pending WHERE created_at < (NOW() - INTERVAL 3 DAY)');
+        // 횟수 확인과 기록(자리 잡기)을 한 잠금 안에서 끝낸다. 동시에 들어온 요청이 모두 한도 아래로 읽고 메일을 보내지 못하게.
+        // 메일 발송은 잠금을 푼 뒤에 한다(느린 SMTP가 다른 요청을 막지 않게).
+        if (!$this->lock()) return $this->result(503, false, '신청이 몰리고 있습니다. 잠시 후 다시 시도해 주세요.');
+        try {
+            self::purgeExpired($this->pdo);
 
-        $q = $this->pdo->prepare('SELECT COUNT(*) FROM newsletter_pending WHERE ip_hash = ? AND created_at >= (NOW() - INTERVAL 1 HOUR)');
-        $q->execute([$ipHash]);
-        if ((int)$q->fetchColumn() >= self::IP_LIMIT_PER_HOUR) {
-            return $this->result(429, false, '요청이 너무 많습니다. 한 시간쯤 뒤에 다시 시도해 주세요.');
+            $q = $this->pdo->prepare('SELECT COUNT(*) FROM newsletter_pending WHERE ip_hash = ? AND created_at >= (NOW() - INTERVAL 1 HOUR)');
+            $q->execute([$ipHash]);
+            if ((int)$q->fetchColumn() >= self::IP_LIMIT_PER_HOUR) {
+                return $this->result(429, false, '요청이 너무 많습니다. 한 시간쯤 뒤에 다시 시도해 주세요.');
+            }
+
+            $q = $this->pdo->prepare('SELECT COUNT(*) FROM newsletter_pending WHERE email = ? AND token_hash IS NOT NULL AND created_at >= (NOW() - INTERVAL 1 DAY)');
+            $q->execute([$email]);
+            $mailedToday = (int)$q->fetchColumn();
+            $q = $this->pdo->prepare("SELECT COUNT(*) FROM inquiries WHERE inquiry_type = 'newsletter' AND email = ?");
+            $q->execute([$email]);
+            $subscribed = (int)$q->fetchColumn() > 0;
+
+            if ($subscribed || $mailedToday >= self::EMAIL_LIMIT_PER_DAY) {
+                // 메일은 보내지 않지만 요청 횟수에는 센다
+                $this->pdo->prepare('INSERT INTO newsletter_pending(email, token_hash, ip_hash) VALUES (?, NULL, ?)')->execute([$email, $ipHash]);
+                return $this->result(200, true, self::SENT_MESSAGE);
+            }
+
+            // 메일 한 통 몫을 잠금 안에서 먼저 기록해 둔다(다음 요청은 이 기록까지 세어 한도를 판단한다)
+            $token = bin2hex(random_bytes(32));
+            $this->pdo->prepare('INSERT INTO newsletter_pending(email, token_hash, ip_hash) VALUES (?, ?, ?)')->execute([$email, hash('sha256', $token), $ipHash]);
+            $id = (int)$this->pdo->lastInsertId();
+        } finally {
+            $this->unlock();
         }
 
-        $q = $this->pdo->prepare('SELECT COUNT(*) FROM newsletter_pending WHERE email = ? AND token_hash IS NOT NULL AND created_at >= (NOW() - INTERVAL 1 DAY)');
-        $q->execute([$email]);
-        $mailedToday = (int)$q->fetchColumn();
-        $q = $this->pdo->prepare("SELECT COUNT(*) FROM inquiries WHERE inquiry_type = 'newsletter' AND email = ?");
-        $q->execute([$email]);
-        $subscribed = (int)$q->fetchColumn() > 0;
-
-        if ($subscribed || $mailedToday >= self::EMAIL_LIMIT_PER_DAY) {
-            // 메일은 보내지 않지만 요청 횟수에는 센다
-            $this->pdo->prepare('INSERT INTO newsletter_pending(email, token_hash, ip_hash) VALUES (?, NULL, ?)')->execute([$email, $ipHash]);
-            return $this->result(200, true, self::SENT_MESSAGE);
-        }
-
-        $token = bin2hex(random_bytes(32));
-        $this->pdo->prepare('INSERT INTO newsletter_pending(email, token_hash, ip_hash) VALUES (?, ?, ?)')->execute([$email, hash('sha256', $token), $ipHash]);
-        $id = (int)$this->pdo->lastInsertId();
         try { $sent = (bool)($this->sendMail)($email, ($this->confirmUrl)($token)); } catch (Throwable $e) { $sent = false; }
         if (!$sent) {
             // 보내지 못한 토큰은 쓸 수 없게 지우되, 횟수 기록은 남긴다
@@ -84,27 +94,50 @@ class NewsletterService
     public function confirm(string $token): array
     {
         if (!preg_match('/^[a-f0-9]{64}$/', $token)) return ['ok' => false, 'message' => '확인 링크가 올바르지 않습니다.'];
-        $q = $this->pdo->prepare('SELECT id, email FROM newsletter_pending WHERE token_hash = ? AND created_at >= (NOW() - INTERVAL ' . self::TOKEN_TTL_HOURS . ' HOUR)');
-        $q->execute([hash('sha256', $token)]);
-        $row = $q->fetch(PDO::FETCH_ASSOC);
-        if (!$row) return ['ok' => false, 'message' => '확인 링크가 만료되었거나 이미 사용되었습니다. 소식 받기를 다시 신청해 주세요.'];
-
-        $this->pdo->beginTransaction();
+        $expired = ['ok' => false, 'message' => '확인 링크가 만료되었거나 이미 사용되었습니다. 소식 받기를 다시 신청해 주세요.'];
+        self::purgeExpired($this->pdo);
+        // 같은 링크를 두 번 눌러도(또는 같은 이메일의 다른 링크가 겹쳐도) 명부에 한 번만 들어가게, 잠금과 트랜잭션 안에서 토큰을 다시 확인하고 쓴다
+        if (!$this->lock()) return ['ok' => false, 'message' => '잠시 후 다시 눌러 주세요.'];
         try {
-            $q = $this->pdo->prepare("SELECT COUNT(*) FROM inquiries WHERE inquiry_type = 'newsletter' AND email = ?");
-            $q->execute([$row['email']]);
-            if ((int)$q->fetchColumn() === 0) {
-                $this->pdo->prepare("INSERT INTO inquiries(inquiry_type, name, email, message, status, created_at) VALUES ('newsletter', '', ?, ?, 'new', NOW())")
-                    ->execute([$row['email'], '소식 받기 신청 · 이메일 확인 완료(이중 동의)']);
+            $this->pdo->beginTransaction();
+            try {
+                $q = $this->pdo->prepare('SELECT id, email FROM newsletter_pending WHERE token_hash = ? AND created_at >= (NOW() - INTERVAL ' . self::TOKEN_TTL_HOURS . ' HOUR) FOR UPDATE');
+                $q->execute([hash('sha256', $token)]);
+                $row = $q->fetch(PDO::FETCH_ASSOC);
+                if (!$row) {
+                    $this->pdo->rollBack();
+                    return $expired;
+                }
+                $q = $this->pdo->prepare("SELECT COUNT(*) FROM inquiries WHERE inquiry_type = 'newsletter' AND email = ?");
+                $q->execute([$row['email']]);
+                if ((int)$q->fetchColumn() === 0) {
+                    $this->pdo->prepare("INSERT INTO inquiries(inquiry_type, name, email, message, status, created_at) VALUES ('newsletter', '', ?, ?, 'new', NOW())")
+                        ->execute([$row['email'], '소식 받기 신청 · 이메일 확인 완료(이중 동의)']);
+                }
+                // 같은 이메일의 남은 확인 토큰은 모두 무효로(횟수 기록은 남긴다)
+                $this->pdo->prepare('UPDATE newsletter_pending SET token_hash = NULL WHERE email = ?')->execute([$row['email']]);
+                $this->pdo->commit();
+            } catch (Throwable $e) {
+                if ($this->pdo->inTransaction()) $this->pdo->rollBack();
+                throw $e;
             }
-            // 같은 이메일의 남은 확인 토큰은 모두 무효로(횟수 기록은 남긴다)
-            $this->pdo->prepare('UPDATE newsletter_pending SET token_hash = NULL WHERE email = ?')->execute([$row['email']]);
-            $this->pdo->commit();
-        } catch (Throwable $e) {
-            $this->pdo->rollBack();
-            throw $e;
+        } finally {
+            $this->unlock();
         }
         return ['ok' => true, 'message' => '확인되었습니다. 이제 청쎈 소식을 이메일로 보내 드립니다.'];
+    }
+
+    /**
+     * 확인하지 않은 신청·요청 기록(IP 해시 포함)을 3일이 지나면 지운다.
+     * 새 신청이 없어도 지워지도록 공개 페이지 방문(PageTracker)·관리 화면·확인 페이지에서도 부른다. 표가 아직 없으면 조용히 넘어간다.
+     */
+    public static function purgeExpired(PDO $pdo): void
+    {
+        try {
+            $pdo->exec('DELETE FROM newsletter_pending WHERE created_at < (NOW() - INTERVAL ' . self::RETENTION_DAYS . ' DAY)');
+        } catch (Throwable $e) {
+            error_log('Newsletter purge skipped');
+        }
     }
 
     public static function confirmationMailBody(string $confirmUrl): string
@@ -116,6 +149,17 @@ class NewsletterService
             . '<p>버튼이 열리지 않으면 이 주소를 브라우저에 붙여 넣어 주세요.<br>' . $url . '</p>'
             . '<p>링크는 ' . self::TOKEN_TTL_HOURS . '시간 동안 쓸 수 있습니다. 직접 신청하지 않았다면 이 메일을 무시해 주세요. 확인하지 않으면 명부에 넣지 않습니다.</p>'
             . '</body></html>';
+    }
+
+    /** 신청·확인을 한 줄로 세우는 MySQL 이름 잠금(연결 단위). 5초 안에 못 얻으면 false */
+    private function lock(): bool
+    {
+        return (int)$this->pdo->query("SELECT GET_LOCK('" . self::LOCK_NAME . "', 5)")->fetchColumn() === 1;
+    }
+
+    private function unlock(): void
+    {
+        try { $this->pdo->query("SELECT RELEASE_LOCK('" . self::LOCK_NAME . "')")->fetchAll(); } catch (Throwable $e) { error_log('Newsletter lock release failed'); }
     }
 
     private function result(int $status, bool $success, string $message, array $errors = []): array

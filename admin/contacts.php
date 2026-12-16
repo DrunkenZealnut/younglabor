@@ -6,6 +6,8 @@ require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/../includes/ContactValidation.php';
 
 $db = Database::getInstance()->getConnection();
+require_once __DIR__ . '/../includes/NewsletterService.php';
+NewsletterService::purgeExpired($db);
 
 // 필터 & 검색
 $search = trim($_GET['search'] ?? '');

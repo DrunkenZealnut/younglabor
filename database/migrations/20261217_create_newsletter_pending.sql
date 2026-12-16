@@ -8,5 +8,6 @@ CREATE TABLE IF NOT EXISTS newsletter_pending (
   ip_hash CHAR(64) NOT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_newsletter_pending_ip (ip_hash, created_at),
-  INDEX idx_newsletter_pending_email (email, created_at)
+  INDEX idx_newsletter_pending_email (email, created_at),
+  INDEX idx_newsletter_pending_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -70,4 +70,8 @@ if (!str_contains($partners[0], 'alt="아름다운재단"') || !str_contains($pa
 if (str_contains(file_get_contents($root . '/includes/RenewalSeed.php'), '바이브코딩동아리')) fail2027('시드에 옛 이름이 남아 있습니다.');
 $renameSql = file_get_contents($root . '/database/migrations/20261217_rename_vibecoding_club.sql');
 if (!str_contains($renameSql, "SET title = 'AI 바이브코딩체험단'") || !str_contains($renameSql, "slug = 'vibecoding-club' AND title = '바이브코딩동아리'")) fail2027('체험단 이름 변경 SQL이 없습니다.');
+// 소식 받기 만료 기록 정리: 새 신청과 무관한 경로(공개 방문·관리 화면)에서도 돈다
+foreach (['includes/PageTracker.php', 'admin/dashboard.php', 'admin/contacts.php'] as $f) if (!str_contains(file_get_contents($root . '/' . $f), 'NewsletterService::purgeExpired(')) fail2027("$f에서 만료 기록을 정리하지 않습니다.");
+// 메일 대신 로그(MAIL_LOG_ONLY)는 로컬에서만
+if (!preg_match("/isLocal\(\) && filter_var\(env\('MAIL_LOG_ONLY'/", $api)) fail2027('MAIL_LOG_ONLY가 로컬로 제한되지 않았습니다.');
 echo "PASS 2027 재구성 1단계\n";
