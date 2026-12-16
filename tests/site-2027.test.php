@@ -55,4 +55,19 @@ if (inquiryTypeLabel('newsletter') !== '소식 받기') fail2027('관리 화면�
 ob_start(); renderSubscribeForm('t'); $form = ob_get_clean();
 foreach (['type="email"', 'name="consent"', 'required', htmlspecialchars(url('privacy') . '#subscribe', ENT_QUOTES), htmlspecialchars(url('api/subscribe.php'), ENT_QUOTES)] as $needle) if (!str_contains($form, $needle)) fail2027("소식 받기 폼에 '$needle'이 없습니다.");
 if (!str_contains(file_get_contents($root . '/privacy.php'), 'id="subscribe"')) fail2027('개인정보 안내에 소식 받기 항목이 없습니다.');
+// 소식 받기 이중 동의: 신청 API는 명부(inquiries)에 직접 넣지 않고, 확인 페이지는 GET으로 확정하지 않는다
+$api = file_get_contents($root . '/api/subscribe.php');
+if (str_contains($api, 'INSERT INTO inquiries') || !str_contains($api, 'NewsletterService')) fail2027('신청 API가 확인 없이 명부에 넣습니다.');
+$confirmPage = file_get_contents($root . '/subscribe-confirm.php');
+$postAt = strpos($confirmPage, 'if($_SERVER[\'REQUEST_METHOD\']===\'POST\'){'); $confirmAt = strpos($confirmPage, '->confirm(');
+if ($postAt === false || $confirmAt === false || $confirmAt < $postAt || substr_count($confirmPage, '->confirm(') !== 1) fail2027('확인 페이지가 POST에서만 확정해야 합니다.');
+// 함께하는 곳: 협약·협력 기관 이름은 첫 화면에 공개하지 않는다(아름다운재단 지원 표기와 안내 문구만)
+$home = file_get_contents($root . '/index.php');
+if (!preg_match('~<section class="section partners-home">.*?</section>~s', $home, $partners)) fail2027('함께하는 곳 섹션이 없습니다.');
+foreach (['반올림', '우리동네노동권찾기', '교육청', '특성화고', '한비네', '노동환경건강연구소', '희망씨'] as $org) if (str_contains($partners[0], $org)) fail2027("첫 화면 함께하는 곳에 기관 이름($org)이 있습니다.");
+if (!str_contains($partners[0], 'alt="아름다운재단"') || !str_contains($partners[0], '협약을 맺는 대로')) fail2027('함께하는 곳에 아름다운재단 표기·안내 문구가 없습니다.');
+// 체험단 이름: 시드와 운영 DB용 SQL
+if (str_contains(file_get_contents($root . '/includes/RenewalSeed.php'), '바이브코딩동아리')) fail2027('시드에 옛 이름이 남아 있습니다.');
+$renameSql = file_get_contents($root . '/database/migrations/20261217_rename_vibecoding_club.sql');
+if (!str_contains($renameSql, "SET title = 'AI 바이브코딩체험단'") || !str_contains($renameSql, "slug = 'vibecoding-club' AND title = '바이브코딩동아리'")) fail2027('체험단 이름 변경 SQL이 없습니다.');
 echo "PASS 2027 재구성 1단계\n";

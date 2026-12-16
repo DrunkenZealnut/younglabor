@@ -150,11 +150,12 @@ function renderTimeline2027(): void { ?>
 </ol>
 <?php }
 
-/** 소식 받기 폼(이메일 + 수신 동의). 저장은 api/subscribe.php → 문의함(inquiries, 유형 '소식 받기') */
+/** 소식 받기 폼(이메일 + 수신 동의). api/subscribe.php가 확인 메일을 보내고, /subscribe-confirm에서 확인해야 문의함(inquiries, 유형 '소식 받기') 명부에 들어간다 */
 function renderSubscribeForm(string $id = 'subscribe-form'): void { ?>
 <form class="subscribe-form" id="<?php echo publicEscape($id); ?>" action="<?php echo publicEscape(url('api/subscribe.php')); ?>" method="post" data-subscribe-form>
  <div class="form-group"><label for="<?php echo publicEscape($id); ?>-email">이메일 <span>(필수)</span></label><input id="<?php echo publicEscape($id); ?>-email" name="email" type="email" maxlength="254" autocomplete="email" required></div>
  <label class="consent-check"><input type="checkbox" name="consent" value="yes" required> <span>청쎈 활동 소식을 이메일로 받는 데 동의합니다. <a href="<?php echo publicEscape(url('privacy') . '#subscribe'); ?>">개인정보 안내</a></span></label>
+ <p class="subscribe-note">신청하면 확인 메일을 보냅니다. 메일의 링크를 눌러야 신청이 끝납니다.</p>
  <div class="subscribe-result" role="status" aria-live="polite" tabindex="-1"></div>
  <button class="btn-cta" type="submit">소식 받기 <span aria-hidden="true">↗</span></button>
 </form>

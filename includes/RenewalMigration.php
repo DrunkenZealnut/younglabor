@@ -20,6 +20,11 @@ function migrateCardGallery(PDO $pdo): void {
  $pdo->exec("CREATE TABLE IF NOT EXISTS publish_nonces (nonce CHAR(64) NOT NULL PRIMARY KEY, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX idx_publish_nonce_created (created_at)) ENGINE=InnoDB DEFAULT CHARSET=ascii");
  $pdo->exec("INSERT IGNORE INTO renewal_migrations(name) VALUES ('20261213-card-gallery')");
 }
+/** 소식 받기 이중 동의 대기 표(20261217-newsletter). SQL은 database/migrations/20261217_create_newsletter_pending.sql 하나 */
+function migrateNewsletter(PDO $pdo): void {
+ $pdo->exec(file_get_contents(__DIR__.'/../database/migrations/20261217_create_newsletter_pending.sql'));
+ $pdo->exec("INSERT IGNORE INTO renewal_migrations(name) VALUES ('20261217-newsletter')");
+}
 function migrateRenewal(PDO $pdo): void {
  if (!renewalTableExists($pdo,'content_posts')) $pdo->exec(file_get_contents(__DIR__.'/../database/migrations/20260921_create_managed_content.sql'));
  $pdo->exec("CREATE TABLE IF NOT EXISTS renewal_migrations (name VARCHAR(100) PRIMARY KEY, applied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB");
@@ -38,4 +43,5 @@ function migrateRenewal(PDO $pdo): void {
  if(renewalTableExists($pdo,'inquiries')) renewalAddColumn($pdo,'inquiries','inquiry_type',"VARCHAR(30) NOT NULL DEFAULT 'general'");
  $pdo->exec("INSERT IGNORE INTO renewal_migrations(name) VALUES ('20261011-renewal')");
  migrateCardGallery($pdo);
+ migrateNewsletter($pdo);
 }

@@ -13,7 +13,7 @@ if(in_array($mode,['home','all'],true)){
  finally{$q=$p->prepare('UPDATE work_programs SET home_featured=? WHERE id=?');$q->execute([$club['home_featured'],$id]);}
 }
 if(in_array($mode,['funding','all'],true)){
- $html=file_get_contents($base.'/work/incubating/2026');check((bool)preg_match('/상시모집<\/span>[\s\S]*?<h3>바이브코딩동아리/',$html),'funding card shares rolling recruitment');
+ $html=file_get_contents($base.'/work/incubating/2026');check((bool)preg_match('/상시모집<\/span>[\s\S]*?<h3>AI 바이브코딩체험단/',$html),'funding card shares rolling recruitment');
  $q=$p->prepare('UPDATE work_programs SET recruitment_status=? WHERE id=?');$q->execute(['closed',$id]);
  try{check(str_contains(file_get_contents($base.'/work/incubating/2026'),'접수 종료'),'funding shares explicit closure');check(!str_contains(file_get_contents($base.'/club'),'href="'.$club['application_url'].'"'),'closed detail removes application');}
  finally{$q->execute([$club['recruitment_status'],$id]);}
