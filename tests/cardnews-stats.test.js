@@ -12,21 +12,20 @@ test('카드뉴스 앱 체류시간은 보이는 동안만 누적하고 클릭�
     const document = new EventTarget();
     const window = new EventTarget();
     document.currentScript = { dataset: {
-        endpoint: '/api/cardnews-event.php', app: 'safecam', medium: 'qr', campaign: 'youth_labor_daily_20261218',
+        endpoint: '/api/cardnews-event.php', ticket: 'a'.repeat(64),
     } };
     document.querySelector = (selector) => selector === '[data-cardnews-store]' ? button : null;
     document.visibilityState = 'hidden';
-    window.crypto = require('node:crypto').webcrypto;
     window.fetch = (endpoint, options) => {
         assert.equal(endpoint, '/api/cardnews-event.php');
         assert.equal(options.keepalive, true);
         assert.equal(options.credentials, 'omit');
         snapshots.push(JSON.parse(options.body));
-        return Promise.resolve();
+        return Promise.resolve({ status: 204 });
     };
 
     vm.runInNewContext(readFileSync(path.join(__dirname, '../assets/js/cardnews-stats.js'), 'utf8'), {
-        document, window, crypto: window.crypto, fetch: window.fetch, performance: { now: () => time },
+        document, window, fetch: window.fetch, performance: { now: () => time },
     });
 
     function visibility(state, now) {
@@ -49,6 +48,5 @@ test('카드뉴스 앱 체류시간은 보이는 동안만 누적하고 클릭�
     window.dispatchEvent(new Event('pagehide'));
 
     assert.deepEqual(snapshots.map(({ clicks, seconds }) => [clicks, seconds]), [[0, 0], [0, 2], [1, 4], [1, 6]]);
-    assert.match(snapshots[0].visit, /^[0-9a-f]{32}$/);
-    assert.equal(new Set(snapshots.map(({ visit }) => visit)).size, 1);
+    assert.deepEqual(snapshots.map(({ ticket }) => ticket), Array(4).fill('a'.repeat(64)));
 });

@@ -37,8 +37,7 @@ if (!CardnewsStats::isValidEvent($event)) {
 }
 
 try {
-    CardnewsStats::record(Database::getInstance()->getConnection(), $event);
-    http_response_code(204);
+    http_response_code(CardnewsStats::record(Database::getInstance()->getConnection(), $event));
 } catch (PDOException $e) {
     if ($e->getCode() !== '42S02') {
         error_log('Cardnews event database error: ' . $e->getCode());

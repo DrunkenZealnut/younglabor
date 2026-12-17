@@ -1,18 +1,21 @@
 (() => {
-    const { endpoint, app, medium, campaign } = document.currentScript.dataset;
+    const { endpoint, ticket } = document.currentScript.dataset;
     const button = document.querySelector('[data-cardnews-store]');
-    if (!button || !window.fetch || !window.crypto?.getRandomValues) return;
+    if (!button || !ticket || !window.fetch) return;
 
-    // 페이지를 닫으면 폐기한다. 새로 열거나 새로고침하면 새 키를 만든다.
-    const visit = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
     let visibleSince = null;
     let visibleMs = 0;
     let clicks = 0;
     let opened = false;
+    let lastReport = '';
+    let stopped = false;
 
     function report() {
         const currentMs = visibleSince === null ? 0 : performance.now() - visibleSince;
         const seconds = Math.min(1800, Math.floor((visibleMs + currentMs) / 1000));
+        const body = JSON.stringify({ ticket, clicks, seconds });
+        if (stopped || body === lastReport) return;
+        lastReport = body;
         fetch(endpoint, {
             method: 'POST',
             mode: 'same-origin',
@@ -20,7 +23,9 @@
             referrerPolicy: 'origin',
             keepalive: true,
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ app, medium, campaign, visit, clicks, seconds }),
+            body,
+        }).then(({ status }) => {
+            if (status === 403 || status === 429) stopped = true;
         }).catch(() => {});
     }
 

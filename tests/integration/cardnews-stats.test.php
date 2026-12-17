@@ -2,6 +2,7 @@
 // 전용 테스트 DB·로컬 HTTP 서버에서 공개 경로 → 수집 → 관리자 화면을 검증한다.
 require __DIR__ . '/../support/renewal.php';
 require __DIR__ . '/../../includes/DeployMigration.php';
+require __DIR__ . '/../../includes/CardnewsStats.php';
 
 $dbPort = (int)(getenv('TEST_DB_PORT') ?: 33317);
 $name = 'younglabor_cardnews_' . getmypid() . '_test';
@@ -25,7 +26,8 @@ try {
     check(is_resource($child) && proc_close($child) === 0, 'test fixtures created');
     $db = renewalTestPdo();
     $db->exec('DROP TABLE cardnews_app_visits');
-    check(deployMigrationStatus($db)['pending'], 'missing cardnews table is pending even when the migration marker exists');
+    $db->exec('DROP TABLE cardnews_app_tickets');
+    check(deployMigrationStatus($db)['pending'], 'missing cardnews tables are pending even when the migration markers exist');
 
     $socket = stream_socket_server('tcp://127.0.0.1:0');
     $host = stream_socket_get_name($socket, false);
@@ -67,50 +69,95 @@ try {
     check(str_contains($readStats(), '통계 테이블이 준비되면'), 'existing statistics render before migration');
 
     $first = 'youth_labor_daily_20261218';
-    $later = 'youth_labor_daily_20270103';
+    $laterDay = new DateTimeImmutable('tomorrow', new DateTimeZone('Asia/Seoul'));
+    $later = 'youth_labor_daily_' . $laterDay->format('Ymd');
+    $laterDate = $laterDay->format('Y-m-d');
+    $postSlug = 'youth-labor-daily-20261218';
     $endpoint = "$base/api/cardnews-event.php";
-    $event = static fn(string $app, string $medium, string $campaign, string $key, int $clicks, int $seconds): array => [
-        'app' => $app, 'medium' => $medium, 'campaign' => $campaign, 'visit' => str_repeat($key, 32),
-        'clicks' => $clicks, 'seconds' => $seconds,
-    ];
+    $event = static fn(string $ticket, int $clicks, int $seconds): array => compact('ticket', 'clicks', 'seconds');
     $send = static fn(string $body, ?array $headers = null): int => cardnewsRequest($endpoint, [
         CURLOPT_POSTFIELDS => $body, CURLOPT_HTTPHEADER => $headers ?? ['Content-Type: application/json', "Origin: $origin"],
     ])[0];
-    $sample = $event('laborconsult', 'qr', $first, 'a', 1, 8);
-    check($send(json_encode($sample)) === 503, 'missing migration fails only collection');
+    $intro = static fn(string $app, string $medium, string $campaign): string =>
+        "/services/$app?utm_source=cardnews&utm_medium=$medium&utm_campaign=$campaign";
+    $articleBody = "[기초 노동상담](https://younglabor.kr" . $intro('laborconsult', 'article', $first)
+        . ")\n[SafeCam](https://younglabor.kr" . $intro('safecam', 'article', $first) . ')';
+    $post = $db->prepare("INSERT INTO content_posts (type,title,slug,content_date,status,body,author_id)
+        VALUES ('activity','카드뉴스',?,?,'published',?,1)");
+    $post->execute([$postSlug, '2026-12-18', $articleBody]);
+    $post->execute(['youth-labor-daily-' . $laterDay->format('Ymd'), $laterDate, '미래 발행 자료']);
+    $issueState = $db->prepare('UPDATE content_posts SET status = ? WHERE slug = ?');
+    [$status, $body] = cardnewsRequest($base . $intro('laborconsult', 'qr', $first));
+    check($status === 200 && !str_contains($body, 'data-ticket') && str_contains($body, 'https://apps.apple.com/'), 'QR works before ticket migration');
+    check($send(json_encode($event(str_repeat('a', 64), 0, 0))) === 503, 'missing migration fails only collection');
 
+    check(!deployMigrationApply($db)['pending'], 'migration restores both collection tables');
+    check(str_contains($readStats(), '아직 집계된 카드뉴스 앱 방문이 없습니다'), 'empty state');
+    [$status, $body] = cardnewsRequest("$base/board/$postSlug");
+    check($status === 200 && !str_contains($body, '[SafeCam]('), 'actual board route renders the article links');
     foreach (['laborconsult', 'safecam'] as $app) {
-        foreach (['qr', 'article'] as $medium) {
-            [$status, $body] = cardnewsRequest("$base/services/$app?utm_source=cardnews&utm_medium=$medium&utm_campaign=$first&slug=laborgame");
-            check($status === 200 && str_contains($body, 'data-cardnews-store') && str_contains($body, "data-app=\"$app\"")
-                && str_contains($body, "data-medium=\"$medium\"") && str_contains($body, 'https://apps.apple.com/'), 'campaign URL renders original store link and uses its app path');
-        }
+        check(str_contains($body, 'href="' . htmlspecialchars($base . $intro($app, 'article', $first), ENT_QUOTES) . '"'), 'article link includes the issue and channel');
     }
-    foreach (['', '?utm_source=cardnews&utm_medium[]=qr&utm_campaign=' . $first] as $query) {
-        [$status, $body] = cardnewsRequest("$base/services/safecam$query");
+
+    $getTicket = static function (string $app, string $medium) use ($base, $first, $intro): string {
+        [$status, $body] = cardnewsRequest($base . $intro($app, $medium, $first) . '&slug=laborgame');
+        check($status === 200 && str_contains($body, 'data-cardnews-store') && str_contains($body, 'https://apps.apple.com/'), 'eligible QR/article page keeps its store link');
+        check(preg_match('/data-ticket="([0-9a-f]{64})"/', $body, $match) === 1, 'server issues a ticket for eligible page load');
+        return $match[1];
+    };
+    $firstQr = $getTicket('laborconsult', 'qr');
+    $firstArticle = $getTicket('laborconsult', 'article');
+    $safeQr = $getTicket('safecam', 'qr');
+    $safeArticle = $getTicket('safecam', 'article');
+    check(count(array_unique([$firstQr, $firstArticle, $safeQr, $safeArticle])) === 4, 'each page load has a separate ticket');
+
+    foreach (['/services/safecam', '/services/safecam?utm_source=cardnews&utm_medium[]=qr&utm_campaign=' . $first, $intro('safecam', 'qr', $later)] as $path) {
+        [$status, $body] = cardnewsRequest($base . $path);
         check($status === 200 && !str_contains($body, 'data-cardnews-store') && str_contains($body, 'https://apps.apple.com/'), 'direct and invalid links still render');
     }
+    $issueState->execute(['draft', $postSlug]);
+    [$status, $body] = cardnewsRequest($base . $intro('safecam', 'qr', $first));
+    check($status === 200 && !str_contains($body, 'data-ticket'), 'draft issue does not receive tickets');
+    check($send(json_encode($event($firstQr, 0, 0))) === 403, 'ticket stops being accepted after issue is unpublished');
+    $issueState->execute(['published', $postSlug]);
 
-    check(!deployMigrationApply($db)['pending'], 'migration restores collection table');
-    check(str_contains($readStats(), '아직 집계된 카드뉴스 앱 방문이 없습니다'), 'empty state');
+    $sample = $event($firstQr, 1, 8);
     check(cardnewsRequest($endpoint)[0] === 405, 'event endpoint does not expose statistics');
     check($send('{}', ['Content-Type: text/plain', "Origin: $origin"]) === 415, 'wrong content type rejected');
     check($send(json_encode($sample), ['Content-Type: application/json', 'Origin: https://invalid.example']) === 403, 'off-site browser request rejected');
     check($send(str_repeat('x', 513)) === 413, 'oversized body rejected');
     check($send('{') === 400, 'invalid JSON rejected');
     check($send(json_encode(array_replace($sample, ['seconds' => -1]))) === 400, 'malformed event rejected');
+    check($send(json_encode($event(str_repeat('a', 64), 0, 0))) === 403, 'only issued tickets are accepted');
+    check($send(json_encode($sample + ['app' => 'safecam'])) === 400, 'only the server-bound app and channel can be used');
+    check($send(json_encode($event($firstQr, 0, 1800))) === 400, 'cannot report more visible time than page age');
     $countVisits = static fn(): int => (int)$db->query('SELECT COUNT(*) FROM cardnews_app_visits')->fetchColumn();
     check($countVisits() === 0, 'invalid requests write no rows');
 
+    $qrTwo = $getTicket('laborconsult', 'qr');
+    $qrThree = $getTicket('laborconsult', 'qr');
+    $db->exec('UPDATE cardnews_app_tickets SET issued_at = UTC_TIMESTAMP() - INTERVAL 30 SECOND');
     foreach ([
-        $sample, $sample, $event('laborconsult', 'qr', $first, 'a', 0, 0),
-        $event('laborconsult', 'qr', $first, 'b', 0, 12), $event('laborconsult', 'qr', $first, 'c', 0, 0),
-        $event('laborconsult', 'article', $first, 'd', 0, 0), $event('safecam', 'qr', $first, 'e', 0, 3),
-        $event('safecam', 'article', $first, 'f', 2, 21), $event('safecam', 'article', $later, 'a', 4, 28),
+        $sample, $sample, $event($firstQr, 0, 0), $event($qrTwo, 0, 12), $event($qrThree, 0, 0),
+        $event($firstArticle, 0, 0), $event($safeQr, 0, 3), $event($safeArticle, 2, 21),
     ] as $snapshot) {
         check($send(json_encode($snapshot)) === 204, 'valid display/click/dwell snapshot accepted');
     }
-    check(!deployMigrationApply($db)['pending'] && $countVisits() === 7, 'reapplying preserves the visit totals');
+    $ticketFixture = $db->prepare('UPDATE cardnews_app_tickets SET issued_at = UTC_TIMESTAMP() - INTERVAL 36 MINUTE WHERE ticket_hash = UNHEX(?)');
+    $ticketFixture->execute([hash('sha256', $safeQr)]);
+    check($send(json_encode($event($safeQr, 1, 4))) === 403, 'expired ticket is rejected');
+    $reportFixture = $db->prepare('UPDATE cardnews_app_tickets SET reports = ? WHERE ticket_hash = UNHEX(?)');
+    $reportFixture->execute([CardnewsStats::REPORTS_PER_TICKET, hash('sha256', $safeArticle)]);
+    check($send(json_encode($event($safeArticle, 3, 22))) === 429, 'spent report budget is rejected');
+    $group = $db->prepare("INSERT INTO cardnews_app_tickets(ticket_hash,campaign_date,app,medium,issued_at)
+        VALUES (UNHEX(?),'2026-12-18','laborconsult','qr',UTC_TIMESTAMP())");
+    for ($i = 0; $i < CardnewsStats::TICKETS_PER_MINUTE; $i++) $group->execute([bin2hex(random_bytes(32))]);
+    [$status, $body] = cardnewsRequest($base . $intro('safecam', 'qr', $first));
+    check($status === 200 && !str_contains($body, 'data-ticket') && str_contains($body, 'https://apps.apple.com/'), 'issuance cap keeps QR and store link usable');
+    check((int)$db->query('SELECT COUNT(*) FROM cardnews_app_tickets WHERE issued_at < UTC_TIMESTAMP() - INTERVAL 35 MINUTE')->fetchColumn() === 0, 'issuance cleans expired tickets');
+
+    check(!deployMigrationApply($db)['pending'] && $countVisits() === 6, 'reapplying preserves the visit totals');
+    $db->prepare("INSERT INTO cardnews_app_visits VALUES (?, 'safecam', 'article', UNHEX(REPEAT('11',16)), 4, 28)")->execute([$laterDate]);
     $html = $readStats('?cardnews_date=2026-12-18');
     preg_match_all('~<td>([^<]*)</td>~u', $html, $cells);
     $rows = array_chunk(array_slice($cells[1], 0, 24), 6);
@@ -120,9 +167,24 @@ try {
     ] && $rows[0][0] === $rows[1][0] && $rows[2][0] === $rows[3][0] && $rows[0][0] !== $rows[2][0], 'table splits apps and media and averages measured opens only');
     check(str_contains($html, 'value="2026-12-18" selected') && !str_contains($html, '28.0초'), 'requested issue only');
     $html = $readStats('?cardnews_date[]=2026-12-18');
-    check(str_contains($html, 'value="2027-01-03" selected') && str_contains($html, '28.0초'), 'latest issue selected when filter is invalid');
-    check(!str_contains($html, $sample['visit']), 'admin shows aggregates only');
-    echo "PASS cardnews routes, migration, event validation, admin authorization and campaign totals\n";
+    check(str_contains($html, 'value="2026-12-18" selected') && !str_contains($html, $laterDate), 'future issue cannot become the default');
+    check(!str_contains($html, $firstQr), 'admin shows aggregates only');
+    $issueState->execute(['draft', $postSlug]);
+    check(str_contains($readStats(), '아직 집계된 카드뉴스 앱 방문이 없습니다'), 'unpublished campaigns are hidden even with historical rows');
+    $db->exec('SET timestamp = ' . $laterDay->setTime(12, 0)->getTimestamp());
+    check(CardnewsStats::dates($db) === [$laterDate], 'later campaign becomes eligible after its real publication date');
+    check((int)CardnewsStats::summary($db, $laterDate)[0]['store_clicks'] === 4, 'eligible later issue uses its own totals');
+    $db->exec('SET timestamp = DEFAULT');
+
+    cardnewsRequest($base . $intro('safecam', 'qr', $first) . '&sample=page', [
+        CURLOPT_REFERER => $base . $intro('laborconsult', 'article', $first) . '&sample=referrer',
+    ]);
+    $row = $db->query("SELECT page_url, referrer FROM younglabor_visitor_log WHERE page_url LIKE '%sample=page%' ORDER BY id DESC LIMIT 1")->fetch();
+    check(str_starts_with($row['page_url'], '/younglabor/services/safecam?sample=page [')
+        && $row['referrer'] === "$base/services/laborconsult?sample=referrer", 'ordinary visitor log retains page and referrer without cardnews attribution');
+    cardnewsRequest("$base/services/safecam?utm_source=ordinary&utm_campaign=ordinary");
+    check((int)$db->query("SELECT COUNT(*) FROM younglabor_visitor_log WHERE page_url LIKE '%utm_campaign=ordinary%'")->fetchColumn() === 1, 'unrelated visitor attribution is preserved');
+    echo "PASS cardnews article, ticket binding, volume limits, expiry, published issues, visitor log and admin totals\n";
 } finally {
     if (is_resource($process)) {
         proc_terminate($process);

@@ -1,25 +1,40 @@
 <?php
 
-function renderPlainText(string $text): string
+function renderPlainText(string $text, ?string $cardnewsCampaign = null): string
 {
     $escaped = htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $paragraphs = preg_split('/(?:\r\n|\r|\n){2,}/', trim($escaped));
     if (!$paragraphs || $paragraphs === ['']) {
         return '';
     }
-    return implode("\n", array_map(static function (string $paragraph): string {
-        return '<p>' . nl2br(linkSiteAddresses($paragraph), false) . '</p>';
+    return implode("\n", array_map(static function (string $paragraph) use ($cardnewsCampaign): string {
+        return '<p>' . nl2br(linkSiteAddresses($paragraph, $cardnewsCampaign), false) . '</p>';
     }, $paragraphs));
 }
 
 /**
- * 본문(이미 이스케이프된 평문)에 적힌 이 사이트 주소(https://younglabor.kr/…)만 링크로 바꾼다.
+ * 본문(이미 이스케이프된 평문)의 사이트 주소와 일일 카드뉴스의 앱 링크를 변환한다.
  * 다른 사이트 주소는 글자 그대로 둔다. 로컬·미리보기에서는 같은 경로의 이 사이트 주소로 연결한다.
  */
-function linkSiteAddresses(string $escaped): string
+function linkSiteAddresses(string $escaped, ?string $cardnewsCampaign = null): string
 {
-    return (string)preg_replace_callback('~https://younglabor\.kr(?![A-Za-z0-9\-]|\.[A-Za-z0-9])(/[A-Za-z0-9/_.\-]*)?~', static function (array $m): string {
-        $raw = $m[1] ?? '';
+    $markdown = $cardnewsCampaign === null ? '' : '\[(?<label>[^\[\]\r\n]+)\]\(https://younglabor\.kr/services/'
+        . '(?<app>laborconsult|safecam)/?(?<query>\?[A-Za-z0-9_%=&;.\-]+)?\)|';
+    $address = 'https://younglabor\.kr(?![A-Za-z0-9\-]|\.[A-Za-z0-9])(?<path>/[A-Za-z0-9/_.\-]*)?';
+    return (string)preg_replace_callback('~' . $markdown . $address . '~', static function (array $m) use ($cardnewsCampaign): string {
+        if (!empty($m['app'])) {
+            $query = ['utm_source' => 'cardnews', 'utm_medium' => 'article', 'utm_campaign' => $cardnewsCampaign];
+            if (!empty($m['query'])) {
+                parse_str(html_entity_decode(substr($m['query'], 1), ENT_QUOTES, 'UTF-8'), $original);
+                if (count($original) !== count($query) || array_diff_assoc($query, array_filter($original, 'is_string'))) {
+                    return $m[0];
+                }
+            }
+            $path = 'services/' . $m['app'] . '?' . http_build_query($query);
+            $href = function_exists('url') ? url($path) : 'https://younglabor.kr/' . $path;
+            return '<a href="' . htmlspecialchars($href, ENT_QUOTES, 'UTF-8') . '">' . $m['label'] . '</a>';
+        }
+        $raw = $m['path'] ?? '';
         $trail = substr($raw, strlen(rtrim($raw, '.')));  // 문장 끝 마침표는 링크에서 뺀다
         $path = ltrim(rtrim($raw, '.'), '/');
         $text = 'https://younglabor.kr' . rtrim($raw, '.');

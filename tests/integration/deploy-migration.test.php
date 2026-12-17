@@ -19,7 +19,7 @@ try {
  $after=deployMigrationApply($p);
  check($after['pending']===false,'apply must finish migration');
  check(!in_array(false,$after['tables'],true) && $after['columns']===['inquiries.inquiry_type'=>true,'content_files.sort_order'=>true],'all renewal tables and columns created');
- check($after['applied']===['20261011-renewal','20261213-card-gallery','20261217-newsletter','20261218-cardnews-app-stats'],'migrations recorded');
+ check($after['applied']===['20261011-renewal','20261213-card-gallery','20261217-newsletter','20261218-cardnews-app-stats','20261218-cardnews-app-tickets'],'migrations recorded');
  check($after['counts']===['work_areas'=>4,'work_programs'=>2,'work_sessions'=>4],'initial content seeded');
  check($p->query("SELECT message FROM inquiries WHERE email='old@example.com'")->fetchColumn()==='보존할 문의','existing inquiries preserved');
  $p->exec("UPDATE work_areas SET summary='관리자 수정' WHERE slug='education'");

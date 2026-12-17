@@ -38,6 +38,15 @@ if (!$service) {
 
 PageTracker::track('서비스: ' . $service['name']);
 $cardnews = $hasServicePath && PageTracker::isBrowserVisit() ? CardnewsStats::attribution($slug, $_GET) : null;
+$cardnewsTicket = null;
+if ($cardnews !== null && ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') {
+    header('Cache-Control: private, no-store');
+    try {
+        $cardnewsTicket = CardnewsStats::issue(Database::getInstance()->getConnection(), $cardnews);
+    } catch (Throwable $e) {
+        if ($e->getCode() !== '42S02') error_log('Cardnews ticket issue failed');
+    }
+}
 $typeMeta = $types[$service['type']];
 $pageTitle = $service['name'] . ' - 청쎈이 만든 서비스 - ' . $site['name'];
 $pageDescription = $service['tagline'];
@@ -66,7 +75,7 @@ $upcoming = serviceIsUpcoming($service);
                 <p class="app-tagline"><?php echo serviceEscape($service['tagline']); ?></p>
                 <p class="app-lead"><?php echo serviceEscape($service['intro']); ?></p>
                 <?php if (!empty($service['primary'])): ?>
-                <a class="btn-cta" href="<?php echo serviceEscape($service['primary']['url']); ?>"<?php if ($cardnews): ?> data-cardnews-store<?php endif; ?>><?php echo serviceEscape($service['primary']['label']); ?><?php echo serviceExternalMark(); ?></a>
+                <a class="btn-cta" href="<?php echo serviceEscape($service['primary']['url']); ?>"<?php if ($cardnewsTicket !== null): ?> data-cardnews-store<?php endif; ?>><?php echo serviceEscape($service['primary']['label']); ?><?php echo serviceExternalMark(); ?></a>
                 <?php endif; ?>
             </div>
             <dl class="program-facts app-facts">
@@ -141,10 +150,9 @@ $upcoming = serviceIsUpcoming($service);
         </ul>
     </div>
 </section>
-<?php if ($cardnews): ?>
+<?php if ($cardnewsTicket !== null): ?>
 <script src="<?php echo serviceEscape(assetUrl('assets/js/cardnews-stats.js')); ?>" defer
     data-endpoint="<?php echo serviceEscape(url('api/cardnews-event.php')); ?>"
-    data-app="<?php echo serviceEscape($cardnews['app']); ?>" data-medium="<?php echo serviceEscape($cardnews['medium']); ?>"
-    data-campaign="<?php echo serviceEscape($cardnews['campaign']); ?>"></script>
+    data-ticket="<?php echo serviceEscape($cardnewsTicket); ?>"></script>
 <?php endif; ?>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
