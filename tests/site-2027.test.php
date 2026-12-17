@@ -104,3 +104,8 @@ if (siteWorkCategories()['voice']['title'] !== '인식 개선과 제도화 모�
 if (!str_contains($grid2, 'href="' . url('research/semiconductor-textbook') . '"') || !str_contains($grid2, '기초연구 보고서 보기')) fail2027('콘텐츠 카드에 기초연구 보고서 링크가 없습니다.');
 if (preg_match('~<a\b(?:(?!</a>).)*<a\b~s', $grid2)) fail2027('방향 카드에 링크 안 링크가 있습니다.');
 echo "PASS 12-17 주인 피드백\n";
+// 세부 페이지도 첫 화면 지향 문장·세 방향·체험단 설명과 맞춘다(12-17)
+if (siteMission()['lead'] !== '청쎈은 중소·영세 제조업 청년노동자가 안전하게 일할 수 있는 일터를 만들고자 노동안전보건교육의 제도화에 힘씁니다.') fail2027('지향 문장이 다릅니다.');
+foreach (['work/index.php' => '사회에 알립니다', 'club.php' => '자연스럽게 다룹니다', 'services/index.php' => '노동안전을', 'includes/Services.php' => '노동안전을 다루는'] as $f => $old) if (str_contains(file_get_contents($r . '/' . $f), $old)) fail2027("$f 에 옛 문구 '$old'이 남아 있습니다.");
+if (!str_contains(file_get_contents($r . '/club.php'), '일상의 문제부터 전공교과서 학습까지')) fail2027('체험단 설명이 첫 화면과 다릅니다.');
+echo "PASS 세부 페이지 문구\n";

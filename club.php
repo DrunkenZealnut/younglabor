@@ -3,11 +3,11 @@
 // 신청서 주소·접수 여부·참가비·문의는 관리자 화면의 프로그램(vibecoding-club)에서 읽는다.
 require_once __DIR__.'/includes/PublicCards.php';
 $r=loadPublicWork(static fn($repo)=>$repo->findProgram('vibecoding-club'));$club=$r['data']??[];
-$name='AI 바이브코딩체험단';$summary='청소년이 바이브코딩으로 필요한 것을 직접 만들며, 노동안전보건을 자연스럽게 다룹니다.';
+$name='AI 바이브코딩체험단';$summary='청소년이 바이브코딩으로 일상의 문제부터 전공교과서 학습까지, 필요한 것을 직접 만듭니다.';
 startPublicPage('work',$name,$summary,'club');
 $clubOpen=$club && programAcceptsApplications($club);renderPageIntro('② 학교와 청소년 만나기',$name,$summary);
 ?>
-<section class="section"><div class="container club-intro"><div><span class="club-status">2027년 모집</span><h2>나에게 필요한 것,<br>내가 직접 만듭니다.</h2><div class="plain-content"><p>AI에게 말로 설명하며 앱과 도구를 만드는 바이브코딩을 체험합니다. 일상의 문제를 스스로 풀어 보는 경험으로 자신감을 키우고, 안전을 주제로 만든 결과물을 학교 안에서 나눕니다.</p></div></div><div class="club-art" aria-hidden="true"><span>&lt; idea /&gt;</span><strong>말하고.<br>만들고.<br>바꾸고.</strong><span>&lt; your app /&gt;</span></div></div></section>
+<section class="section"><div class="container club-intro"><div><span class="club-status">2027년 모집</span><h2>나에게 필요한 것,<br>내가 직접 만듭니다.</h2><div class="plain-content"><p>AI에게 말로 설명하며 앱과 도구를 만드는 바이브코딩을 체험합니다. 스스로 풀어 보는 경험으로 자신감을 키우고, 안전을 주제로 만든 결과물을 학교 안에서 나눕니다.</p></div></div><div class="club-art" aria-hidden="true"><span>&lt; idea /&gt;</span><strong>말하고.<br>만들고.<br>바꾸고.</strong><span>&lt; your app /&gt;</span></div></div></section>
 <section class="section section-alt"><div class="container"><ol class="year-flow year-flow-club"><li><strong>모집</strong><ul><li>학생 10명 모집</li><li>자율동아리 신청</li></ul></li><li><strong>3~12월</strong><ul><li>체험단 활동</li><li>필요한 것 직접 만들기</li></ul></li><li><strong>학교 안</strong><ul><li>안전을 주제로 만든 결과물 나누기</li></ul></li></ol></div></section>
 <section class="section"><div class="container split-intro"><h2 class="section-title">누가, 어떻게<br>참여하나요</h2><dl class="club-facts"><div><dt>대상</dt><dd>청소년</dd></div><div><dt>인원</dt><dd>학생 10명</dd></div><div><dt>모집</dt><dd>2027년 (자율동아리 신청 포함)</dd></div><div><dt>활동</dt><dd>2027년 3~12월</dd></div><?php if(!empty($club['fee'])): ?><div><dt>참가비</dt><dd><?php echo publicEscape($club['fee']); ?></dd></div><?php endif; ?><div><dt>문의</dt><dd><a href="mailto:<?php echo publicEscape($club['contact_email']??'admin@younglabor.kr'); ?>"><?php echo publicEscape($club['contact_email']??'admin@younglabor.kr'); ?></a></dd></div></dl></div></section>
 <section class="section club-apply" id="apply"><div class="container split-intro"><h2>함께 만들 준비,<br>여기서 시작해요.</h2><div>

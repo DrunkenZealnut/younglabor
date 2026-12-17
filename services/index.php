@@ -17,7 +17,7 @@ require_once __DIR__ . '/../includes/header.php';
     <div class="container">
         <p class="eyebrow">청쎈이 만든 서비스</p>
         <h1>일터의 질문을,<br>직접 써 보는 도구로.</h1>
-        <p class="report-lead">위험을 기록하고, 권리를 확인하고, 교실에서 함께 배울 수 있도록 청년노동자인권센터가 만든 앱과 웹서비스입니다. 모두 무료이고, 반도체와 노동안전을 다루는 유튜브 채널도 준비하고 있습니다.</p>
+        <p class="report-lead">위험을 기록하고, 권리를 확인하고, 교실에서 함께 배울 수 있도록 청년노동자인권센터가 만든 앱과 웹서비스입니다. 모두 무료이고, 반도체와 노동안전보건을 다루는 유튜브 채널도 준비하고 있습니다.</p>
         <nav class="service-type-jump" aria-label="서비스 종류">
             <?php foreach ($groups as $type => $group): ?>
             <a href="#type-<?php echo serviceEscape($type); ?>"><?php echo serviceEscape($group['meta']['title']); ?> <span class="service-count"><?php echo count($group['services']); ?></span><span aria-hidden="true">↓</span></a>
