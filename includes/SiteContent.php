@@ -53,7 +53,7 @@ function siteClubRecruitment(?callable $repositoryFactory = null): array
         $p=$repository->findProgram('vibecoding-club');
         if($p)return $p+['name'=>$p['title'],'apply_url'=>$p['application_url'],'apply_domain'=>parse_url($p['application_url']??'',PHP_URL_HOST)?:''];
     }catch(Throwable $e){}
-    return ['name'=>'바이브코딩동아리','status'=>'draft','recruitment_status'=>'pending','recruitment_mode'=>'rolling','deadline_at'=>null,'apply_url'=>'','apply_domain'=>'','application_url'=>''];
+    return ['name'=>'AI 바이브코딩체험단','status'=>'draft','recruitment_status'=>'pending','recruitment_mode'=>'rolling','deadline_at'=>null,'apply_url'=>'','apply_domain'=>'','application_url'=>''];
 }
 function clubRecruitmentIsOpen(?DateTimeImmutable $now=null,?array $club=null): bool
 {

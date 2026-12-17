@@ -12,7 +12,7 @@ expect() {
     exit 1
   fi
 }
-for path in / /about /work /work/incubating/2026 /work/programs/2026-youth-labor /youth-labor /board /resources/ /tools /club /admin/login.php; do
+for path in / /about /work /work/programs/2026-youth-labor /youth-labor /board /resources/ /work/content /join /club /admin/login.php; do
   expect "GET $path" "$(curl -sS -A "$ua" -o "$body" -w '%{http_code}' "$base_url$path")" 200
 done
 for old in activities activity/ press/ news; do
@@ -24,6 +24,7 @@ logo_url="$(sed -n 's/.*href="\([^"]*\)" class="logo".*/\1/p' "$body")"
 expect 'generated home logo URL' "$(curl -sS -o /dev/null -w '%{http_code}' "$logo_url")" 200
 expect 'generated home contact URL' "$(curl -sS -o /dev/null -w '%{http_code}' "${logo_url}#contact")" 200
 # 옛 동아리 신청 주소는 /club으로 영구 이동하고, 옛 신청 API는 아무것도 받지 않는다
+expect "GET /work/incubating/2026" "$(curl -sS -A "$ua" -o /dev/null -w '%{http_code} %{redirect_url}' "$base_url/work/incubating/2026")" "301 $base_url/work"
 expect "GET /committee/" "$(curl -sS -A "$ua" -o /dev/null -w '%{http_code} %{redirect_url}' "$base_url/committee/")" "301 $base_url/club"
 expect "GET /committee (follow)" "$(curl -sS -A "$ua" -L -o /dev/null -w '%{http_code} %{url_effective}' "$base_url/committee")" "200 $base_url/club"
 expect "POST /api/committee.php" "$(curl -sS -A "$ua" -o "$body" -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' "$base_url/api/committee.php")" 410

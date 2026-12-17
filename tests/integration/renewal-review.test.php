@@ -8,14 +8,14 @@ if(in_array($mode,['identity','all'],true)){
  check($caught,'canonical club identity must not silently break');
 }
 if(in_array($mode,['home','all'],true)){
- $q=$p->prepare('UPDATE work_programs SET home_featured=0 WHERE id=?');$q->execute([$id]);
- try{check(!str_contains(file_get_contents($base.'/'),'href="'.$base.'/club"'),'home hidden program must be omitted');check(str_contains(file_get_contents($base.'/club'),'상시모집'),'detail stays public');}
- finally{$q=$p->prepare('UPDATE work_programs SET home_featured=? WHERE id=?');$q->execute([$club['home_featured'],$id]);}
+ // 2027 첫 화면은 DB의 home_featured 프로그램 카드 대신 '지금 참여할 수 있는 것'(includes/Plan2027.php)에서 체험단으로 잇는다
+ check(str_contains(file_get_contents($base.'/'),'href="'.$base.'/club"'),'home links the 체험단');check(str_contains(file_get_contents($base.'/club'),'2027년 모집'),'detail stays public');
 }
 if(in_array($mode,['funding','all'],true)){
- $html=file_get_contents($base.'/work/incubating/2026');check((bool)preg_match('/상시모집<\/span>[\s\S]*?<h3>바이브코딩동아리/',$html),'funding card shares rolling recruitment');
+ // 지원사업 소개 화면은 12-17에 뺐다: 옛 주소는 하는 일로 301
+ $c=curl_init($base.'/work/incubating/2026');curl_setopt_array($c,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_FOLLOWLOCATION=>false]);curl_exec($c);check(curl_getinfo($c,CURLINFO_RESPONSE_CODE)===301 && curl_getinfo($c,CURLINFO_REDIRECT_URL)===$base.'/work','funding page redirects to work');curl_close($c);
  $q=$p->prepare('UPDATE work_programs SET recruitment_status=? WHERE id=?');$q->execute(['closed',$id]);
- try{check(str_contains(file_get_contents($base.'/work/incubating/2026'),'접수 종료'),'funding shares explicit closure');check(!str_contains(file_get_contents($base.'/club'),'href="'.$club['application_url'].'"'),'closed detail removes application');}
+ try{check(!str_contains(file_get_contents($base.'/club'),'href="'.$club['application_url'].'"'),'closed detail removes application');}
  finally{$q->execute([$club['recruitment_status'],$id]);}
 }
 if($mode==='all'){

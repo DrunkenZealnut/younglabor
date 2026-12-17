@@ -1,7 +1,7 @@
 <?php
 $header = file_get_contents(__DIR__ . '/../includes/header.php');
 $footer = file_get_contents(__DIR__ . '/../includes/footer.php');
-foreach (['단체소개','사업소개','청년과노동','게시판'] as $label) {
+foreach (['청쎈 소개','하는 일','서비스','소식·자료','함께하기'] as $label) {
     if (strpos($header, $label) === false) exit(1);
 }
 if (substr_count($header, '<main') !== 1) exit(1);
@@ -30,4 +30,4 @@ foreach (['청년노동자인권센터', '청쎈'] as $name) {
 if (!preg_match('/청년노동자인권센터\s+청쎈/u', $logoName)) { fwrite(STDERR, "로고의 두 이름이 붙어서 읽힙니다: {$logoName}\n"); exit(1); }
 
 // Value: protects=홈 히어로의 '청쎈이 하는 일 →' 링크가 빠진 뒤 홈 첫 화면에서 단체소개로 가는 주 경로인 헤더 메뉴 링크(푸터에도 같은 링크가 있음)(url('about'), '단체소개'); fails_when=메뉴 배열 키/경로가 바뀌어 단체소개 링크가 다른 곳을 가리키거나 사라짐; why_new=위 라벨 검사는 문자열 존재만 보고 렌더링된 href를 확인하지 않음; seam=none; no_claim=모바일 메뉴 열기(JS) 동작
-if (!preg_match('/<a\b[^>]*\bhref="' . preg_quote(htmlspecialchars(url('about'), ENT_QUOTES, 'UTF-8'), '/') . '"[^>]*>\s*단체소개\s*<\/a>/u', $renderedHeader)) { fwrite(STDERR, "헤더 메뉴에 단체소개 링크가 없습니다.\n"); exit(1); }
+if (!preg_match('/<a\b[^>]*\bhref="' . preg_quote(htmlspecialchars(url('about'), ENT_QUOTES, 'UTF-8'), '/') . '"[^>]*>\s*청쎈 소개\s*<\/a>/u', $renderedHeader)) { fwrite(STDERR, "헤더 메뉴에 청쎈 소개 링크가 없습니다.\n"); exit(1); }

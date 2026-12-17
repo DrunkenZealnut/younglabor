@@ -8,8 +8,24 @@ function renderPlainText(string $text): string
         return '';
     }
     return implode("\n", array_map(static function (string $paragraph): string {
-        return '<p>' . nl2br($paragraph, false) . '</p>';
+        return '<p>' . nl2br(linkSiteAddresses($paragraph), false) . '</p>';
     }, $paragraphs));
+}
+
+/**
+ * 본문(이미 이스케이프된 평문)에 적힌 이 사이트 주소(https://younglabor.kr/…)만 링크로 바꾼다.
+ * 다른 사이트 주소는 글자 그대로 둔다. 로컬·미리보기에서는 같은 경로의 이 사이트 주소로 연결한다.
+ */
+function linkSiteAddresses(string $escaped): string
+{
+    return (string)preg_replace_callback('~https://younglabor\.kr(?![A-Za-z0-9\-]|\.[A-Za-z0-9])(/[A-Za-z0-9/_.\-]*)?~', static function (array $m): string {
+        $raw = $m[1] ?? '';
+        $trail = substr($raw, strlen(rtrim($raw, '.')));  // 문장 끝 마침표는 링크에서 뺀다
+        $path = ltrim(rtrim($raw, '.'), '/');
+        $text = 'https://younglabor.kr' . rtrim($raw, '.');
+        $href = function_exists('url') ? url($path) : 'https://younglabor.kr/' . $path;
+        return '<a href="' . htmlspecialchars($href, ENT_QUOTES, 'UTF-8') . '">' . $text . '</a>' . $trail;
+    }, $escaped);
 }
 
 function contentTypeLabel(string $type): string

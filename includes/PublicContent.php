@@ -22,9 +22,6 @@ function endPublicPage(): void {global $site;require __DIR__.'/footer.php';}
 function renderPageIntro(string $eyebrow,string $title,string $description): void { ?>
 <section class="page-header"><div class="container"><?php if(trim($eyebrow)!==''): ?><p class="eyebrow"><?php echo publicEscape($eyebrow); ?></p><?php endif; ?><h1><?php echo publicEscape($title); ?></h1><?php if($description!==''): ?><p><?php echo publicEscape($description); ?></p><?php endif; ?></div></section>
 <?php }
-function renderWorkTabs(string $active): void { ?>
-<nav class="work-tabs" aria-label="사업소개 분류"><a href="<?php echo publicEscape(url('work')); ?>"<?php echo $active==='all'?' aria-current="page"':''; ?>>전체 사업</a><a href="<?php echo publicEscape(url('work/incubating/2026')); ?>"<?php echo $active==='funding'?' aria-current="page"':''; ?>>아름다운재단 인큐베이팅 지원사업</a></nav>
-<?php }
 function renderUnavailableDetail(array $result): void {renderPageIntro('안내',$result['state']==='ready'?'페이지를 찾을 수 없습니다.':'안내를 준비하고 있습니다.',$result['state']==='ready'?'주소를 확인하거나 메뉴에서 필요한 내용을 찾아 주세요.':workUnavailableMessage($result['state'])); ?>
 <section class="section"><div class="container"><a class="btn-cta" href="<?php echo publicEscape(url('work')); ?>">사업소개 보기</a> <a class="content-back" href="mailto:admin@younglabor.kr">admin@younglabor.kr</a></div></section>
 <?php }

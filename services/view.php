@@ -133,7 +133,7 @@ $upcoming = serviceIsUpcoming($service);
         </div>
         <ul class="service-mini-list">
             <?php foreach (siteServices() as $other): if ($other['slug'] === $service['slug']) continue; ?>
-            <li><a href="<?php echo serviceEscape(serviceUrl($other)); ?>"><?php renderServiceIcon($other, 40); ?><span><?php echo serviceEscape($other['name']); ?></span><span class="service-mini-type"><?php echo serviceEscape($types[$other['type']]['label'] . (serviceIsUpcoming($other) ? ' · 준비 중' : '')); ?></span></a></li>
+            <li><a href="<?php echo serviceEscape(serviceUrl($other)); ?>"><?php renderServiceIcon($other, 40); ?><span><?php echo serviceEscape($other['name']); ?></span><span class="service-mini-type"><?php echo serviceEscape($types[$other['type']]['label'] . (serviceIsUpcoming($other) ? ' · ' . serviceOpensLabel($other) : '')); ?></span></a></li>
             <?php endforeach; ?>
         </ul>
     </div>

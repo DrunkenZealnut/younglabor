@@ -1,4 +1,4 @@
-// Value: protects=다른 페이지의 '문의'·'참여 안내' 링크(/#contact, /work#programs)나 건너뛰기 링크로 이동하거나 글자 크기를 바꾼 뒤 앵커로 가도 대상 윗부분이 sticky 헤더 뒤에 가려지지 않고, Shift+Tab으로 돌아간 링크의 포커스 링도 가려지지 않으며, 헤더 메뉴로 포커스가 가도 페이지가 튀지 않고, 모바일 메뉴를 연 채 Tab으로 본문에 가면 메뉴가 닫힘;
+// Value: protects=다른 페이지의 '문의'·'참여 안내' 링크(/#contact, /join#school)나 건너뛰기 링크로 이동하거나 글자 크기를 바꾼 뒤 앵커로 가도 대상 윗부분이 sticky 헤더 뒤에 가려지지 않고, Shift+Tab으로 돌아간 링크의 포커스 링도 가려지지 않으며, 헤더 메뉴로 포커스가 가도 페이지가 튀지 않고, 모바일 메뉴를 연 채 Tab으로 본문에 가면 메뉴가 닫힘;
 //   fails_when=style.css의 앵커·포커스 scroll-margin-top이나 footer.php의 --header-h 갱신(첫 측정·ResizeObserver)이 빠지거나 이름이 어긋나거나, 여백이 헤더보다 크게 잡히거나, html에 scroll-padding을 다시 걸어 헤더 포커스 때 페이지가 튀거나, footer.php의 focusout 메뉴 닫기가 빠지거나, footer 스크립트가 예외로 멈춤;
 //   why_new=다른 테스트는 HTML 문자열·HTTP 상태만 보고(public-http-smoke.sh는 /#contact가 200인지만 확인) 실제 스크롤 위치를 재는 브라우저 테스트가 없음; seam=none;
 //   no_claim=Chrome 헤드리스 한 엔진만 측정(Safari·Firefox·실기기 미확인), 브라우저 글자 크기는 Page.setFontSizes로 흉내 냄, 키보드는 /about의 정해진 경우만 잼, 섹션 윗선의 1px 겹침 자체는 고정하지 않음(스크롤 반올림 ±0.5px)
@@ -19,7 +19,7 @@ if (!chromeBin) {
 // 글자 크기 배율은 브라우저 기본 글꼴 크기(16px)를 키우는 설정을 흉내 낸다. 좁은 폭·큰 글자에서 로고가 여러 줄로 접혀 헤더가 가장 높아진다.
 const cases = [
     { label: '375px · 100% · /#contact', width: 375, scale: 1, path: '/#contact', id: 'contact' },
-    { label: '800px · 200% · /work#programs', width: 800, scale: 2, path: '/work#programs', id: 'programs' },
+    { label: '800px · 200% · /join#school', width: 800, scale: 2, path: '/join#school', id: 'school' },
     // 가장 좁은 폭·큰 글자에서 로고가 가장 많이 접혀 헤더가 가장 높다
     { label: '320px · 200% · /#contact', width: 320, scale: 2, path: '/#contact', id: 'contact' },
     // 페이지를 연 뒤 글자를 키우면 헤더가 높아진다. 처음 잰 높이만 쓰면 이 경우가 가려진다.

@@ -9,7 +9,7 @@
  * 항목 필드
  *   slug      주소 /services/{slug}. 공유된 뒤에는 바꾸지 않는다(소문자·숫자·하이픈)
  *   type      'app'(스토어 앱) | 'web'(웹사이트) | 'channel'(영상 채널) — siteServiceTypes()의 키
- *   status    (선택) 'upcoming'이면 준비 중. primary·links는 비워 두고(features·screens는 선택),
+ *   status    (선택) 'upcoming'이면 아직 열지 않음. opensLabel(예: '2027 상반기 공개')을 함께 채워 '준비 중' 대신 시점을 보인다. primary·links는 비워 두고(features·screens는 선택),
  *             소개 페이지는 바로가기 대신 개설 예정 블록(facts의 '개설 예정', upcomingNote)과 문의 경로를 보여 준다
  *   name, tagline(한 줄), intro(소개 문단), audience(누가 쓰나요)
  *   icon      정사각형 아이콘(선택). 없으면 이름 첫 글자 블록을 그린다
@@ -190,9 +190,10 @@ function siteServices(): array
             'slug' => 'youtube',
             'type' => 'channel',
             'status' => 'upcoming',
+            'opensLabel' => '2027 상반기 공개',
             'name' => '청쎈 유튜브 채널',
             'tagline' => '반도체 공장의 공정과 그 안에서 일하는 사람의 안전을 잇는 이야기를 준비하고 있습니다.',
-            'intro' => '청년노동자인권센터가 반도체 산업과 노동안전을 다루는 유튜브 채널을 2027년 상반기에 엽니다. "이게 이것 때문이었어?" 싶은 연결 이야기로 반도체 공장의 공정과 그 안에서 일하는 사람의 안전을 풀어 냅니다. 쉬운 설명을 뼈대로, 공정마다 숨은 위험요소와 대책을 함께 다룹니다.',
+            'intro' => '청년노동자인권센터가 반도체 산업과 노동안전보건을 다루는 유튜브 채널을 2027년 상반기에 엽니다. "이게 이것 때문이었어?" 싶은 연결 이야기로 반도체 공장의 공정과 그 안에서 일하는 사람의 안전을 풀어 냅니다. 쉬운 설명을 뼈대로, 공정마다 숨은 위험요소와 대책을 함께 다룹니다.',
             'audience' => '청소년과 반도체에 관심 있는 누구나 (특성화고 학생·현장실습생 포함)',
             'upcomingNote' => '채널을 열면 이 페이지에서 주소와 첫 영상을 알려 드립니다.',
             'featuresTitle' => '시즌 1 숏폼 — 제작 중',
@@ -216,7 +217,7 @@ function siteServices(): array
             'facts' => [
                 '개설 예정' => '2027년 상반기',
                 '채널 이름' => '공개 예정',
-                '주제' => '반도체 공정 · 노동안전',
+                '주제' => '반도체 공정 · 노동안전보건',
                 '형식' => '세로 숏폼(9:16) · 1편 약 90~105초',
                 '제작' => '단순화한 3D 애니메이션(AI 생성 이미지·영상) · AI 나레이션',
             ],
@@ -246,10 +247,15 @@ function serviceIsUpcoming(?array $service): bool
     return ($service['status'] ?? '') === 'upcoming';
 }
 
-/** 준비 중 표시 */
+/** 아직 열지 않은 서비스의 시점 표시('2027 상반기 공개'). opensLabel이 없으면 '공개 예정' */
+function serviceOpensLabel(array $service): string
+{
+    return (string)($service['opensLabel'] ?? '공개 예정');
+}
+
 function renderServiceStatus(array $service): void
 {
-    if (serviceIsUpcoming($service)) echo '<span class="service-status">준비 중</span>';
+    if (serviceIsUpcoming($service)) echo '<span class="service-status">' . serviceEscape(serviceOpensLabel($service)) . '</span>';
 }
 
 function siteService(string $slug): ?array

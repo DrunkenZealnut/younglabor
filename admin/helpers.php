@@ -30,7 +30,7 @@ function verifyCsrfToken(): bool {
 function getUnreadContactCount(): int {
     try {
         $db = Database::getInstance()->getConnection();
-        $stmt = $db->query("SELECT COUNT(*) FROM inquiries WHERE status = 'new'");
+        $stmt = $db->query("SELECT COUNT(*) FROM inquiries WHERE status = 'new' AND inquiry_type <> 'newsletter'");
         return (int)$stmt->fetchColumn();
     } catch (\Throwable $e) {
         return 0;

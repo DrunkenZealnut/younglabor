@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/Privacy.php';
+require_once __DIR__ . '/NewsletterService.php';
 
 /**
  * 페이지 방문 추적 클래스
@@ -38,6 +39,8 @@ class PageTracker {
                 ':url' => substr($pageUrl, 0, 500),
                 ':ref' => substr($_SERVER['HTTP_REFERER'] ?? '', 0, 500),
             ]);
+            // 확인하지 않은 소식 받기 기록은 새 신청이 없어도 3일이 지나면 지운다(별도 예약 작업이 없는 서버라 방문 때 함께 정리)
+            NewsletterService::purgeExpired($db);
         } catch (\Throwable $e) {
             error_log('PageTracker error: ' . $e->getMessage());
         }
