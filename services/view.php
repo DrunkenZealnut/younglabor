@@ -37,12 +37,13 @@ if (!$service) {
 }
 
 PageTracker::track('서비스: ' . $service['name']);
-$cardnews = $hasServicePath && PageTracker::isBrowserVisit() ? CardnewsStats::attribution($slug, $_GET) : null;
+$requestQuery = (string)parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_QUERY);
+$cardnews = $hasServicePath && PageTracker::isBrowserVisit() ? CardnewsStats::attribution($slug, $requestQuery) : null;
 $cardnewsTicket = null;
 if ($cardnews !== null && ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') {
     header('Cache-Control: private, no-store');
     try {
-        $cardnewsTicket = CardnewsStats::issue(Database::getInstance()->getConnection(), $cardnews);
+        $cardnewsTicket = CardnewsStats::issue(Database::getInstance()->getConnection(), $cardnews, $_SERVER['REMOTE_ADDR'] ?? '');
     } catch (Throwable $e) {
         if ($e->getCode() !== '42S02') error_log('Cardnews ticket issue failed');
     }
@@ -153,6 +154,8 @@ $upcoming = serviceIsUpcoming($service);
 <?php if ($cardnewsTicket !== null): ?>
 <script src="<?php echo serviceEscape(assetUrl('assets/js/cardnews-stats.js')); ?>" defer
     data-endpoint="<?php echo serviceEscape(url('api/cardnews-event.php')); ?>"
+    data-max-seconds="<?php echo CardnewsStats::MAX_SECONDS; ?>" data-max-reports="<?php echo CardnewsStats::REPORTS_PER_TICKET; ?>"
+    data-ticket-minutes="<?php echo CardnewsStats::TICKET_MINUTES; ?>"
     data-ticket="<?php echo serviceEscape($cardnewsTicket); ?>"></script>
 <?php endif; ?>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

@@ -13,7 +13,7 @@ const DEPLOY_MIGRATION_MAX_AGE = 300;
 const DEPLOY_MIGRATION_TABLES = [
     'content_posts', 'content_files',
     'work_areas', 'work_funding', 'work_units', 'work_programs', 'work_sessions', 'work_unit_areas',
-    'renewal_migrations', 'publish_nonces', 'newsletter_pending', 'cardnews_app_visits', 'cardnews_app_tickets',
+    'renewal_migrations', 'publish_nonces', 'newsletter_pending', 'cardnews_app_visits', 'cardnews_app_tickets', 'cardnews_app_issue_window',
 ];
 
 function deployMigrationRequestIsFresh(array $data, int $now): bool

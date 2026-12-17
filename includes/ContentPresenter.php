@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/CardnewsStats.php';
 
 function renderPlainText(string $text, ?string $cardnewsCampaign = null): string
 {
@@ -19,18 +20,16 @@ function renderPlainText(string $text, ?string $cardnewsCampaign = null): string
 function linkSiteAddresses(string $escaped, ?string $cardnewsCampaign = null): string
 {
     $markdown = $cardnewsCampaign === null ? '' : '\[(?<label>[^\[\]\r\n]+)\]\(https://younglabor\.kr/services/'
-        . '(?<app>laborconsult|safecam)/?(?<query>\?[A-Za-z0-9_%=&;.\-]+)?\)|';
+        . '(?<app>laborconsult|safecam)/?(?:\?(?<query>(?:[^\s()]|\([^\s()]*\))*))?\)|';
     $address = 'https://younglabor\.kr(?![A-Za-z0-9\-]|\.[A-Za-z0-9])(?<path>/[A-Za-z0-9/_.\-]*)?';
     return (string)preg_replace_callback('~' . $markdown . $address . '~', static function (array $m) use ($cardnewsCampaign): string {
         if (!empty($m['app'])) {
-            $query = ['utm_source' => 'cardnews', 'utm_medium' => 'article', 'utm_campaign' => $cardnewsCampaign];
-            if (!empty($m['query'])) {
-                parse_str(html_entity_decode(substr($m['query'], 1), ENT_QUOTES, 'UTF-8'), $original);
-                if (count($original) !== count($query) || array_diff_assoc($query, array_filter($original, 'is_string'))) {
-                    return $m[0];
-                }
+            $path = 'services/' . $m['app'];
+            $query = html_entity_decode($m['query'] ?? '', ENT_QUOTES, 'UTF-8');
+            $attribution = CardnewsStats::attribution($m['app'], $query, false);
+            if ($attribution !== null && $attribution['medium'] === 'article' && $attribution['campaign'] === $cardnewsCampaign) {
+                $path .= '?' . http_build_query(['utm_source' => 'cardnews', 'utm_medium' => 'article', 'utm_campaign' => $cardnewsCampaign]);
             }
-            $path = 'services/' . $m['app'] . '?' . http_build_query($query);
             $href = function_exists('url') ? url($path) : 'https://younglabor.kr/' . $path;
             return '<a href="' . htmlspecialchars($href, ENT_QUOTES, 'UTF-8') . '">' . $m['label'] . '</a>';
         }

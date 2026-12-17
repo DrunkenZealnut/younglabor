@@ -4,18 +4,27 @@ const { readFileSync } = require('node:fs');
 const path = require('node:path');
 const { test } = require('node:test');
 const vm = require('node:vm');
+const minute = 60000;
 
-test('카드뉴스 앱 체류시간은 보이는 동안만 누적하고 클릭은 이동을 기다리지 않는다', () => {
+function campaignPage(initialState = 'hidden') {
     let time = 0;
     const snapshots = [];
+    const timers = new Map();
+    let timerId = 0;
     const button = new EventTarget();
     const document = new EventTarget();
     const window = new EventTarget();
     document.currentScript = { dataset: {
         endpoint: '/api/cardnews-event.php', ticket: 'a'.repeat(64),
+        maxSeconds: '1800', maxReports: '32', ticketMinutes: '35',
     } };
     document.querySelector = (selector) => selector === '[data-cardnews-store]' ? button : null;
-    document.visibilityState = 'hidden';
+    document.visibilityState = initialState;
+    window.setTimeout = (callback, delay) => {
+        timers.set(++timerId, { callback, at: time + delay });
+        return timerId;
+    };
+    window.clearTimeout = (id) => timers.delete(id);
     window.fetch = (endpoint, options) => {
         assert.equal(endpoint, '/api/cardnews-event.php');
         assert.equal(options.keepalive, true);
@@ -28,25 +37,69 @@ test('카드뉴스 앱 체류시간은 보이는 동안만 누적하고 클릭�
         document, window, fetch: window.fetch, performance: { now: () => time },
     });
 
-    function visibility(state, now) {
+    function advanceTo(now) {
+        for (;;) {
+            const [next] = Array.from(timers).sort(([, a], [, b]) => a.at - b.at);
+            if (!next || next[1].at > now) break;
+            const [id, { callback, at }] = next;
+            timers.delete(id);
+            time = at;
+            callback();
+        }
         time = now;
+    }
+
+    function visibility(state, now) {
+        advanceTo(now);
         document.visibilityState = state;
         document.dispatchEvent(new Event('visibilitychange'));
     }
 
+    function click(now) {
+        advanceTo(now);
+        const event = new Event('click', { cancelable: true });
+        Object.defineProperty(event, 'isTrusted', { value: true });
+        assert.equal(button.dispatchEvent(event), true);
+    }
+
+    return { snapshots, advanceTo, visibility, click, window };
+}
+
+test('카드뉴스 앱 체류시간은 보이는 동안만 누적하고 클릭은 이동을 기다리지 않는다', () => {
+    const { snapshots, advanceTo, visibility, click, window } = campaignPage();
     assert.equal(snapshots.length, 0);
     visibility('visible', 1000);
     visibility('hidden', 3800);
     window.dispatchEvent(new Event('pagehide'));
     visibility('visible', 65000);
     window.dispatchEvent(new Event('pageshow'));
-    time = 66300;
-    const click = new Event('click', { cancelable: true });
-    Object.defineProperty(click, 'isTrusted', { value: true });
-    assert.equal(button.dispatchEvent(click), true);
-    time = 69000;
+    click(66300);
+    advanceTo(69000);
     window.dispatchEvent(new Event('pagehide'));
 
     assert.deepEqual(snapshots.map(({ clicks, seconds }) => [clicks, seconds]), [[0, 0], [0, 2], [1, 4], [1, 6]]);
     assert.deepEqual(snapshots.map(({ ticket }) => ticket), Array(4).fill('a'.repeat(64)));
+});
+
+test('오래 열린 탭에서 만료 전 30분 상한을 보존하고 같은 값은 다시 보내지 않는다', () => {
+    const { snapshots, advanceTo, visibility, window } = campaignPage('visible');
+    advanceTo(30 * minute);
+    assert.deepEqual(snapshots.map(({ seconds }) => seconds), [0, 300, 600, 900, 1200, 1500, 1800]);
+    visibility('hidden', 36 * minute);
+    window.dispatchEvent(new Event('pagehide'));
+    assert.equal(snapshots.length, 7);
+});
+
+test('탭 전환과 클릭이 잦아도 32회 한도 안에서 체류 보존 몫을 남긴다', () => {
+    const { snapshots, visibility, advanceTo, click } = campaignPage('visible');
+    for (let i = 1; i <= 30; i++) click(i * 1000);
+    assert.equal(snapshots.length, 25);
+    visibility('hidden', 4 * minute);
+    visibility('visible', 17 * minute);
+    advanceTo(34 * minute);
+    assert.equal(snapshots.at(-1).clicks, 30);
+    assert.deepEqual(snapshots.slice(25).map(({ seconds }) => seconds), [300, 600, 900, 1200, 1260]);
+    visibility('hidden', 36 * minute);
+    assert.equal(snapshots.length, 30);
+    assert.equal(snapshots.at(-1).seconds, 1260);
 });

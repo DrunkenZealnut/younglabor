@@ -27,6 +27,7 @@ try {
     $db = renewalTestPdo();
     $db->exec('DROP TABLE cardnews_app_visits');
     $db->exec('DROP TABLE cardnews_app_tickets');
+    $db->exec('DROP TABLE cardnews_app_issue_window');
     check(deployMigrationStatus($db)['pending'], 'missing cardnews tables are pending even when the migration markers exist');
 
     $socket = stream_socket_server('tcp://127.0.0.1:0');
@@ -81,7 +82,8 @@ try {
     $intro = static fn(string $app, string $medium, string $campaign): string =>
         "/services/$app?utm_source=cardnews&utm_medium=$medium&utm_campaign=$campaign";
     $articleBody = "[기초 노동상담](https://younglabor.kr" . $intro('laborconsult', 'article', $first)
-        . ")\n[SafeCam](https://younglabor.kr" . $intro('safecam', 'article', $first) . ')';
+        . ")\n[SafeCam](https://younglabor.kr" . $intro('safecam', 'article', $first)
+        . ")\n[기본 안내](https://younglabor.kr" . $intro('safecam', 'article', $first) . '&view=mobile)';
     $post = $db->prepare("INSERT INTO content_posts (type,title,slug,content_date,status,body,author_id)
         VALUES ('activity','카드뉴스',?,?,'published',?,1)");
     $post->execute([$postSlug, '2026-12-18', $articleBody]);
@@ -95,6 +97,7 @@ try {
     check(str_contains($readStats(), '아직 집계된 카드뉴스 앱 방문이 없습니다'), 'empty state');
     [$status, $body] = cardnewsRequest("$base/board/$postSlug");
     check($status === 200 && !str_contains($body, '[SafeCam]('), 'actual board route renders the article links');
+    check(str_contains($body, 'href="' . $base . '/services/safecam">기본 안내</a>'), 'article with extra fields keeps the base link');
     foreach (['laborconsult', 'safecam'] as $app) {
         check(str_contains($body, 'href="' . htmlspecialchars($base . $intro($app, 'article', $first), ENT_QUOTES) . '"'), 'article link includes the issue and channel');
     }
@@ -184,7 +187,51 @@ try {
         && $row['referrer'] === "$base/services/laborconsult?sample=referrer", 'ordinary visitor log retains page and referrer without cardnews attribution');
     cardnewsRequest("$base/services/safecam?utm_source=ordinary&utm_campaign=ordinary");
     check((int)$db->query("SELECT COUNT(*) FROM younglabor_visitor_log WHERE page_url LIKE '%utm_campaign=ordinary%'")->fetchColumn() === 1, 'unrelated visitor attribution is preserved');
-    echo "PASS cardnews article, ticket binding, volume limits, expiry, published issues, visitor log and admin totals\n";
+
+    $issueState->execute(['published', $postSlug]);
+    $db->exec('UPDATE cardnews_app_tickets SET issued_at = UTC_TIMESTAMP() - INTERVAL 31 MINUTE');
+    $long = $event($firstQr, 1, 1800);
+    check($send(json_encode($long)) === 204 && $send(json_encode($long)) === 204, 'long visit checkpoint and its repeat fit within the ticket lifetime');
+    $db->exec('UPDATE cardnews_app_tickets SET issued_at = UTC_TIMESTAMP() - INTERVAL 36 MINUTE');
+    check($send(json_encode($long)) === 403, 'late final report does not replace the saved checkpoint');
+    $summary = CardnewsStats::summary($db, '2026-12-18')[0];
+    check((int)$summary['page_opens'] === 3 && (int)$summary['measured_opens'] === 2
+        && (float)$summary['average_seconds'] === 906.0, 'dwell cap is retained once in the measured visit average');
+
+    // 연결 원본과 분 경계는 이 PDO 세션의 고정 시각에서 검사한다.
+    $minute = time() - time() % 60 + 10;
+    $db->exec('SET timestamp = ' . $minute);
+    $db->exec('DELETE FROM cardnews_app_issue_window');
+    $sourceAttribution = ['campaign' => $first, 'app' => 'laborconsult', 'medium' => 'qr'];
+    $issue = static fn(string $source): ?string => CardnewsStats::issue($db, $sourceAttribution, $source);
+    check($issue('') === null && $issue('192.0.2.10') !== null, 'a valid connection address is required');
+    $setUsed = $db->prepare('UPDATE cardnews_app_issue_window SET source_counts = ?');
+    $fillBucket = static function (string $network) use ($db, $setUsed): void {
+        $window = $db->query('SELECT salt, source_counts FROM cardnews_app_issue_window WHERE id = 1')->fetch();
+        $counts = json_decode($window['source_counts'], true, 4, JSON_THROW_ON_ERROR);
+        $counts[hash_hmac('sha256', $network, $window['salt'])] = CardnewsStats::TICKETS_PER_SOURCE_MINUTE;
+        $setUsed->execute([json_encode($counts, JSON_THROW_ON_ERROR)]);
+    };
+    $fillBucket(inet_pton('192.0.2.10'));
+    check($issue('192.0.2.10') === null && $issue('::ffff:192.0.2.10') === null && $issue('192.0.2.11') !== null,
+        'one full IPv4 source does not prevent an unrelated source from issuing');
+    check($issue('2001:db8:1::10') !== null, 'IPv6 can issue');
+    $fillBucket(substr(inet_pton('2001:db8:1::10'), 0, 8));
+    check($issue('2001:db8:1::11') === null && $issue('2001:db8:2::10') !== null, 'IPv6 addresses share only their /64 budget');
+    $oldSalt = $db->query('SELECT salt FROM cardnews_app_issue_window WHERE id = 1')->fetchColumn();
+    $db->exec('SET timestamp = ' . ($minute + 60));
+    check($issue('192.0.2.10') !== null, 'a new minute restores the source budget');
+    $newWindow = $db->query('SELECT salt, source_counts FROM cardnews_app_issue_window WHERE id = 1')->fetch();
+    check($newWindow['salt'] !== $oldSalt && count(json_decode($newWindow['source_counts'], true)) === 1, 'a new minute replaces salt and counts');
+    $db->exec('SET timestamp = DEFAULT');
+
+    $path = '/services/safecam?utm_source=cardnews&utm_medium=qr&utm.campaign=' . $first . '&sample=alias';
+    [$status, $html] = cardnewsRequest($base . $path, [CURLOPT_REFERER => $base . $path]);
+    check($status === 200 && !str_contains($html, 'data-ticket'), 'ambiguous URL opens without collection');
+    $logs = $db->query("SELECT page_url,referrer FROM younglabor_visitor_log WHERE page_url LIKE '%sample=alias%' ORDER BY id DESC LIMIT 1")->fetch();
+    check(str_starts_with($logs['page_url'], '/younglabor/services/safecam?sample=alias [')
+        && $logs['referrer'] === "$base/services/safecam?sample=alias", 'ambiguous attribution is removed from both logged URLs');
+    echo "PASS cardnews links, ticket binding, both issuance limits, expiry checkpoint, published issues, visitor log and admin totals\n";
 } finally {
     if (is_resource($process)) {
         proc_terminate($process);
