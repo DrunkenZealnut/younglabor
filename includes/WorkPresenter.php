@@ -24,7 +24,12 @@ function programHasEnded(array $program, ?DateTimeImmutable $now = null): bool {
  $zone=new DateTimeZone('Asia/Seoul');$now=($now??new DateTimeImmutable('now',$zone))->setTimezone($zone);
  try { return $now>=(new DateTimeImmutable($program['last_session_at'],$zone))->setTime(0,0)->modify('+1 day'); } catch(Throwable $e) { return false; }
 }
+/** 체험단(/club)의 모집 표기. 일정은 DB가 아니라 코드(club.php·includes/Plan2027.php)에 두므로 카드도 같은 표기를 쓴다 */
+const CLUB_RECRUITMENT_LABEL = '2027년 모집';
+function isCanonicalClub(array $program): bool { return ($program['kind']??'')==='club' && ($program['slug']??'')==='vibecoding-club'; }
 function programStateLabel(array $program, ?DateTimeImmutable $now = null): string {
+ // 체험단은 '상시모집' 대신 다른 곳과 같은 '2027년 모집'(접수를 닫았을 때만 '접수 종료')
+ if(isCanonicalClub($program)) return ($program['recruitment_status']??'')==='closed' ? '접수 종료' : CLUB_RECRUITMENT_LABEL;
  if(programAcceptsApplications($program,$now)) return ($program['recruitment_mode']??'')==='rolling' ? '상시모집' : '모집 중';
  if(programHasEnded($program,$now)) return '진행 완료';
  return ($program['recruitment_status']??'')==='pending' ? '신청 안내 확인 중' : '접수 종료';

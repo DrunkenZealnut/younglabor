@@ -1151,3 +1151,4 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
     .role-list li { grid-template-columns: 1fr; gap: .25rem; }
     .join-steps li:not(:last-child):not(:nth-child(3)) span::after { content: ' ↓'; }
 }
+.state-label .upcoming-icon { margin-right: .35rem; vertical-align: -.15em; }

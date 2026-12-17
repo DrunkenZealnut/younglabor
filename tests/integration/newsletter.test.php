@@ -37,6 +37,12 @@ try {
  // 4) 같은 이메일 하루 3통까지만
  $before=count($mails);for($i=0;$i<5;$i++)$svc->request(['email'=>'victim@example.org','consent'=>'yes'],'198.51.100.'.$i);
  check(count($mails)-$before===NewsletterService::EMAIL_LIMIT_PER_DAY,'per-email mail cap');
+ // 4-1) 한 받은편지함으로 가는 별칭(+꼬리표·대소문자·Gmail 점)은 같은 한도를 나눠 쓴다
+ $before=count($mails);foreach(['al+1@example.org','AL+2@example.org','al@example.org','al+3@example.org'] as $i=>$e)$svc->request(['email'=>$e,'consent'=>'yes'],'198.51.101.'.$i);
+ check(count($mails)-$before===NewsletterService::EMAIL_LIMIT_PER_DAY,'alias spellings share the per-recipient cap');
+ $before=count($mails);foreach(['g.u.y@gmail.com','guy+x@googlemail.com','GUY@gmail.com','gu.y+z@gmail.com'] as $i=>$e)$svc->request(['email'=>$e,'consent'=>'yes'],'198.51.102.'.$i);
+ check(count($mails)-$before===NewsletterService::EMAIL_LIMIT_PER_DAY,'gmail dot/googlemail aliases share the cap');
+ check(NewsletterService::recipientKey('A.B+tag@Example.org')==='a.b@example.org' && NewsletterService::recipientKey('a.b+t@googlemail.com')==='ab@gmail.com','recipient key');
 
  // 5) 같은 IP 1시간 5회 넘으면 429
  $codes=[];for($i=0;$i<7;$i++)$codes[]=$svc->request(['email'=>"ip$i@example.org",'consent'=>'yes'],'192.0.2.9')['status'];

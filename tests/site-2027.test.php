@@ -42,7 +42,9 @@ foreach (['index.php', 'includes/header.php', 'services/view.php', 'club.php', '
 
 // 이름 맞추기: AI 바이브코딩체험단
 $club = file_get_contents($root . '/club.php');
-foreach (['AI 바이브코딩체험단', '2027년 모집', '3~12월', '학생 10명'] as $needle) if (!str_contains($club, $needle)) fail2027("체험단 페이지에 '$needle'이 없습니다.");
+require_once $root . '/includes/WorkPresenter.php';
+if (CLUB_RECRUITMENT_LABEL !== '2027년 모집' || !str_contains($club, 'CLUB_RECRUITMENT_LABEL')) fail2027('체험단 모집 표기는 CLUB_RECRUITMENT_LABEL(2027년 모집)을 써야 합니다.');
+foreach (['AI 바이브코딩체험단', '3~12월', '학생 10명'] as $needle) if (!str_contains($club, $needle)) fail2027("체험단 페이지에 '$needle'이 없습니다.");
 if (str_contains(strip_tags(preg_replace('~//.*~', '', $club)), '바이브코딩동아리')) fail2027('체험단 페이지에 옛 이름이 보입니다.');
 
 // 소식 받기: 이메일+동의 필수, 문의함 유형 newsletter
@@ -108,4 +110,9 @@ echo "PASS 12-17 주인 피드백\n";
 if (siteMission()['lead'] !== '청쎈은 중소·영세 제조업 청년노동자가 안전하게 일할 수 있는 일터를 만들고자 노동안전보건교육의 제도화에 힘씁니다.') fail2027('지향 문장이 다릅니다.');
 foreach (['work/index.php' => '사회에 알립니다', 'club.php' => '자연스럽게 다룹니다', 'services/index.php' => '노동안전을', 'includes/Services.php' => '노동안전을 다루는'] as $f => $old) if (str_contains(file_get_contents($r . '/' . $f), $old)) fail2027("$f 에 옛 문구 '$old'이 남아 있습니다.");
 if (!str_contains(file_get_contents($r . '/club.php'), '일상의 문제부터 전공교과서 학습까지')) fail2027('체험단 설명이 첫 화면과 다릅니다.');
+// 게시판 등 프로그램 카드의 체험단 상태도 '상시모집' 대신 같은 표기(접수를 닫으면 '접수 종료')
+$clubRow = ['kind' => 'club', 'slug' => 'vibecoding-club', 'status' => 'published', 'recruitment_status' => 'open', 'recruitment_mode' => 'rolling', 'deadline_at' => null, 'application_url' => 'https://example.org/apply'];
+if (programStateLabel($clubRow) !== '2027년 모집' || programStateLabel(['recruitment_status' => 'closed'] + $clubRow) !== '접수 종료') fail2027('체험단 카드 상태 표기가 다릅니다.');
+if (programStateLabel(['kind' => 'course', 'slug' => 'x'] + $clubRow) !== '상시모집') fail2027('다른 프로그램의 상시모집 표기는 그대로여야 합니다.');
+if (!str_contains(siteWorkCategories()['voice']['summary'], '인식을 바꾸고 제도화를 모색합니다')) fail2027('알리기 설명이 다릅니다.');
 echo "PASS 세부 페이지 문구\n";

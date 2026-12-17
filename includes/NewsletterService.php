@@ -34,6 +34,21 @@ class NewsletterService
         $this->confirmUrl = $confirmUrl;
     }
 
+    /** 같은 받은편지함으로 가는 주소를 하나로 묶는 열쇠(소문자, '+' 뒤 꼬리표 제거, Gmail은 점 제거·googlemail 통일) */
+    public static function recipientKey(string $email): string
+    {
+        $email = strtolower(trim($email));
+        $at = strrpos($email, '@');
+        if ($at === false) return $email;
+        $local = substr($email, 0, $at);
+        $domain = substr($email, $at + 1);
+        $plus = strpos($local, '+');
+        if ($plus !== false) $local = substr($local, 0, $plus);
+        if ($domain === 'googlemail.com') $domain = 'gmail.com';
+        if ($domain === 'gmail.com') $local = str_replace('.', '', $local);
+        return $local . '@' . $domain;
+    }
+
     public static function ipHash(string $ip): string
     {
         return hash('sha256', 'younglabor-subscribe|' . $ip);
@@ -59,9 +74,14 @@ class NewsletterService
                 return $this->result(429, false, '요청이 너무 많습니다. 한 시간쯤 뒤에 다시 시도해 주세요.');
             }
 
-            $q = $this->pdo->prepare('SELECT COUNT(*) FROM newsletter_pending WHERE email = ? AND token_hash IS NOT NULL AND created_at >= (NOW() - INTERVAL 1 DAY)');
-            $q->execute([$email]);
-            $mailedToday = (int)$q->fetchColumn();
+            // 하루 한도는 받는 사람 기준으로 센다: me+a@…·me+b@…·m.e@gmail.com처럼 한 받은편지함으로 가는 별칭은 같은 주소로 본다
+            $key = self::recipientKey($email);
+            $domain = substr($key, strrpos($key, '@') + 1);
+            $domains = $domain === 'gmail.com' ? ['gmail.com', 'googlemail.com'] : [$domain];
+            $q = $this->pdo->prepare('SELECT email FROM newsletter_pending WHERE token_hash IS NOT NULL AND created_at >= (NOW() - INTERVAL 1 DAY) AND (' . implode(' OR ', array_fill(0, count($domains), 'email LIKE ?')) . ')');
+            $q->execute(array_map(static fn($d) => '%@' . addcslashes($d, '%_\\'), $domains));
+            $mailedToday = 0;
+            foreach ($q->fetchAll(PDO::FETCH_COLUMN) as $sentTo) if (self::recipientKey((string)$sentTo) === $key) $mailedToday++;
             $q = $this->pdo->prepare("SELECT COUNT(*) FROM inquiries WHERE inquiry_type = 'newsletter' AND email = ?");
             $q->execute([$email]);
             $subscribed = (int)$q->fetchColumn() > 0;
