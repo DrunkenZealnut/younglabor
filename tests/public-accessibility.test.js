@@ -25,7 +25,7 @@ if (expectedClubState && !['open', 'closed'].includes(expectedClubState)) {
         if (path === '/club') {
             assert.doesNotMatch(html, /<iframe\b/i, 'club page must not embed the application form');
             assert.match(html, /class="sponsor-box">[\s\S]*?alt="아름다운재단"[\s\S]*?지원으로 진행됩니다\./, 'club page must credit the foundation with its logo');
-            assert.equal(html.match(/class="club-status">([^<]+)</)?.[1], '2027년 2월 모집', 'club must show the 2027 recruitment month');
+            assert.equal(html.match(/class="club-status">([^<]+)</)?.[1], '2027년 모집', 'club must show the 2027 recruitment');
             const open = html.includes('href="https://zealot-survey.vercel.app/RJXag60aMfMT"');
             if (open) {
                 assert.ok(html.includes('href="https://zealot-survey.vercel.app/RJXag60aMfMT"'), 'open club page must link the exact application form');

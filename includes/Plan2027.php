@@ -18,9 +18,18 @@ function siteMission(): array
         'scope' => '반도체고에서 시작해, 제조현장으로 가는 모든 청년에게.',
         'stat' => [
             'value' => '9.5%',
-            'label' => '반도체고 전공교과서 속 안전보건 표현 중 구체적 예방조치 비율',
+            'label' => '반도체고 전공교과서 2,055쪽 속 안전보건 표현 중 구체적 예방조치 비율',
             'source' => '2026 기초연구',
             'href' => 'research/semiconductor-textbook',
+        ],
+        // 첫 화면 수치 캐러셀. 첫 장은 위 'stat'. 근거는 보고서 PDF(assets/files/semiconductor-textbook-basic-research-2026.pdf)
+        'stats' => [
+            // PDF 25쪽: 교과서 9권 전체에서 실제 사고 사례 0건
+            ['value' => '0건', 'label' => '반도체고 전공교과서 9권에 실린 실제 사고 사례'],
+            // PDF 59~60쪽: 응답자 48명 중 19명(39.6%) '전혀 없었다'
+            ['value' => '39.6%', 'label' => '고등학교 때 안전보건교육을 전혀 받지 못했다고 답한 반도체 공장 직업계고 출신 노동자 비율(48명 중 19명)'],
+            // PDF 61쪽: 반도체·전자산업 유해요인 교육을 받았다는 응답 5명(10.4%)
+            ['value' => '10.4%', 'label' => '같은 응답자 가운데 반도체·전자산업의 유해요인을 배운 적이 있다고 답한 비율(48명 중 5명)'],
         ],
     ];
 }
@@ -35,6 +44,7 @@ function siteWorkCategories(): array
             'title' => '노동안전보건 콘텐츠 만들기',
             'summary' => '교과서, 앱, 영상 등 노동안전보건 콘텐츠를 만듭니다.',
             'highlight' => '2027 상반기 온라인 교과서 공개', 'highlightUpcoming' => true,
+            'highlightLink' => ['label' => '기초연구 보고서 보기', 'href' => 'research/semiconductor-textbook'],
             'units' => [
                 ['title' => '온라인 노동안전보건교과서', 'when' => '2027 상반기 공개', 'body' => 'safefactory.kr을 넓혀 반도체고 학생과 교사, 노동인권교육 강사, 시민 누구나 보는 온라인 교과서로 만듭니다.', 'links' => [['label' => 'SafeFactory', 'href' => 'https://safefactory.kr/'], ['label' => '기초연구 보고서', 'href' => 'research/semiconductor-textbook']]],
                 ['title' => '노동안전보건 강사 양성과정', 'when' => '2027 상반기 · 3회', 'body' => '노동인권교육 강사·활동가 10명과 기초과정을 열고, 교안팀과 함께 교안을 만듭니다.', 'links' => [['label' => '소식 받기', 'href' => 'join#subscribe']]],
@@ -46,11 +56,12 @@ function siteWorkCategories(): array
             'number' => '02',
             'verb' => '만난다',
             'title' => '학교와 청소년 만나기',
+            'cardTitle' => '교육 현장 당사자들의 이야기가 안전한 일터로 이어질 수 있도록!',
             'summary' => '교사와 학생을 학교 안팎에서 꾸준히 만납니다.',
-            'highlight' => '2027년 2월 AI 바이브코딩체험단 모집', 'highlightUpcoming' => true,
+            'highlight' => '2027년 AI 바이브코딩체험단 모집', 'highlightUpcoming' => true,
             'units' => [
                 ['title' => '교사와의 협력', 'when' => '연중', 'body' => '만든 결과물을 소개하고, 학교 안 활동을 제안하며, 수업자료 제작을 돕습니다.', 'links' => [['label' => '수업자료 요청', 'href' => 'join#school']]],
-                ['title' => 'AI 바이브코딩체험단', 'when' => '2027년 2월 모집 · 3~12월', 'body' => '학생 10명이 바이브코딩으로 필요한 것을 직접 만들며 노동안전보건을 다룹니다.', 'links' => [['label' => '체험단 안내', 'href' => 'club']]],
+                ['title' => 'AI 바이브코딩체험단', 'when' => '2027년 모집 · 3~12월', 'body' => '학생 10명이 바이브코딩으로 필요한 것을 직접 만들며 노동안전보건을 다룹니다.', 'links' => [['label' => '체험단 안내', 'href' => 'club']]],
                 ['title' => '캠페인', 'when' => '연중 10회', 'body' => '학내 커피차 5회를 포함해, 교과서·앱·체험단을 들고 학교 안에서 학생을 만납니다.', 'links' => []],
                 ['title' => '노동안전보건 시범교육', 'when' => '2027 하반기 · 10학급', 'body' => '학교 교과과정에 맞춘 교안으로 시범수업을 열고, 그 결과로 교안을 고칩니다.', 'links' => [['label' => '학교 협력 제안', 'href' => 'join#school']]],
             ],
@@ -58,11 +69,11 @@ function siteWorkCategories(): array
         'voice' => [
             'number' => '03',
             'verb' => '바꾼다',
-            'title' => '사회에 알리기',
+            'title' => '인식 개선과 제도화 모색',
             'summary' => '노동안전보건교육이 학교장의 선의가 아니라 교육과정 안에 자리 잡도록 알립니다.',
-            'highlight' => '2027 하반기 「보이지 않는 청년의 노동을 보다」 2기', 'highlightUpcoming' => true,
+            'highlight' => '2027 하반기 「보이지 않는 청년의 노동을 보다」 1기', 'highlightUpcoming' => true,
             'units' => [
-                ['title' => '「보이지 않는 청년의 노동을 보다」', 'when' => '2기 · 2027 하반기 4회', 'body' => '1기(2026.10~11, 4회)에 이어 2기를 엽니다. 온라인을 기본으로 1~2회는 직접 만납니다.', 'links' => [['label' => '1기 기록', 'href' => 'work/programs/2026-youth-labor']]],
+                ['title' => '「보이지 않는 청년의 노동을 보다」', 'when' => '1기 · 2027 하반기 4회', 'body' => '2026 강좌(2026.10~11, 4회)에 이어 2027 하반기에 1기를 엽니다. 온라인을 기본으로 1~2회는 직접 만납니다.', 'links' => [['label' => '2026 강좌 기록', 'href' => 'work/programs/2026-youth-labor']]],
                 ['title' => '언론 기고·토론회', 'when' => '2027 하반기', 'body' => '기초연구와 교과서를 근거로 기고하고, 토론회에서 노동안전보건교육 제도화를 제안합니다.', 'links' => []],
                 ['title' => '연구', 'when' => '2026.11 기초연구 보고서', 'body' => '반도체고 전공교과서의 안전보건 내용을 살핀 기초연구를 공개했습니다.', 'links' => [['label' => '보고서 보기', 'href' => 'research/semiconductor-textbook']]],
             ],
@@ -74,8 +85,8 @@ function siteWorkCategories(): array
 function siteParticipation(): array
 {
     return [
-        ['title' => 'AI 바이브코딩체험단', 'when' => '2027년 2월 모집', 'who' => '청소년 10명', 'href' => 'club', 'label' => '체험단 안내'],
-        ['title' => '노동안전보건 강사 양성과정', 'when' => '2027 상반기', 'who' => '노동인권교육 강사·활동가', 'href' => 'join#member', 'label' => '참여 안내'],
+        ['title' => 'AI 바이브코딩체험단', 'when' => '2027년', 'whenUpcoming' => true, 'who' => '바이브코딩으로 일상의 문제부터 전공교과서 학습까지', 'href' => 'club', 'label' => '체험단 안내'],
+        ['title' => '노동안전보건 강사 양성과정', 'when' => '2027 상반기', 'whenUpcoming' => true, 'who' => '직업계고 전공 특성에 맞는 안전보건교육 내용 제작을 함께합니다', 'href' => 'join#member', 'label' => '참여 안내'],
         ['title' => '앱 테스터', 'when' => '연중', 'who' => '현장에서 일하는 사람', 'href' => 'join#member', 'label' => '참여 안내'],
         ['title' => '수업자료 요청', 'when' => '연중', 'who' => '직업계고 교사', 'href' => 'join#school', 'label' => '요청하기'],
     ];
@@ -86,7 +97,7 @@ function siteHistory(): array
 {
     return [
         ['when' => '2026.01', 'title' => '고유번호증 발급'],
-        ['when' => '2026.10~11', 'title' => '「보이지 않는 청년의 노동을 보다」 1기 4회', 'href' => 'work/programs/2026-youth-labor'],
+        ['when' => '2026.10~11', 'title' => '「보이지 않는 청년의 노동을 보다」 2026 강좌 4회', 'href' => 'work/programs/2026-youth-labor'],
         ['when' => '2026.11', 'title' => '반도체고 노동안전교과서 기초연구 보고서', 'href' => 'research/semiconductor-textbook'],
         ['when' => '2026.11', 'title' => 'SafeCam·기초 노동상담 앱 출시', 'href' => 'services'],
     ];
@@ -123,9 +134,9 @@ function renderDirectionGrid(): void { ?>
 <?php foreach (siteWorkCategories() as $slug => $c): ?>
  <article class="direction-card direction-<?php echo publicEscape($slug); ?>">
   <p class="direction-verb"><span><?php echo publicEscape($c['number']); ?></span><?php echo publicEscape($c['verb']); ?></p>
-  <h3><a href="<?php echo publicEscape(url('work/' . $slug)); ?>"><?php echo publicEscape($c['title']); ?></a></h3>
+  <h3><a href="<?php echo publicEscape(url('work/' . $slug)); ?>"><?php echo publicEscape($c['cardTitle'] ?? $c['title']); ?></a></h3>
   <p><?php echo publicEscape($c['summary']); ?></p>
-  <p class="when-label"><?php if (!empty($c['highlightUpcoming'])) renderUpcomingIcon(); ?><?php echo publicEscape($c['highlight']); ?></p>
+  <div class="direction-when"><p class="when-label"><?php if (!empty($c['highlightUpcoming'])) renderUpcomingIcon(); ?><?php echo publicEscape($c['highlight']); ?></p><?php if (!empty($c['highlightLink'])): ?><a class="direction-when-link" href="<?php echo publicEscape(url($c['highlightLink']['href'])); ?>"><?php echo publicEscape($c['highlightLink']['label']); ?> <span aria-hidden="true">→</span></a><?php endif; ?></div>
   <a class="arrow-link" href="<?php echo publicEscape(url('work/' . $slug)); ?>">자세히 <span aria-hidden="true">↗</span></a>
  </article>
 <?php endforeach; ?>

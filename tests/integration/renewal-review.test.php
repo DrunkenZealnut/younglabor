@@ -9,7 +9,7 @@ if(in_array($mode,['identity','all'],true)){
 }
 if(in_array($mode,['home','all'],true)){
  // 2027 첫 화면은 DB의 home_featured 프로그램 카드 대신 '지금 참여할 수 있는 것'(includes/Plan2027.php)에서 체험단으로 잇는다
- check(str_contains(file_get_contents($base.'/'),'href="'.$base.'/club"'),'home links the 체험단');check(str_contains(file_get_contents($base.'/club'),'2027년 2월 모집'),'detail stays public');
+ check(str_contains(file_get_contents($base.'/'),'href="'.$base.'/club"'),'home links the 체험단');check(str_contains(file_get_contents($base.'/club'),'2027년 모집'),'detail stays public');
 }
 if(in_array($mode,['funding','all'],true)){
  // 지원사업 소개 화면은 12-17에 뺐다: 옛 주소는 하는 일로 301

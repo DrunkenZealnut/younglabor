@@ -42,7 +42,7 @@ foreach (['index.php', 'includes/header.php', 'services/view.php', 'club.php', '
 
 // 이름 맞추기: AI 바이브코딩체험단
 $club = file_get_contents($root . '/club.php');
-foreach (['AI 바이브코딩체험단', '2027년 2월', '3~12월', '학생 10명'] as $needle) if (!str_contains($club, $needle)) fail2027("체험단 페이지에 '$needle'이 없습니다.");
+foreach (['AI 바이브코딩체험단', '2027년 모집', '3~12월', '학생 10명'] as $needle) if (!str_contains($club, $needle)) fail2027("체험단 페이지에 '$needle'이 없습니다.");
 if (str_contains(strip_tags(preg_replace('~//.*~', '', $club)), '바이브코딩동아리')) fail2027('체험단 페이지에 옛 이름이 보입니다.');
 
 // 소식 받기: 이메일+동의 필수, 문의함 유형 newsletter
@@ -89,3 +89,18 @@ if (substr_count($grid, 'class="upcoming-icon" role="img" aria-label="예정"') 
 if (!str_contains($grid, '교과서, 앱, 영상 등 노동안전보건 콘텐츠를 만듭니다.')) fail2027('콘텐츠 카드 설명이 다릅니다.');
 if (preg_match('/노동안전(?!보건)(교육| 콘텐츠|을 )/u', $grid . file_get_contents($root . '/includes/Plan2027.php'))) fail2027("'노동안전보건'으로 맞추지 않은 문구가 있습니다.");
 echo "PASS 2027 재구성 1단계\n";
+// 첫 화면 방향 카드 제목(주인 문구)과 체험단 일정에서 '2월'을 뺀 것
+ob_start(); renderDirectionGrid(); $grid2 = ob_get_clean();
+foreach (['교육 현장 당사자들의 이야기가 안전한 일터로 이어질 수 있도록!', '인식 개선과 제도화 모색', '2027년 AI 바이브코딩체험단 모집'] as $needle) if (!str_contains($grid2, $needle)) fail2027("방향 카드에 '$needle'이 없습니다.");
+if (siteWorkCategories()['school']['title'] !== '학교와 청소년 만나기') fail2027('학교 분류 이름은 짧은 이름을 유지해야 합니다.');
+foreach (['includes/Plan2027.php', 'club.php', 'join.php'] as $f) if (str_contains(file_get_contents(dirname(__DIR__) . '/' . $f), '2월 모집')) fail2027("$f 에 '2월 모집'이 남아 있습니다.");
+// 2026 「보이지 않는…」은 기수 없이 '2026 강좌', 2027 하반기 과정이 1기. 2기라는 말은 쓰지 않는다
+$r = dirname(__DIR__);
+foreach (['includes/Plan2027.php', 'work/program.php', 'tools/seed-posts/youth-labor-course-1-2026/post.md', 'database/migrations/20261217_seed_history_posts.sql'] as $f) {
+    $src = file_get_contents($r . '/' . $f);
+    if (str_contains($src, '2기') || str_contains($src, '1기를 마쳤') || str_contains($src, '1기 기록') || str_contains($src, '1기(2026')) fail2027("$f 에 옛 기수 표기가 남아 있습니다.");
+}
+if (siteWorkCategories()['voice']['title'] !== '인식 개선과 제도화 모색') fail2027('알리기 분류 이름이 다릅니다.');
+if (!str_contains($grid2, 'href="' . url('research/semiconductor-textbook') . '"') || !str_contains($grid2, '기초연구 보고서 보기')) fail2027('콘텐츠 카드에 기초연구 보고서 링크가 없습니다.');
+if (preg_match('~<a\b(?:(?!</a>).)*<a\b~s', $grid2)) fail2027('방향 카드에 링크 안 링크가 있습니다.');
+echo "PASS 12-17 주인 피드백\n";

@@ -3,7 +3,7 @@
  * 2026년에 한 일을 소식·자료(활동 소식)에 넣는 글 3건. 원고는 tools/seed-posts/{slug}/post.md 한 곳.
  *
  * 운영 적용(운영 DB에는 이 PR에서 적용하지 않았다):
- *  1) 기초연구 보고서·「보이지 않는…」 1기 글: database/migrations/20261217_seed_history_posts.sql을 phpMyAdmin에서 실행(여러 번 실행해도 안전).
+ *  1) 기초연구 보고서·「보이지 않는…」 2026 강좌 글: database/migrations/20261217_seed_history_posts.sql을 phpMyAdmin에서 실행(여러 번 실행해도 안전).
  *     공개·홈 노출 상태로 들어간다.
  *  2) 캠페인 글(사진 4장): 기존 카드뉴스 게시 도구로 초안을 만들고 관리 화면에서 공개한다.
  *       PUBLISH_SECRET=… python3 tools/publish-cardnews.py --cards tools/seed-posts/2026-campaign --post tools/seed-posts/2026-campaign/post.md

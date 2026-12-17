@@ -19,7 +19,7 @@ WHERE NOT EXISTS (SELECT 1 FROM content_posts c WHERE c.type = 'activity' AND c.
 HAVING MIN(a.id) IS NOT NULL;
 
 INSERT INTO content_posts (type, title, slug, summary, body, content_date, status, author_id, program_id, home_featured, published_at)
-SELECT 'activity', '「보이지 않는 청년의 노동을 보다」 1기를 마쳤습니다', 'youth-labor-course-1-2026', '2026년 10월부터 11월까지 네 번 만났습니다. 마지막 회차에는 온라인으로 30여 명이 함께했습니다.',
+SELECT 'activity', '「보이지 않는 청년의 노동을 보다」 2026 강좌를 마쳤습니다', 'youth-labor-course-1-2026', '2026년 10월부터 11월까지 네 번 만났습니다. 마지막 회차에는 온라인으로 30여 명이 함께했습니다.',
   '2026년 10월 14일부터 11월 4일까지 매주 수요일 저녁, 네 번 만났습니다. 직업계고에서, 지방의 공장에서, 학교 밖에서 잘 드러나지 않던 청년들의 일과 삶을 함께 봤습니다.
 
 1회 · 신수연 「우리는 학생이자 노동자였다」 특성화고 학생들의 삶
@@ -29,7 +29,7 @@ SELECT 'activity', '「보이지 않는 청년의 노동을 보다」 1기를 �
 
 마지막 회차에는 온라인으로 30여 명이 함께했습니다.
 
-2기는 2027년 하반기에 엽니다. 온라인을 기본으로 1~2회는 직접 만납니다.
+2027년 하반기에는 1기를 엽니다. 온라인을 기본으로 1~2회는 직접 만납니다.
 
 회차 안내: https://younglabor.kr/work/programs/2026-youth-labor',
   '2026-12-17', 'published', MIN(a.id), (SELECT id FROM work_programs WHERE slug = '2026-youth-labor'), 1, NOW()
