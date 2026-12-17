@@ -3,7 +3,7 @@
 // 신청서 주소·접수 여부·참가비·문의는 관리자 화면의 프로그램(vibecoding-club)에서 읽는다.
 require_once __DIR__.'/includes/PublicCards.php';
 $r=loadPublicWork(static fn($repo)=>$repo->findProgram('vibecoding-club'));$club=$r['data']??[];
-$name='AI 바이브코딩체험단';$summary='청소년이 바이브코딩으로 필요한 것을 직접 만들며, 노동안전을 자연스럽게 다룹니다.';
+$name='AI 바이브코딩체험단';$summary='청소년이 바이브코딩으로 필요한 것을 직접 만들며, 노동안전보건을 자연스럽게 다룹니다.';
 startPublicPage('work',$name,$summary,'club');
 $clubOpen=$club && programAcceptsApplications($club);renderPageIntro('② 학교와 청소년 만나기',$name,$summary);
 ?>

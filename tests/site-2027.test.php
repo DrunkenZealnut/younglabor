@@ -83,4 +83,9 @@ require_once $root . '/includes/NewsletterService.php';
 if (!str_contains($api, 'NewsletterService::confirmationMailPayload(') || str_contains($api, 'confirmationMailBody(')) fail2027('확인 메일 본문을 base64로 넘기지 않습니다.');
 $payload = NewsletterService::confirmationMailPayload('https://younglabor.kr/subscribe-confirm?token=' . str_repeat('a', 64));
 if (max(array_map('strlen', explode("\r\n", $payload))) > 76 || !str_contains((string)base64_decode(str_replace("\r\n", '', $payload), true), 'subscribe-confirm?token=' . str_repeat('a', 64))) fail2027('확인 메일 base64 본문이 올바르지 않습니다.');
+// 방향 카드의 미래 일정 라벨에는 '예정' 아이콘(화면낭독기용 이름 포함)
+ob_start(); renderDirectionGrid(); $grid = ob_get_clean();
+if (substr_count($grid, 'class="upcoming-icon" role="img" aria-label="예정"') !== count(array_filter(siteWorkCategories(), static fn($c) => !empty($c['highlightUpcoming'])))) fail2027('방향 카드 예정 아이콘 수가 다릅니다.');
+if (!str_contains($grid, '교과서, 앱, 영상 등 노동안전보건 콘텐츠를 만듭니다.')) fail2027('콘텐츠 카드 설명이 다릅니다.');
+if (preg_match('/노동안전(?!보건)(교육| 콘텐츠|을 )/u', $grid . file_get_contents($root . '/includes/Plan2027.php'))) fail2027("'노동안전보건'으로 맞추지 않은 문구가 있습니다.");
 echo "PASS 2027 재구성 1단계\n";
