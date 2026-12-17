@@ -7,11 +7,16 @@ require_once __DIR__ . '/NewsletterService.php';
  * younglabor_visitor_log 테이블에 기록
  */
 class PageTracker {
-    public static function track(string $pageTitle = ''): void {
+    public static function isBrowserVisit(): bool {
         $ua = $_SERVER['HTTP_USER_AGENT'] ?? '';
-        if (empty($ua) || preg_match('/bot|crawl|spider|slurp|mediapartners|googlebot|bingbot|yandex/i', $ua)) {
+        return !empty($ua) && !preg_match('/bot|crawl|spider|slurp|mediapartners|googlebot|bingbot|yandex/i', $ua);
+    }
+
+    public static function track(string $pageTitle = ''): void {
+        if (!self::isBrowserVisit()) {
             return;
         }
+        $ua = $_SERVER['HTTP_USER_AGENT'];
 
         $uri = $_SERVER['REQUEST_URI'] ?? '';
         if (strpos($uri, '/admin') !== false || strpos($uri, '/api/') !== false) {

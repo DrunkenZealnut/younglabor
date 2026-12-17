@@ -44,4 +44,6 @@ function migrateRenewal(PDO $pdo): void {
  $pdo->exec("INSERT IGNORE INTO renewal_migrations(name) VALUES ('20261011-renewal')");
  migrateCardGallery($pdo);
  migrateNewsletter($pdo);
+ $pdo->exec(file_get_contents(__DIR__.'/../database/migrations/20261218_create_cardnews_app_visits.sql'));
+ $pdo->exec("INSERT IGNORE INTO renewal_migrations(name) VALUES ('20261218-cardnews-app-stats')");
 }

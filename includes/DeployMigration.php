@@ -13,7 +13,7 @@ const DEPLOY_MIGRATION_MAX_AGE = 300;
 const DEPLOY_MIGRATION_TABLES = [
     'content_posts', 'content_files',
     'work_areas', 'work_funding', 'work_units', 'work_programs', 'work_sessions', 'work_unit_areas',
-    'renewal_migrations', 'publish_nonces', 'newsletter_pending',
+    'renewal_migrations', 'publish_nonces', 'newsletter_pending', 'cardnews_app_visits',
 ];
 
 function deployMigrationRequestIsFresh(array $data, int $now): bool
@@ -55,7 +55,8 @@ function deployMigrationStatus(PDO $pdo): array
 
     return [
         'pending' => in_array(false, $tables, true) || in_array(false, $columns, true) || !in_array('20261011-renewal', $applied, true)
-            || !in_array('20261213-card-gallery', $applied, true) || !in_array('20261217-newsletter', $applied, true),
+            || !in_array('20261213-card-gallery', $applied, true) || !in_array('20261217-newsletter', $applied, true)
+            || !in_array('20261218-cardnews-app-stats', $applied, true),
         'tables' => $tables,
         'columns' => $columns,
         'applied' => $applied,
