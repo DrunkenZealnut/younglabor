@@ -8,14 +8,17 @@
     const expiresAt = Number(ticketMinutes) * 60000;
     const checkpointSeconds = 300;
     const checkpoints = Math.ceil(dwellLimit / checkpointSeconds);
-    // 초기 표시나 탭 전환이 많아도 5분 단위 체류 및 만료 직전 전송 몫을 남긴다.
+    // 일반 전송이 많아도 체류 중간값, 만료 직전, 스토어 클릭과 이탈을 보낼 몫을 남긴다.
     let expiryPending = true;
+    let clickPending = true;
+    let exitPending = true;
     let checkpoint = 0;
     let reports = 0;
     let checkpointTimer;
     let visibleSince = null;
     let visibleMs = 0;
     let clicks = 0;
+    let storeActivated = false;
     let opened = false;
     let lastReport = '';
     let stopped = false;
@@ -25,13 +28,17 @@
         return visibleMs + currentMs;
     }
 
-    function report(beforeExpiry = false) {
+    function report(reason) {
         const seconds = Math.min(dwellLimit, Math.floor(totalVisibleMs() / 1000));
         const body = JSON.stringify({ ticket, clicks, seconds });
         if (!opened || stopped || body === lastReport || reports >= reportLimit || performance.now() >= expiresAt) return;
         const reached = seconds === dwellLimit ? checkpoints : Math.floor(seconds / checkpointSeconds);
-        const reserved = checkpoints - checkpoint + Number(expiryPending);
-        if (!beforeExpiry && reached === checkpoint && reports >= reportLimit - reserved) return;
+        const reserved = checkpoints - checkpoint + Number(expiryPending) + Number(clickPending) + Number(exitPending);
+        if (reached === checkpoint && reports >= reportLimit - reserved) {
+            if (reason === 'click' && clickPending) clickPending = false;
+            else if (reason === 'exit' && exitPending) exitPending = false;
+            else return;
+        }
 
         checkpoint = reached;
         reports++;
@@ -66,23 +73,27 @@
     function startVisible() {
         if (document.visibilityState !== 'visible' || visibleSince !== null) return;
         visibleSince = performance.now();
+        storeActivated = false;
         opened = true;
         report();
         scheduleCheckpoint();
     }
 
-    function stopVisible() {
-        if (visibleSince === null) return;
-        visibleMs += performance.now() - visibleSince;
-        visibleSince = null;
-        window.clearTimeout(checkpointTimer);
-        report();
+    function stopVisible(leavingPage = false) {
+        if (visibleSince !== null) {
+            visibleMs += performance.now() - visibleSince;
+            visibleSince = null;
+            window.clearTimeout(checkpointTimer);
+        }
+        // 스토어가 열릴 때 브라우저에 따라 visibilitychange만 실행될 수 있다.
+        report(leavingPage || storeActivated ? 'exit' : undefined);
     }
 
     function storeClick(event) {
         if (!event.isTrusted || (event.type === 'auxclick' && event.button !== 1) || clicks >= 100) return;
         clicks++;
-        report();
+        storeActivated = true;
+        report('click');
     }
 
     button.addEventListener('click', storeClick);
@@ -91,11 +102,11 @@
         if (document.visibilityState === 'visible') startVisible();
         else stopVisible();
     });
-    window.addEventListener('pagehide', stopVisible);
+    window.addEventListener('pagehide', () => stopVisible(true));
     window.addEventListener('pageshow', startVisible);
     const expiryTimer = window.setTimeout(() => {
         expiryPending = false;
-        report(true);
+        report();
     }, Math.max(0, expiresAt - 60000 - performance.now()));
     startVisible();
 })();

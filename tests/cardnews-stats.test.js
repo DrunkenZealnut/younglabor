@@ -90,11 +90,33 @@ test('오래 열린 탭에서 만료 전 30분 상한을 보존하고 같은 값
     assert.equal(snapshots.length, 7);
 });
 
+test('일반 전송 몫을 다 써도 App Store 클릭과 최종 체류를 모두 보존한다', () => {
+    for (const pagehideFirst of [false, true]) {
+        const { snapshots, visibility, advanceTo, click, window } = campaignPage('visible');
+        for (let i = 1; i <= 24; i++) {
+            visibility('hidden', i * 10000 - 5000);
+            visibility('visible', i * 10000);
+        }
+        const beforeClick = snapshots.length;
+        assert.ok(beforeClick < 32);
+        click(259000);
+        advanceTo(260000);
+        if (pagehideFirst) window.dispatchEvent(new Event('pagehide'));
+        visibility('hidden', 260000);
+        window.dispatchEvent(new Event('pagehide'));
+        visibility('hidden', 260000);
+
+        assert.deepEqual(snapshots.slice(beforeClick).map(({ clicks, seconds }) => [clicks, seconds]), [[1, 139], [1, 140]]);
+        assert.ok(snapshots.length <= 32);
+    }
+});
+
 test('탭 전환과 클릭이 잦아도 32회 한도 안에서 체류 보존 몫을 남긴다', () => {
     const { snapshots, visibility, advanceTo, click } = campaignPage('visible');
     for (let i = 1; i <= 30; i++) click(i * 1000);
-    assert.equal(snapshots.length, 25);
+    assert.equal(snapshots.length, 24);
     visibility('hidden', 4 * minute);
+    assert.deepEqual([snapshots.at(-1).clicks, snapshots.at(-1).seconds], [30, 240]);
     visibility('visible', 17 * minute);
     advanceTo(34 * minute);
     assert.equal(snapshots.at(-1).clicks, 30);
