@@ -187,6 +187,7 @@ function siteServices(): array
             'slug' => 'youtube',
             'type' => 'channel',
             'name' => '청쎈 유튜브 채널',
+            'profileImage' => ['src' => 'assets/images/younglabor-youtube-profile.webp', 'alt' => '청년노동자인권센터 청쎈 공식 로고'],
             'tagline' => '반도체를 비롯한 산업 현장의 노동과 안전을 이야기합니다.',
             'intro' => '청년노동자인권센터 공식 유튜브 채널입니다. 청소년과 청년의 노동권, 일터의 안전을 다룹니다.',
             'audience' => '청소년·청년과 노동권에 관심 있는 누구나',

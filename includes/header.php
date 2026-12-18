@@ -28,7 +28,9 @@ if (!isset($pageUrl)) $pageUrl = url($currentPage === 'home' ? '' : $currentPage
     <a class="skip-link" href="#main-content">본문으로 건너뛰기</a>
     <header class="header">
         <div class="header-inner">
-            <a href="<?php echo url('/'); ?>" class="logo"><span class="logo-full">청년노동자<wbr>인권센터</span> <span class="logo-short">청쎈</span></a>
+            <a href="<?php echo publicEscape(url('/')); ?>" class="logo">
+                <img src="<?php echo publicEscape(assetUrl('assets/images/younglabor-logo-header.webp')); ?>" width="255" height="345" alt="청년노동자인권센터 청쎈">
+            </a>
             <button class="mobile-menu-btn" type="button" onclick="toggleMenu()" aria-controls="nav" aria-expanded="false" aria-label="메뉴 열기">☰</button>
             <nav class="nav" id="nav" aria-label="주요 메뉴">
                 <?php // 메뉴: 청쎈 소개 · 하는 일 · 서비스 · 소식·자료 · [함께하기]

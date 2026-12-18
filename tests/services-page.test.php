@@ -30,6 +30,7 @@ foreach ($services as $service) {
     foreach ($service['links'] ?? [] as $link) if (!str_starts_with($link['url'], 'https://')) fail("{$service['slug']}: {$link['label']} 링크가 https가 아닙니다.");
     $images = array_column($service['screens'] ?? [], 'src');
     if (!empty($service['icon'])) $images[] = $service['icon'];
+    if (!empty($service['profileImage'])) $images[] = $service['profileImage']['src'];
     foreach ($images as $path) {
         if (!is_file($root . '/' . $path) || filesize($root . '/' . $path) < 2000) fail("$path가 없거나 너무 작습니다.");
         exec('git -C ' . escapeshellarg($root) . ' check-ignore -q ' . escapeshellarg($path), $out, $ignored);
@@ -92,9 +93,20 @@ $_SERVER['REQUEST_URI'] = '/younglabor/services/youtube';
 $_GET = ['slug' => 'youtube'];
 ob_start();
 try { (function () use ($root) { global $site, $theme; include $root . '/services/view.php'; })(); } finally { $channelHtml = ob_get_clean(); }
-foreach (['class="btn-cta" href="' . $channelUrl . '"', '청년노동자인권센터 공식 유튜브 채널', '청소년과 청년의 노동권', '일터의 안전', '반도체를 비롯한 산업 현장'] as $needle) {
+$channelLogoPath = 'assets/images/younglabor-youtube-profile.webp';
+foreach ([
+    'class="btn-cta" href="' . $channelUrl . '"',
+    '청년노동자인권센터 공식 유튜브 채널',
+    '청소년과 청년의 노동권',
+    '일터의 안전',
+    '반도체를 비롯한 산업 현장',
+    '<img class="service-profile-image" src="' . serviceEscape(assetUrl($channelLogoPath)) . '"',
+    'alt="청년노동자인권센터 청쎈 공식 로고"',
+] as $needle) {
     if (!str_contains($channelHtml, $needle)) fail("공식 채널 소개에 '$needle'이 없습니다.");
 }
+$channelLogoSize = getimagesize($root . '/' . $channelLogoPath);
+if (!$channelLogoSize || $channelLogoSize[0] !== $channelLogoSize[1]) fail('공식 채널 로고는 정사각형이어야 합니다.');
 foreach (['class="service-status"', 'service-upcoming', 'youtube-ep0', 'class="app-notes"', '<iframe'] as $needle) {
     if (str_contains($channelHtml, $needle)) fail("공식 채널 소개에 '$needle'이 있습니다.");
 }

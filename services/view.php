@@ -43,6 +43,7 @@ require_once __DIR__ . '/../includes/header.php';
 $landscape = ($service['screenOrientation'] ?? 'portrait') === 'landscape';
 [$screenWidth, $screenHeight] = $service['screenSize'] ?? ($landscape ? [1280, 800] : [600, 1300]);
 $upcoming = serviceIsUpcoming($service);
+$profileImage = $service['profileImage'] ?? null;
 ?>
 <section class="section app-section service-detail" aria-labelledby="service-title">
     <div class="container">
@@ -54,7 +55,7 @@ $upcoming = serviceIsUpcoming($service);
         <div class="app-intro">
             <div>
                 <div class="app-title">
-                    <?php renderServiceIcon($service, 88, $service['name'] . ' 아이콘'); ?>
+                    <?php if (!$profileImage) renderServiceIcon($service, 88, $service['name'] . ' 아이콘'); ?>
                     <div>
                         <p class="eyebrow"><?php echo serviceEscape($typeMeta['label']); ?><?php if ($upcoming): ?> <?php renderServiceStatus($service); ?><?php endif; ?></p>
                         <h1 id="service-title"><?php echo serviceEscape($service['name']); ?></h1>
@@ -66,12 +67,17 @@ $upcoming = serviceIsUpcoming($service);
                 <a class="btn-cta" href="<?php echo serviceEscape($service['primary']['url']); ?>"><?php echo serviceEscape($service['primary']['label']); ?><?php echo serviceExternalMark(); ?></a>
                 <?php endif; ?>
             </div>
-            <dl class="program-facts app-facts">
-                <div><dt>누가 쓰나요</dt><dd><?php echo serviceEscape($service['audience']); ?></dd></div>
-                <?php foreach ($service['facts'] as $label => $value): ?>
-                <div><dt><?php echo serviceEscape($label); ?></dt><dd><?php echo serviceEscape($value); ?></dd></div>
-                <?php endforeach; ?>
-            </dl>
+            <div>
+                <?php if ($profileImage): ?>
+                <img class="service-profile-image" src="<?php echo serviceEscape(assetUrl($profileImage['src'])); ?>" width="768" height="768" alt="<?php echo serviceEscape($profileImage['alt']); ?>">
+                <?php endif; ?>
+                <dl class="program-facts app-facts">
+                    <div><dt>누가 쓰나요</dt><dd><?php echo serviceEscape($service['audience']); ?></dd></div>
+                    <?php foreach ($service['facts'] as $label => $value): ?>
+                    <div><dt><?php echo serviceEscape($label); ?></dt><dd><?php echo serviceEscape($value); ?></dd></div>
+                    <?php endforeach; ?>
+                </dl>
+            </div>
         </div>
 
         <?php if ($upcoming): ?>
