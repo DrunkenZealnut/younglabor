@@ -8,7 +8,7 @@ if (expectedClubState && !['open', 'closed'].includes(expectedClubState)) {
 }
 
 (async () => {
-    for (const path of ['/', '/about', '/work', '/work/programs/2026-youth-labor', '/youth-labor', '/board', '/resources/', '/work/content', '/work/school', '/work/voice', '/join', '/club', '/services', '/services/laborgame']) {
+    for (const path of ['/', '/about', '/work', '/work/programs/2026-youth-labor', '/youth-labor', '/board', '/resources/', '/work/content', '/work/school', '/work/voice', '/join', '/club', '/services', '/services/laborgame', '/services/youtube']) {
         const response = await fetch(base + path, { headers });
         assert.equal(response.status, 200, `${path} must return 200`);
         assert.equal(response.redirected, false, `${path} must not redirect`);
@@ -18,6 +18,11 @@ if (expectedClubState && !['open', 'closed'].includes(expectedClubState)) {
         assert.match(html, /href="#main-content"/, `${path} must have a skip link`);
         assert.match(html, /<link rel="canonical" href="https?:\/\//, `${path} must have canonical metadata`);
         assert.doesNotMatch(html, /pretendard|fonts\.googleapis\.com/i, `${path} must not load a remote font`);
+        if (path === '/') {
+            const services = html.match(/<h2>배우고, 쓰는 곳<\/h2>([\s\S]*?)<\/section>/)?.[1] ?? '';
+            assert.match(services, /href="https:\/\/www\.youtube\.com\/@younglabor-kr"[^>]*>공식 유튜브 채널 보기/, 'home services must link directly to the official channel');
+            assert.ok(services.includes(`href="${base}/services/youtube"`), 'home services must link to the channel introduction');
+        }
         if (path === '/join') {
             for (const id of ['subscribe', 'member', 'school', 'support']) assert.ok(html.includes(`id="${id}"`), `join page must have #${id}`);
             assert.match(html, /name="consent"[^>]*required/, 'subscribe form must require consent');

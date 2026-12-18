@@ -33,11 +33,11 @@ if (count($roles) !== 4) fail2027('운영위원 역할은 4개입니다.');
 foreach ($roles as $r) if (preg_match('/[박민김]\*\*|김동규|박내현|김도현|민경인/u', $r)) fail2027('운영위원 실명이 들어 있습니다.');
 foreach (['about.php', 'includes/Plan2027.php'] as $f) if (preg_match('/김동규|박내현|김도현|민경인/u', file_get_contents($root . '/' . $f))) fail2027("$f에 운영위원 실명이 있습니다.");
 
-// '준비 중' 대신 시점 표시
-$yt = siteService('youtube');
-if (serviceOpensLabel($yt) !== '2027 상반기 공개') fail2027('유튜브 채널 시점 표시가 없습니다.');
-ob_start(); renderServiceStatus($yt); $status = ob_get_clean();
+// 예정인 서비스에는 시점을 표시하고, 공개된 채널에는 개설 일정을 표시하지 않는다
+ob_start(); renderServiceStatus(['status' => 'upcoming', 'opensLabel' => '2027 상반기 공개']); $status = ob_get_clean();
 if (!str_contains($status, '2027 상반기 공개') || str_contains($status, '준비 중')) fail2027('서비스 상태 표시가 시점이 아닙니다.');
+$youtubeUnits = array_values(array_filter($cats['content']['units'], static fn($unit) => in_array('services/youtube', array_column($unit['links'], 'href'), true)));
+if (count($youtubeUnits) !== 1 || $youtubeUnits[0]['when'] !== '공식 채널') fail2027('유튜브 단위사업이 현재 채널 상태를 안내하지 않습니다.');
 foreach (['index.php', 'includes/header.php', 'services/view.php', 'club.php', 'join.php'] as $f) if (str_contains(file_get_contents($root . '/' . $f), "'준비 중'") || str_contains(file_get_contents($root . '/' . $f), '>준비 중<')) fail2027("$f에 '준비 중' 표시가 남아 있습니다.");
 
 // 이름 맞추기: AI 바이브코딩체험단

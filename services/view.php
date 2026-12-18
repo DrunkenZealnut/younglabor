@@ -108,12 +108,15 @@ $upcoming = serviceIsUpcoming($service);
         </div>
         <?php endif; ?>
 
+        <?php if (!empty($service['notes']) || !empty($service['links'])): ?>
         <div class="app-notes">
+            <?php if (!empty($service['notes'])): ?>
             <div class="notice-panel">
                 <?php foreach ($service['notes'] as $noteIndex => $note): ?>
                 <p><?php echo $noteIndex === 0 ? '<strong>' . serviceEscape($note) . '</strong>' : serviceEscape($note); ?></p>
                 <?php endforeach; ?>
             </div>
+            <?php endif; ?>
             <?php if (!empty($service['links'])): ?>
             <ul class="app-links">
                 <?php foreach ($service['links'] as $link): ?>
@@ -122,6 +125,7 @@ $upcoming = serviceIsUpcoming($service);
             </ul>
             <?php endif; ?>
         </div>
+        <?php endif; ?>
     </div>
 </section>
 

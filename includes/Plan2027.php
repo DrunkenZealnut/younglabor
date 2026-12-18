@@ -48,7 +48,7 @@ function siteWorkCategories(): array
                 ['title' => '온라인 노동안전보건교과서', 'when' => '2027 상반기 공개', 'body' => 'safefactory.kr을 넓혀 반도체고 학생과 교사, 노동인권교육 강사, 시민 누구나 보는 온라인 교과서로 만듭니다.', 'links' => [['label' => 'SafeFactory', 'href' => 'https://safefactory.kr/'], ['label' => '기초연구 보고서', 'href' => 'research/semiconductor-textbook']]],
                 ['title' => '노동안전보건 강사 양성과정', 'when' => '2027 상반기 · 3회', 'body' => '노동인권교육 강사·활동가 10명과 기초과정을 열고, 직업계고 전공 특성에 맞는 안전보건교육 교안을 교안팀과 함께 만듭니다.', 'links' => [['label' => '소식 받기', 'href' => 'join#subscribe']]],
                 ['title' => '노동안전보건 앱', 'when' => '연중', 'body' => 'SafeCam과 기초 노동상담 앱을 현장노동자 테스터 10명과 함께 다듬습니다.', 'links' => [['label' => '앱 소개', 'href' => 'services'], ['label' => '테스터 참여', 'href' => 'join#member']]],
-                ['title' => '유튜브 학습 영상', 'when' => '2027 상반기 채널 개설', 'body' => '반도체 공정과 그 안에서 일하는 사람의 안전을 잇는 학습 영상을 만듭니다.', 'links' => [['label' => '채널 안내', 'href' => 'services/youtube']]],
+                ['title' => '청쎈 유튜브 채널', 'when' => '공식 채널', 'body' => '반도체를 비롯한 산업 현장의 노동권과 안전을 다룹니다.', 'links' => [['label' => '채널 안내', 'href' => 'services/youtube']]],
             ],
         ],
         'school' => [

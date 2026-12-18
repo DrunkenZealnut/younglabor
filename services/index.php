@@ -9,7 +9,7 @@ PageTracker::track('서비스');
 $groups = siteServicesByType();
 $currentPage = 'services';
 $pageTitle = '청쎈이 만든 서비스 - ' . $site['name'];
-$pageDescription = '작업장의 위험을 기록하는 앱, 노동법 질문에 답하는 앱, 교실에서 함께 푸는 노동인권 게임, 2027 상반기에 여는 유튜브 채널까지. 청년노동자인권센터가 만든 앱과 웹서비스를 소개합니다.';
+$pageDescription = '작업장의 위험을 기록하는 앱, 노동법 질문에 답하는 앱, 교실에서 함께 푸는 노동인권 게임, 청년노동자인권센터 공식 유튜브 채널을 소개합니다.';
 $pageUrl = url('services');
 require_once __DIR__ . '/../includes/header.php';
 ?>
@@ -17,7 +17,7 @@ require_once __DIR__ . '/../includes/header.php';
     <div class="container">
         <p class="eyebrow">청쎈이 만든 서비스</p>
         <h1>일터의 질문을,<br>직접 써 보는 도구로.</h1>
-        <p class="report-lead">위험을 기록하고, 권리를 확인하고, 교실에서 함께 배울 수 있도록 청년노동자인권센터가 만든 앱과 웹서비스입니다. 모두 무료이고, 반도체와 노동안전보건을 다루는 유튜브 채널도 준비하고 있습니다.</p>
+        <p class="report-lead">위험을 기록하고, 권리를 확인하고, 교실에서 함께 배울 수 있도록 청년노동자인권센터가 만든 무료 앱과 웹서비스입니다. 공식 유튜브 채널에서는 노동권과 일터의 안전을 이야기합니다.</p>
         <nav class="service-type-jump" aria-label="서비스 종류">
             <?php foreach ($groups as $type => $group): ?>
             <a href="#type-<?php echo serviceEscape($type); ?>"><?php echo serviceEscape($group['meta']['title']); ?> <span class="service-count"><?php echo count($group['services']); ?></span><span aria-hidden="true">↓</span></a>
