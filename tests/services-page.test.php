@@ -11,10 +11,14 @@ $services = siteServices();
 $types = siteServiceTypes();
 $slugs = [];
 foreach ($services as $service) {
-    // 준비 중(upcoming) 항목은 아직 바로가기·화면·기능·링크가 없다
-    $required = serviceIsUpcoming($service)
-        ? ['slug', 'type', 'name', 'tagline', 'intro', 'audience', 'facts', 'notes']
-        : ['slug', 'type', 'name', 'tagline', 'intro', 'audience', 'primary', 'features', 'screens', 'facts', 'notes', 'links'];
+    $required = ['slug', 'type', 'name', 'tagline', 'intro', 'audience', 'facts'];
+    if (serviceIsUpcoming($service)) {
+        $required[] = 'notes';
+    } elseif ($service['type'] === 'channel') {
+        $required[] = 'primary';
+    } else {
+        $required = array_merge($required, ['primary', 'features', 'screens', 'notes', 'links']);
+    }
     foreach ($required as $field) {
         if (empty($service[$field])) fail("{$service['slug']}: '$field'가 비어 있습니다.");
     }
@@ -39,15 +43,11 @@ foreach (['safecam' => 'app', 'laborconsult' => 'app', 'laborgame' => 'web', 'sa
 if (siteService('nope') !== null) fail('없는 서비스는 null이어야 합니다.');
 if (array_keys(siteServicesByType()) !== ['app', 'web', 'channel']) fail('서비스 목록은 앱, 웹서비스, 영상 채널 순으로 묶여야 합니다.');
 
-// 유튜브 채널: 2027년 상반기 개설 예정. 열리기 전에는 채널 주소·구독자 수 같은 확인되지 않은 내용을 쓰지 않는다
+// 공식 채널은 예고 상태와 예고용 자료 없이 확인된 주소로 연결한다
 $channel = siteService('youtube');
-if (!serviceIsUpcoming($channel)) fail('유튜브 채널은 준비 중(upcoming)이어야 합니다.');
-if (($channel['facts']['개설 예정'] ?? '') !== '2027년 상반기') fail('유튜브 채널 개설 예정 시기가 2027년 상반기가 아닙니다.');
-if (!empty($channel['primary']) || !empty($channel['links'])) fail('열리지 않은 채널에 바로가기 링크가 있습니다.');
-$channelData = var_export($channel, true);
-foreach (['youtube.com', 'youtu.be', '구독자'] as $needle) {
-    if (stripos($channelData, $needle) !== false) fail("열리지 않은 채널 데이터에 '$needle'이 있습니다.");
-}
+$channelUrl = 'https://www.youtube.com/@younglabor-kr';
+if (serviceIsUpcoming($channel) || isset($channel['facts']['개설 예정'])) fail('공식 채널에 개설 예고가 남아 있습니다.');
+if (($channel['primary']['url'] ?? '') !== $channelUrl) fail('공식 유튜브 채널 주소가 다릅니다.');
 
 $data = file_get_contents($root . '/includes/Services.php');
 foreach ([
@@ -87,21 +87,22 @@ if (strpos($html, '<h1 id="service-title">노동인권게임</h1>') === false) f
 if (strpos($html, 'href="' . url('services/laborgame') . '" aria-current="page"') === false) fail('헤더 하위 메뉴가 현재 서비스를 aria-current로 표시하지 않습니다.');
 if (preg_match('~nav-group-link[^>]*aria-current~', $html)) fail('상세 페이지에서 서비스 목록 링크에 aria-current가 붙었습니다.');
 
-// 준비 중 채널 소개: 개설 예정 블록과 문의 경로가 보이고, 바로가기 단추·빈 화면 영역은 없다
+// 상세 페이지에서 공식 채널과 주제를 소개하고 기존 바로가기 단추를 쓴다
 $_SERVER['REQUEST_URI'] = '/younglabor/services/youtube';
 $_GET = ['slug' => 'youtube'];
 ob_start();
-try { (function () use ($root) { global $site, $theme; include $root . '/services/view.php'; })(); } finally { $upcomingHtml = ob_get_clean(); }
-foreach (['class="service-status"', '2027년 상반기', 'service-upcoming', 'href="' . url('') . '#contact"', 'AI로 생성한 이미지', '<span class="service-ai-mark">AI 생성 이미지</span>', 'width="600" height="1075"'] as $needle) {
-    if (strpos($upcomingHtml, $needle) === false) fail("준비 중 채널 소개에 '$needle'이 없습니다.");
+try { (function () use ($root) { global $site, $theme; include $root . '/services/view.php'; })(); } finally { $channelHtml = ob_get_clean(); }
+foreach (['class="btn-cta" href="' . $channelUrl . '"', '청년노동자인권센터 공식 유튜브 채널', '청소년과 청년의 노동권', '일터의 안전', '반도체를 비롯한 산업 현장'] as $needle) {
+    if (!str_contains($channelHtml, $needle)) fail("공식 채널 소개에 '$needle'이 없습니다.");
 }
-foreach (['<h2 class="app-subtitle">화면</h2>', '<h2 class="app-subtitle">주요 기능</h2>', 'class="app-links"'] as $needle) {
-    if (strpos($upcomingHtml, $needle) !== false) fail("준비 중 채널 소개에 빈 '$needle' 영역이 있습니다.");
+foreach (['class="service-status"', 'service-upcoming', 'youtube-ep0', 'class="app-notes"', '<iframe'] as $needle) {
+    if (str_contains($channelHtml, $needle)) fail("공식 채널 소개에 '$needle'이 있습니다.");
 }
-// 목록 페이지: 준비 중 카드에는 바깥 바로가기 대신 '준비 중' 표시
+// 목록 카드에는 상세 페이지와 공식 채널 바로가기가 있다
 ob_start();
 try { (function () use ($root) { global $site, $theme; include $root . '/services/index.php'; })(); } finally { $listHtml = ob_get_clean(); }
-if (!preg_match('~id="youtube".*?class="service-status"~s', $listHtml)) fail('목록의 유튜브 채널 카드에 준비 중 표시가 없습니다.');
+if (!preg_match('~id="youtube">(.*?)</li>~s', $listHtml, $match)) fail('목록에 유튜브 채널 카드가 없습니다.');
+if (str_contains($match[1], 'service-status') || !str_contains($match[1], 'href="' . $channelUrl . '"') || !str_contains($match[1], 'href="' . url('services/youtube') . '"')) fail('목록의 유튜브 채널 카드 상태 또는 링크가 잘못됐습니다.');
 
 // 헤더 '서비스' 메뉴는 데이터에서 그리고, 펼침 단추에 aria-expanded·aria-controls가 있다
 $header = file_get_contents($root . '/includes/header.php');
