@@ -146,18 +146,53 @@ test('App Store에서 돌아오면 닫을 때까지의 체류를 추가로 보�
     }
 });
 
+for (const store of [false, true]) {
+    test(`캐시로 돌아온 페이지가 재이동할 때 누적 체류시간을 보존한다 (스토어 클릭 ${Number(store)}회)`, () => {
+        for (const pagehideFirst of [false, true]) {
+            const { snapshots, visibility, advanceTo, click, window } = campaignPage('visible');
+            const pagehide = () => window.dispatchEvent(Object.assign(new Event('pagehide'), { persisted: true }));
+            const pageshow = () => window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
+            for (let i = 1; i <= 24; i++) {
+                visibility('hidden', i * 10000 - 5000);
+                visibility('visible', i * 10000);
+            }
+            if (store) click(259000);
+            advanceTo(260000);
+            if (pagehideFirst) pagehide();
+            visibility('hidden', 260000);
+            pagehide();
+            visibility('hidden', 260000);
+            const firstDeparture = snapshots.length;
+            assert.deepEqual([snapshots.at(-1).clicks, snapshots.at(-1).seconds], [Number(store), 140]);
+
+            visibility('visible', 280000);
+            pageshow();
+            advanceTo(310000);
+            if (!pagehideFirst) pagehide();
+            visibility('hidden', 310000);
+            pagehide();
+            visibility('hidden', 310000);
+            visibility('visible', 330000);
+            pageshow();
+
+            assert.deepEqual(snapshots.slice(firstDeparture).map(({ clicks, seconds }) => [clicks, seconds]), [[Number(store), 170]]);
+            assert.ok(snapshots.length <= 32);
+        }
+    });
+}
+
 test('탭 전환과 클릭이 잦아도 32회 한도 안에서 체류 보존 몫을 남긴다', () => {
     const { snapshots, visibility, advanceTo, click } = campaignPage('visible');
     for (let i = 1; i <= 30; i++) click(i * 1000);
-    assert.equal(snapshots.length, 23);
+    assert.equal(snapshots.length, 22);
     visibility('hidden', 4 * minute);
     assert.deepEqual([snapshots.at(-1).clicks, snapshots.at(-1).seconds], [30, 240]);
     visibility('visible', 17 * minute);
     advanceTo(34 * minute);
     assert.equal(snapshots.at(-1).clicks, 30);
-    assert.deepEqual(snapshots.slice(24).map(({ seconds }) => seconds), [300, 600, 900, 1200, 1260]);
+    assert.deepEqual(snapshots.slice(23).map(({ seconds }) => seconds), [300, 600, 900, 1200, 1260]);
     visibility('hidden', 36 * minute);
-    assert.equal(snapshots.length, 29);
+    assert.equal(snapshots.length, 28);
     assert.equal(snapshots.at(-1).seconds, 1260);
 });
 
@@ -168,13 +203,20 @@ test('예약한 모든 몫을 써도 페이지당 32회까지만 전송한다', 
     visibility('visible', 50000);
     click(33 * minute);
     advanceTo(34 * minute);
-    assert.equal(snapshots.length, 31);
+    assert.equal(snapshots.length, 30);
 
     click(34 * minute + 1000);
-    window.dispatchEvent(new Event('pagehide'));
-    window.dispatchEvent(new Event('pagehide'));
+    window.dispatchEvent(Object.assign(new Event('pagehide'), { persisted: true }));
+    window.dispatchEvent(Object.assign(new Event('pagehide'), { persisted: true }));
     visibility('hidden', 34 * minute + 1000);
+    assert.equal(snapshots.length, 31);
+
+    visibility('visible', 34 * minute + 2000);
+    window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
+    click(34 * minute + 3000);
+    window.dispatchEvent(new Event('pagehide'));
+    window.dispatchEvent(new Event('pagehide'));
 
     assert.equal(snapshots.length, 32);
-    assert.deepEqual([snapshots.at(-1).clicks, snapshots.at(-1).seconds], [32, 1800]);
+    assert.deepEqual([snapshots.at(-1).clicks, snapshots.at(-1).seconds], [33, 1800]);
 });

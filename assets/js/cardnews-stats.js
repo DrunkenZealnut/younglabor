@@ -8,11 +8,11 @@
     const expiresAt = Number(ticketMinutes) * 60000;
     const checkpointSeconds = 300;
     const checkpoints = Math.ceil(dwellLimit / checkpointSeconds);
-    // 일반 전송이 많아도 중간값, 만료 직전, 스토어 클릭·전환과 최종 이탈 몫을 남긴다.
+    // 일반 전송이 많아도 중간값, 만료 직전, 스토어 클릭·전환과 캐시 복귀를 포함한 이탈 몫을 남긴다.
     let expiryPending = true;
     let clickPending = true;
     let storeHidePending = true;
-    let pageHidePending = true;
+    let pageHideReportsRemaining = 2;
     let checkpoint = 0;
     let reports = 0;
     let checkpointTimer;
@@ -35,11 +35,11 @@
         if (!opened || stopped || body === lastReport || reports >= reportLimit || performance.now() >= expiresAt) return;
         const reached = seconds === dwellLimit ? checkpoints : Math.floor(seconds / checkpointSeconds);
         const reserved = checkpoints - checkpoint + Number(expiryPending) + Number(clickPending)
-            + Number(storeHidePending) + Number(pageHidePending);
+            + Number(storeHidePending) + pageHideReportsRemaining;
         if (reached === checkpoint && reports >= reportLimit - reserved) {
             if (reason === 'click' && clickPending) clickPending = false;
             else if (reason === 'store-hide' && storeHidePending) storeHidePending = false;
-            else if (reason === 'pagehide' && pageHidePending) pageHidePending = false;
+            else if (reason === 'pagehide' && pageHideReportsRemaining > 0) pageHideReportsRemaining--;
             else return;
         }
 
@@ -82,7 +82,7 @@
         scheduleCheckpoint();
     }
 
-    function stopVisible(finalPageHide = false) {
+    function stopVisible(leavingPage = false) {
         if (visibleSince !== null) {
             visibleMs += performance.now() - visibleSince;
             visibleSince = null;
@@ -90,7 +90,7 @@
         }
         // 스토어 전환에는 이벤트 순서와 관계없이 전환용 몫을 먼저 써, 돌아온 뒤의 종료 몫을 보존한다.
         if (storeActivated && storeHidePending) report('store-hide');
-        else report(finalPageHide ? 'pagehide' : undefined);
+        else report(leavingPage ? 'pagehide' : undefined);
     }
 
     function storeClick(event) {
@@ -106,7 +106,8 @@
         if (document.visibilityState === 'visible') startVisible();
         else stopVisible();
     });
-    window.addEventListener('pagehide', (event) => stopVisible(!event.persisted));
+    // 캐시로 돌아올 수 있는 pagehide도 현재의 가시 구간을 끝낸다.
+    window.addEventListener('pagehide', () => stopVisible(true));
     window.addEventListener('pageshow', startVisible);
     const expiryTimer = window.setTimeout(() => {
         expiryPending = false;
