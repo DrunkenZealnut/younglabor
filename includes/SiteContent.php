@@ -45,6 +45,30 @@ function siteSupportPartners(): array
     ]];
 }
 
+/**
+ * 단체 등록 정보 — 바닥글과 청쎈 소개(#organization)가 함께 쓴다.
+ * 근거: 고유번호증(종로세무서, 2026-01-14)과 국세청 영문 증명서(2026-10-07). 바뀌면 여기만 고친다.
+ * younglabor.kr이 이 단체의 공식 웹사이트라는 것을 방문자와 심사자가 사이트에서 바로 확인할 수 있게
+ * 단체명·고유번호·주소를 한글과 영문으로 함께 적는다.
+ */
+function siteOrganization(): array
+{
+    global $site;
+    return [
+        'name' => '청년노동자인권센터',
+        'short_name' => '청쎈',
+        'name_en' => "Youth Workers' Human Rights Center",
+        'representative' => ($site['representative'] ?? '') ?: '김창수',
+        'representative_en' => 'Changsu Kim',
+        'registration_number' => '133-82-74695',
+        'postal_code' => '03074',
+        'address' => '서울특별시 종로구 성균관로 12, 5층',
+        'address_en' => '5F, 12 Seonggyungwan-ro, Jongno-gu, Seoul 03074, Republic of Korea',
+        'domain' => 'younglabor.kr',
+        'email' => ($site['email'] ?? '') ?: 'admin@younglabor.kr',
+    ];
+}
+
 function siteClubRecruitment(?callable $repositoryFactory = null): array
 {
     require_once __DIR__.'/Database.php';require_once __DIR__.'/WorkRepository.php';
