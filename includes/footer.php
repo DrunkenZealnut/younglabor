@@ -30,6 +30,15 @@
                 </div>
             </div>
 
+            <?php // 단체 등록 정보: 이 도메인이 청년노동자인권센터의 공식 웹사이트임을 한글·영문으로 밝힌다(includes/SiteContent.php의 siteOrganization())
+            $org = siteOrganization(); $orgText = static fn(string $key): string => htmlspecialchars($org[$key], ENT_QUOTES, 'UTF-8'); ?>
+            <div class="footer-org">
+                <p><?php echo $orgText('name'); ?>(약칭 <?php echo $orgText('short_name'); ?>) · 대표 <?php echo $orgText('representative'); ?> · 고유번호 <?php echo $orgText('registration_number'); ?> · (<?php echo $orgText('postal_code'); ?>) <?php echo $orgText('address'); ?></p>
+                <p><?php echo $orgText('domain'); ?>은 <?php echo $orgText('name'); ?>가 직접 운영하는 공식 웹사이트입니다.</p>
+                <p lang="en"><?php echo $orgText('name_en'); ?> · Unique Identification Number issued by the National Tax Service of the Republic of Korea: <?php echo $orgText('registration_number'); ?> · Representative: <?php echo $orgText('representative_en'); ?> · <?php echo $orgText('address_en'); ?></p>
+                <p lang="en"><?php echo $orgText('domain'); ?> is the official website and domain of <?php echo $orgText('name_en'); ?>.</p>
+            </div>
+
         </div>
     </footer>
 

@@ -1157,3 +1157,19 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
     .join-steps li:not(:last-child):not(:nth-child(3)) span::after { content: ' ↓'; }
 }
 .state-label .upcoming-icon { margin-right: .35rem; vertical-align: -.15em; }
+
+/* 단체 등록 정보 — 바닥글(.footer-org)과 청쎈 소개(.org-facts). 내용은 includes/SiteContent.php의 siteOrganization() */
+.footer-org { margin-top: 2.5rem; padding-top: 1.5rem; border-top: var(--hairline); text-align: center; font-size: 0.8125rem; line-height: 1.8; color: var(--color-ink); overflow-wrap: anywhere; }
+.footer-org p + p { margin-top: .25rem; }
+.footer-org p[lang="en"] { color: var(--color-gray); }
+#organization h2 { overflow-wrap: anywhere; }
+.org-facts { max-width: 48rem; margin: 0; border-bottom: var(--hairline); }
+.org-facts div { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: 1rem; padding: 1rem 0; border-top: var(--hairline); }
+.org-facts dt { font-weight: 600; }
+.org-facts dd { margin: 0; line-height: 1.8; overflow-wrap: anywhere; }
+.org-facts dd span[lang="en"], .org-statement span[lang="en"] { color: var(--color-gray); font-size: var(--fs-caption); }
+.org-facts a { color: var(--color-ink); text-underline-offset: 4px; }
+.org-statement { max-width: 48rem; margin-top: 1.5rem; line-height: 1.8; }
+@media (max-width: 799px) {
+    .org-facts div { grid-template-columns: 1fr; gap: .25rem; }
+}

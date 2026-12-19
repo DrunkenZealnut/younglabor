@@ -171,6 +171,7 @@ Some content is hard-coded instead of DB-managed (`content_posts`):
 - 2026 프로그램·단위사업 공개 제목은 'AI 바이브코딩체험단'. 운영 DB는 `database/migrations/20261217_rename_vibecoding_club.sql`로 바꾼다(시드는 이미 반영).
 - `/club` = AI 바이브코딩체험단(2027년 모집, 3~12월, 10명). 이름·일정은 `club.php`에 두고, 신청서 주소·접수 여부만 DB 프로그램(`vibecoding-club`)에서 읽는다.
 - Test: `tests/site-2027.test.php`.
+- 단체 등록 정보(단체명·영문명·대표·고유번호·주소·공식 도메인)는 `includes/SiteContent.php`의 `siteOrganization()` 한 곳. 바닥글(`.footer-org`, 모든 공개 페이지)과 청쎈 소개 `#organization`(`.org-facts`)이 함께 읽는다. 근거는 고유번호증(2026-01-14)과 국세청 영문 증명서 — 증명서에 없는 값은 넣지 않는다. younglabor.kr이 단체의 공식 웹사이트임을 한글·영문으로 밝혀 외부 비영리 프로그램 심사에서 단체와 도메인의 관계를 확인할 수 있게 한다. Test: `tests/organization-info.test.php`.
 
 ## Card News Publish API (draft only)
 
