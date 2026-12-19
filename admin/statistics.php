@@ -3,6 +3,8 @@
  * 방문자 통계 페이지
  */
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/../includes/CardnewsStats.php';
+require_once __DIR__ . '/../includes/Services.php';
 
 $db = Database::getInstance()->getConnection();
 
@@ -38,6 +40,25 @@ $topReferrers = $db->query("
     ORDER BY cnt DESC
     LIMIT 10
 ")->fetchAll();
+
+$cardnewsDates = [];
+$cardnewsRows = [];
+$cardnewsError = null;
+try {
+    $cardnewsDates = CardnewsStats::dates($db);
+    $requestedDate = $_GET['cardnews_date'] ?? null;
+    $cardnewsDate = in_array($requestedDate, $cardnewsDates, true) ? $requestedDate : ($cardnewsDates[0] ?? null);
+    if ($cardnewsDate !== null) {
+        $cardnewsRows = CardnewsStats::summary($db, $cardnewsDate);
+    }
+} catch (PDOException $e) {
+    if ($e->getCode() === '42S02') {
+        $cardnewsError = '카드뉴스 통계 테이블이 준비되면 여기에 표시됩니다.';
+    } else {
+        error_log('Cardnews statistics database error: ' . $e->getCode());
+        $cardnewsError = '카드뉴스 통계를 불러오지 못했습니다.';
+    }
+}
 
 adminHeader();
 ?>
@@ -82,6 +103,50 @@ adminHeader();
     </div>
     <canvas id="visitChart" width="900" height="280" style="width:100%;max-height:280px"></canvas>
 </div>
+
+<section class="card" style="margin-bottom:24px" aria-labelledby="cardnews-statistics">
+    <h2 class="card-title" id="cardnews-statistics">일일 카드뉴스 앱 통계</h2>
+    <?php if ($cardnewsError !== null): ?>
+        <p><?php echo e($cardnewsError); ?></p>
+    <?php elseif (!$cardnewsDates): ?>
+        <p>아직 집계된 카드뉴스 앱 방문이 없습니다.</p>
+    <?php else: ?>
+        <form method="get" class="toolbar">
+            <label for="cardnews-date">카드뉴스 회차</label>
+            <select name="cardnews_date" id="cardnews-date">
+                <?php foreach ($cardnewsDates as $date): ?>
+                    <option value="<?php echo e($date); ?>"<?php if ($date === $cardnewsDate) echo ' selected'; ?>><?php echo e($date); ?></option>
+                <?php endforeach; ?>
+            </select>
+            <button type="submit" class="btn btn-sm">조회</button>
+        </form>
+        <div style="overflow-x:auto">
+            <table class="data-table" aria-describedby="cardnews-measurement">
+                <thead><tr>
+                    <th scope="col">앱</th><th scope="col">유입</th><th scope="col">소개 페이지 열기</th>
+                    <th scope="col">App Store 버튼 클릭</th><th scope="col">체류 측정 건수</th><th scope="col">평균 체류시간</th>
+                </tr></thead>
+                <tbody>
+                <?php foreach ($cardnewsRows as $row): ?>
+                    <tr>
+                        <td><?php echo e(siteService($row['app'])['name'] ?? $row['app']); ?></td>
+                        <td><?php echo e(CardnewsStats::MEDIA[$row['medium']]); ?></td>
+                        <td><?php echo number_format($row['page_opens']); ?></td>
+                        <td><?php echo number_format($row['store_clicks']); ?></td>
+                        <td><?php echo number_format($row['measured_opens']); ?></td>
+                        <td><?php echo $row['average_seconds'] === null ? '—' : number_format((float)$row['average_seconds'], 1) . '초'; ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+    <p id="cardnews-measurement" style="margin-top:12px;font-size:13px;color:#475569">
+        소개 페이지를 연 횟수와 App Store 버튼을 누른 횟수를 집계합니다. 실제 앱 설치 여부는 알 수 없습니다.
+        평균은 탭이 보인 시간이 1초 이상 기록된 방문으로 계산하며, 방문당 최대 30분까지 셉니다.
+        브라우저가 닫히거나 전송이 차단되면 클릭이나 체류시간 일부가 빠질 수 있습니다.
+    </p>
+</section>
 
 <!-- 인기 페이지 & 유입처 -->
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">

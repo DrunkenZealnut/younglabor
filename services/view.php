@@ -4,10 +4,12 @@ require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../includes/Database.php';
 require_once __DIR__ . '/../includes/PageTracker.php';
 require_once __DIR__ . '/../includes/Services.php';
+require_once __DIR__ . '/../includes/CardnewsStats.php';
 
 // slug는 주소 경로에서 읽는다. .htaccess의 QSA가 ?slug=를 뒤에 붙이면 $_GET['slug']가 덮어써지기 때문
 $requestPath = (string)parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
-if (preg_match('~/services/([a-z0-9-]+)/?$~', $requestPath, $match)) $slug = $match[1];
+$hasServicePath = preg_match('~/services/([a-z0-9-]+)/?$~', $requestPath, $match);
+if ($hasServicePath) $slug = $match[1];
 else $slug = isset($_GET['slug']) && is_string($_GET['slug']) ? $_GET['slug'] : '';
 $service = siteService($slug);
 $types = siteServiceTypes();
@@ -35,6 +37,17 @@ if (!$service) {
 }
 
 PageTracker::track('서비스: ' . $service['name']);
+$requestQuery = (string)parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_QUERY);
+$cardnews = $hasServicePath && PageTracker::isBrowserVisit() ? CardnewsStats::attribution($slug, $requestQuery) : null;
+$cardnewsTicket = null;
+if ($cardnews !== null && ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') {
+    header('Cache-Control: private, no-store');
+    try {
+        $cardnewsTicket = CardnewsStats::issue(Database::getInstance()->getConnection(), $cardnews, $_SERVER['REMOTE_ADDR'] ?? '');
+    } catch (Throwable $e) {
+        if ($e->getCode() !== '42S02') error_log('Cardnews ticket issue failed');
+    }
+}
 $typeMeta = $types[$service['type']];
 $pageTitle = $service['name'] . ' - 청쎈이 만든 서비스 - ' . $site['name'];
 $pageDescription = $service['tagline'];
@@ -64,7 +77,7 @@ $profileImage = $service['profileImage'] ?? null;
                 <p class="app-tagline"><?php echo serviceEscape($service['tagline']); ?></p>
                 <p class="app-lead"><?php echo serviceEscape($service['intro']); ?></p>
                 <?php if (!empty($service['primary'])): ?>
-                <a class="btn-cta" href="<?php echo serviceEscape($service['primary']['url']); ?>"><?php echo serviceEscape($service['primary']['label']); ?><?php echo serviceExternalMark(); ?></a>
+                <a class="btn-cta" href="<?php echo serviceEscape($service['primary']['url']); ?>"<?php if ($cardnewsTicket !== null): ?> data-cardnews-store<?php endif; ?>><?php echo serviceEscape($service['primary']['label']); ?><?php echo serviceExternalMark(); ?></a>
                 <?php endif; ?>
             </div>
             <div>
@@ -148,4 +161,11 @@ $profileImage = $service['profileImage'] ?? null;
         </ul>
     </div>
 </section>
+<?php if ($cardnewsTicket !== null): ?>
+<script src="<?php echo serviceEscape(assetUrl('assets/js/cardnews-stats.js')); ?>" defer
+    data-endpoint="<?php echo serviceEscape(url('api/cardnews-event.php')); ?>"
+    data-max-seconds="<?php echo CardnewsStats::MAX_SECONDS; ?>" data-max-reports="<?php echo CardnewsStats::REPORTS_PER_TICKET; ?>"
+    data-ticket-minutes="<?php echo CardnewsStats::TICKET_MINUTES; ?>"
+    data-ticket="<?php echo serviceEscape($cardnewsTicket); ?>"></script>
+<?php endif; ?>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

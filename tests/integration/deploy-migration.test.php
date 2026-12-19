@@ -19,7 +19,7 @@ try {
  $after=deployMigrationApply($p);
  check($after['pending']===false,'apply must finish migration');
  check(!in_array(false,$after['tables'],true) && $after['columns']===['inquiries.inquiry_type'=>true,'content_files.sort_order'=>true],'all renewal tables and columns created');
- check($after['applied']===['20261011-renewal','20261213-card-gallery','20261217-newsletter'],'migrations recorded');
+ check($after['applied']===['20261011-renewal','20261213-card-gallery','20261217-newsletter','20261218-cardnews-app-stats','20261218-cardnews-app-tickets'],'migrations recorded');
  check($after['counts']===['work_areas'=>4,'work_programs'=>2,'work_sessions'=>4],'initial content seeded');
  check($p->query("SELECT message FROM inquiries WHERE email='old@example.com'")->fetchColumn()==='보존할 문의','existing inquiries preserved');
  $p->exec("UPDATE work_areas SET summary='관리자 수정' WHERE slug='education'");
@@ -33,6 +33,9 @@ try {
  $p->exec("DROP TABLE work_unit_areas");
  check(deployMigrationStatus($p)['pending']===true,'missing table keeps pending');
  check(deployMigrationApply($p)['pending']===false,'re-apply restores missing table');
+ $p->exec('DROP TABLE cardnews_app_issue_window');
+ check(deployMigrationStatus($p)['pending']===true,'ticket marker does not hide a missing issuance budget table');
+ check(deployMigrationApply($p)['pending']===false,'re-apply restores the issuance budget table');
  // 운영처럼 20261011까지만 적용된 DB(표지 1장 제약)에 갤러리 이관을 더한다: 기존 표지 행은 남고 옛 유일 키는 사라진다
  $p->exec("INSERT INTO content_posts(type,title,slug,summary,body,content_date,status,author_id) VALUES ('activity','기존 글','old-post','요약','본문','2026-10-01','published',1)");
  $postId=(int)$p->lastInsertId();
