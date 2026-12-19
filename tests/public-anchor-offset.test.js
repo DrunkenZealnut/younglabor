@@ -161,6 +161,16 @@ async function pageTarget(port) {
         assert.ok(gap <= 1.5, `${test.label}: #${test.id}가 헤더보다 ${gap.toFixed(1)}px 아래에 멈춥니다`);
     }
 
+    // 좁은 화면에서 기본 글자 크기를 두 배로 키우면 단체명 전체가 화면 안에서 줄바꿈되어야 한다
+    await openPage(320, 2, '/about#organization');
+    const organizationHeading = await evaluate(`(() => {
+        const heading = document.querySelector('#organization h2');
+        const text = document.createRange();
+        text.selectNodeContents(heading);
+        return { right: text.getBoundingClientRect().right, viewport: document.documentElement.clientWidth };
+    })()`);
+    assert.ok(organizationHeading.right <= organizationHeading.viewport, '320px · 200% · 단체명 제목이 화면 오른쪽을 넘습니다');
+
     // 건너뛰기 링크: Enter로 main으로 이동해도 본문 첫 부분이 헤더 뒤에 가려지지 않아야 한다
     for (const [width, scale] of [[375, 1], [800, 2]]) {
         const label = `${width}px · ${scale * 100}% · /about 건너뛰기 링크`;

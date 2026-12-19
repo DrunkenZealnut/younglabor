@@ -1162,6 +1162,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .footer-org { margin-top: 2.5rem; padding-top: 1.5rem; border-top: var(--hairline); text-align: center; font-size: 0.8125rem; line-height: 1.8; color: var(--color-ink); overflow-wrap: anywhere; }
 .footer-org p + p { margin-top: .25rem; }
 .footer-org p[lang="en"] { color: var(--color-gray); }
+#organization h2 { overflow-wrap: anywhere; }
 .org-facts { max-width: 48rem; margin: 0; border-bottom: var(--hairline); }
 .org-facts div { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: 1rem; padding: 1rem 0; border-top: var(--hairline); }
 .org-facts dt { font-weight: 600; }
