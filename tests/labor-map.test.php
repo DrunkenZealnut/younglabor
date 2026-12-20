@@ -22,6 +22,8 @@ foreach ($catalog as $entry) {
 $assert(!array_diff(array_keys($regions), $coverage), '모든 시·도에 확인된 상담 경로가 있어야 합니다.');
 $assert($coordinates >= 2, '거리순을 비교할 수 있는 실제 공개 건물 좌표가 필요합니다.');
 $assert($reportOnly > 0, '연락만 확인된 신고 전용 창구를 보존해야 합니다.');
+$assert(array_map('laborMapDensity', [0, 1, 9, 10, 19, 20]) === [0, 1, 1, 2, 2, 3],
+    '첫 렌더의 지역 색 농도는 창구 수 범례와 같아야 합니다.');
 $assert(laborMapInitialFilters(['region' => ['11'], 'topic' => 'free text', 'view' => 'list', 'key' => 'private'], $regions)
     === ['region' => '', 'topic' => '', 'view' => 'list'], '임베드는 지정된 초기 필터만 허용해야 합니다.');
 
@@ -54,4 +56,19 @@ putenv('LABOR_MAP_GOOGLE_BROWSER_KEY=');
 $assert(laborMapGoogleKey() === null, '키가 없으면 기본 지도가 유지되어야 합니다.');
 putenv('LABOR_MAP_GOOGLE_BROWSER_KEY=mock-browser-key');
 $assert(laborMapGoogleKey() === 'mock-browser-key', '명시적으로 활성화된 프로세스 키를 사용할 수 있어야 합니다.');
+
+$_GET = ['region' => '41', 'topic' => 'wages', 'view' => 'list', 'key' => 'unpublished-key',
+    'search' => 'unpublished-search', 'location' => 'unpublished-location'];
+ob_start();
+require __DIR__ . '/../map/embed.php';
+$embed = ob_get_clean();
+preg_match_all('~href="([^"]+)" data-map-full-link~', $embed, $links);
+$assert(count($links[1]) === 2, '임베드에 전체 지도 열기와 위치로 찾기 링크가 있어야 합니다.');
+foreach ($links[1] as $link) {
+    parse_str(parse_url(html_entity_decode($link), PHP_URL_QUERY), $query);
+    $assert($query === ['region' => '41', 'topic' => 'wages', 'view' => 'list'], '첫 렌더에서 공개 필터만 전달해야 합니다.');
+}
+$assert(!str_contains($embed, 'unpublished-'), '키와 사용자 검색·위치는 임베드에 포함하지 않습니다.');
+$assert(preg_match('~<section class="map-national"[^>]*>.*data-entry="YL-ABF5B432CB2854"(?:(?!>).)*>~s', $embed) === 1,
+    '전국 상담 창구는 지역 필터가 있는 첫 응답에도 별도 표시해야 합니다.');
 echo "노동인권 지도 공개 목록 검증 통과 (" . count($catalog) . "곳, 좌표 " . $coordinates . "곳)\n";

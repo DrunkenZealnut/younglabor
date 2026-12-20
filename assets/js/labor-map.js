@@ -26,8 +26,12 @@
         return aDistance - bDistance || a.order - b.order;
     }
 
+    function density(count) {
+        return count >= 20 ? 3 : count >= 10 ? 2 : count > 0 ? 1 : 0;
+    }
+
     if (typeof module === 'object' && module.exports) {
-        module.exports = { searchKey, matches, distanceKm, distanceOrder };
+        module.exports = { searchKey, matches, distanceKm, distanceOrder, density };
         return;
     }
 
@@ -41,15 +45,18 @@
     const svg = find('[data-map-svg]');
     const topicButtons = all('[data-map-control] [data-topic]');
     const regionButtons = all('[data-map-region-button]');
+    const svgRegions = Array.from(svg.querySelectorAll('[data-map-region-button]'));
     const boundaries = new Map(all('[data-map-boundary]').map(path => [path.dataset.mapBoundary, path]));
     const pins = new Map(all('[data-map-pin]').map(pin => [pin.dataset.mapPin, pin]));
-    const entries = all('[data-entry]').map((element, order) => {
+    const entries = Array.from(list.querySelectorAll('[data-entry]'), (element, order) => {
         const { entry: id, search: searchable, regions, topics, lat, lon } = element.dataset;
         return { id, element, order, search: searchKey(searchable), regions: regions.split(' ').filter(Boolean),
             topics: topics.split(' ').filter(Boolean), lat: Number(lat), lon: Number(lon) };
     });
     const entriesById = new Map(entries.map(entry => [entry.id, entry]));
     const embedded = explorer.hasAttribute('data-embedded');
+    const embedShell = explorer.closest('[data-map-embed-shell]');
+    const fullMapLinks = embedShell?.querySelectorAll('[data-map-full-link]') ?? [];
     const locationStatus = find('[data-map-location-status]');
     const nearby = find('[data-map-nearby]');
     const consent = find('#map-location-consent');
@@ -69,14 +76,27 @@
     let center = [360, 322.5];
     let isDragging = false;
 
+    function updateFullMapLinks() {
+        if (!fullMapLinks.length) return;
+        const target = new URL(embedShell.dataset.mapTarget);
+        const filters = new URLSearchParams();
+        if (boundaries.has(region)) filters.set('region', region);
+        if (topic && topicButtons.some(button => button.dataset.topic === topic)) filters.set('topic', topic);
+        filters.set('view', layout.hasAttribute('data-list-view') ? 'list' : 'map');
+        target.search = filters.toString();
+        target.hash = '';
+        for (const link of fullMapLinks) link.href = target.href;
+    }
+
     function render() {
         const tokens = search.value.trim().split(/\s+/).map(searchKey).filter(Boolean);
-        filtered = entries.filter(entry => matches(entry, tokens, region, topic));
+        const matchingTopics = entries.filter(entry => matches(entry, tokens, '', topic));
+        filtered = region ? matchingTopics.filter(entry => entry.regions.includes(region)) : [...matchingTopics];
         if (distances) filtered.sort((a, b) => distanceOrder(a, b, distances));
         const visible = new Set(filtered.slice(0, showing).map(entry => entry.id));
         const matching = new Set(filtered.map(entry => entry.id));
         const counts = new Map();
-        for (const entry of filtered) {
+        for (const entry of matchingTopics) {
             for (const code of entry.regions) counts.set(code, (counts.get(code) || 0) + 1);
         }
         const ordered = [...filtered, ...entries.filter(entry => !matching.has(entry.id))];
@@ -94,14 +114,16 @@
                 : '직선 약 ' + new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 1 }).format(km) + ' km';
         }
         for (const [id, pin] of pins) pin.toggleAttribute('hidden', !matching.has(id));
+        svg.toggleAttribute('data-show-pins', Boolean(region) || zoom > 1);
         for (const button of regionButtons) {
             const code = button.dataset.mapRegionButton;
             const count = counts.get(code) || 0;
             button.querySelector('[data-map-region-count]').textContent = ' ' + count;
             button.setAttribute('aria-label', button.dataset.label + ' 상담·신고처 ' + count + '곳');
             button.setAttribute('aria-pressed', String(region === code));
-            const boundary = boundaries.get(code);
-            boundary.classList.toggle('has-results', count > 0);
+        }
+        for (const [code, boundary] of boundaries) {
+            boundary.dataset.density = density(counts.get(code) || 0);
             boundary.classList.toggle('is-active', region === code);
         }
         for (const button of topicButtons) button.setAttribute('aria-pressed', String(button.dataset.topic === topic));
@@ -112,12 +134,13 @@
         const scope = [regionSelect.selectedOptions[0].textContent, topicButtons.find(button => button.dataset.topic === topic).textContent];
         if (distances) scope.push('위치 확인된 곳부터');
         find('[data-map-scope]').textContent = scope.join(' · ');
-        find('[data-map-announcement]').textContent = scope.join(' · ') + ' 상담·신고처 ' + filtered.length + '곳';
+        find('[data-map-announcement]').textContent = scope.join(' · ') + ' 지역 상담·신고처 ' + filtered.length + '곳';
         if (distances) {
             reportLocation(filtered.some(entry => distances.has(entry.id))
                 ? '확인된 건물까지의 직선거리로 정렬했어요. 거리 미표시 상담처도 아래에 있어요.'
                 : '이 검색 결과에는 거리 계산에 필요한 건물 좌표가 없어요. 다른 지역이나 상황을 선택해 보세요.');
         }
+        updateFullMapLinks();
         highlight();
     }
 
@@ -132,8 +155,19 @@
     }
 
     function chooseRegion(code) {
-        region = region === code ? '' : code;
+        setRegion(region === code ? '' : code);
+    }
+
+    function setRegion(code) {
+        region = code;
+        zoomToRegion();
         changeFilters();
+    }
+
+    function zoomToRegion() {
+        const area = svgRegions.find(button => button.dataset.mapRegionButton === region);
+        if (area) setZoom(2, pointOf(area));
+        else setZoom(1);
     }
 
     function setView(listOnly) {
@@ -141,6 +175,7 @@
         viewToggle.textContent = listOnly ? '지도 펼치기' : '지도 접고 목록 보기';
         viewToggle.setAttribute('aria-expanded', String(!listOnly));
         find('[data-map-skip]').hidden = listOnly;
+        updateFullMapLinks();
     }
 
     function showEntry(entry) {
@@ -162,6 +197,7 @@
         ];
         svg.setAttribute('viewBox', [center[0] - halfWidth, center[1] - halfHeight, halfWidth * 2, halfHeight * 2].join(' '));
         svg.toggleAttribute('data-zoomed', zoom > 1);
+        svg.toggleAttribute('data-show-pins', Boolean(region) || zoom > 1);
         zoomIn.disabled = zoom === 5;
         zoomOut.disabled = zoom === 1;
     }
@@ -185,14 +221,15 @@
         });
     }
 
-    for (const button of regionButtons) mapButton(button, () => chooseRegion(button.dataset.mapRegionButton));
+    for (const button of svgRegions) mapButton(button, () => chooseRegion(button.dataset.mapRegionButton));
+    for (const button of all('.map-region-chip')) button.addEventListener('click', () => chooseRegion(button.dataset.mapRegionButton));
     for (const [id, pin] of pins) mapButton(pin, () => showEntry(entriesById.get(id)));
     for (const [code, boundary] of boundaries) boundary.addEventListener('click', () => { if (!isDragging) chooseRegion(code); });
     search.addEventListener('input', changeFilters);
-    regionSelect.addEventListener('change', () => { region = regionSelect.value; changeFilters(); });
+    regionSelect.addEventListener('change', () => setRegion(regionSelect.value));
     for (const button of topicButtons) button.addEventListener('click', () => { topic = button.dataset.topic; changeFilters(); });
     viewToggle.addEventListener('click', () => setView(!layout.hasAttribute('data-list-view')));
-    find('[data-map-reset]').addEventListener('click', () => { region = ''; setZoom(1); changeFilters(); });
+    find('[data-map-reset]').addEventListener('click', () => setRegion(''));
     find('[data-map-clear]').addEventListener('click', () => {
         region = '';
         topic = '';
@@ -220,7 +257,7 @@
     }, true);
     zoomIn.addEventListener('click', () => {
         const pin = selected ? pins.get(selected.id) : null;
-        const area = regionButtons.find(button => button.dataset.mapRegionButton === region);
+        const area = svgRegions.find(button => button.dataset.mapRegionButton === region);
         const anchor = pin || area;
         setZoom(zoom * 1.45, zoom === 1 && anchor ? pointOf(anchor) : center);
     });
@@ -346,7 +383,7 @@
     }
 
     setView(explorer.dataset.view === 'list');
-    setZoom(1);
+    zoomToRegion();
     render();
     explorer.setAttribute('data-enhanced', '');
 })();

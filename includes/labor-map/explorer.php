@@ -1,24 +1,30 @@
 <?php
-$regions = laborMapRegions();
+$regions = $regions ?? laborMapRegions();
 $catalog = laborMapOrganizations();
 $topics = laborMapTopics();
 $embedded = $embedded ?? false;
-$initial = laborMapInitialFilters($_GET, $regions);
+$initial = $initial ?? laborMapInitialFilters($_GET, $regions);
 $escape = 'publicEscape';
 $counts = array_fill_keys(array_keys($regions), 0);
 $initialCount = 0;
+$national = [];
 $initialScope = ($regions[$initial['region']]['name'] ?? '전국') . ' · ' . ($topics[$initial['topic']] ?? '모든 상황');
 $hasOsmPoints = false;
 $hasOverturePoints = false;
 foreach ($catalog as $entry) {
-    $hasOsmPoints = $hasOsmPoints || str_starts_with($entry['point']['license'] ?? '', 'ODbL');
-    $hasOverturePoints = $hasOverturePoints || str_contains($entry['point']['license'] ?? '', 'Overture Maps Foundation');
-    if (!laborMapMatchesInitialFilters($entry, $initial)) {
+    if ($entry['regions'] === []) {
+        $national[] = $entry;
         continue;
     }
-    $initialCount++;
-    foreach ($entry['regions'] as $region) {
-        $counts[$region]++;
+    $hasOsmPoints = $hasOsmPoints || str_starts_with($entry['point']['license'] ?? '', 'ODbL');
+    $hasOverturePoints = $hasOverturePoints || str_contains($entry['point']['license'] ?? '', 'Overture Maps Foundation');
+    if (laborMapMatchesInitialFilters($entry, $initial)) {
+        $initialCount++;
+    }
+    if (!$initial['topic'] || in_array($initial['topic'], $entry['topics'], true)) {
+        foreach ($entry['regions'] as $region) {
+            $counts[$region]++;
+        }
     }
 }
 ?>
@@ -65,22 +71,15 @@ foreach ($catalog as $entry) {
                 <button class="map-text-button" type="button" data-map-reset data-map-control>전국 보기</button>
             </div>
             <div class="map-canvas">
-                <p id="map-keyboard-help" class="sr-only">확대 후 화살표 키로 지도를 이동할 수 있습니다. Tab 키로 지역과 방문 지점을 선택하세요.</p>
-                <svg class="map-geography" viewBox="0 0 720 645" aria-label="대한민국 시·도와 방문 지점" aria-describedby="map-keyboard-help" data-map-svg>
+                <p id="map-keyboard-help" class="sr-only">확대 후 화살표 키로 지도를 이동할 수 있습니다. Tab 키로 지역과 표시된 방문 지점을 선택하세요.</p>
+                <svg class="map-geography" viewBox="0 0 720 645" aria-label="대한민국 시·도와 방문 지점" aria-describedby="map-keyboard-help" data-map-svg<?php if ($initial['region']): ?> data-show-pins<?php endif; ?>>
                     <defs><pattern id="map-grid" width="52" height="52" patternUnits="userSpaceOnUse"><path d="M52 0H0V52" fill="none" stroke="#d7d1e8" stroke-width="1"/></pattern></defs>
                     <rect width="720" height="645" fill="url(#map-grid)" aria-hidden="true"/>
                     <g class="map-water-labels" aria-hidden="true">
                         <text x="118" y="328">서해</text><text x="555" y="199">동해</text><text x="390" y="572">남해</text>
                     </g>
                     <?php foreach ($regions as $code => $region): ?>
-                    <path class="map-boundary<?php echo $counts[$code] ? ' has-results' : ''; ?>" data-map-boundary="<?php echo $escape((string) $code); ?>" d="<?php echo $escape($region['path']); ?>" fill-rule="evenodd" aria-hidden="true"/>
-                    <?php endforeach; ?>
-                    <?php foreach ($regions as $code => $region): [$x, $y] = $region['labelAt']; ?>
-                    <g class="map-region-button" transform="translate(<?php echo $x . ' ' . $y; ?>)" data-map-region-button="<?php echo $escape((string) $code); ?>"
-                        data-x="<?php echo $x; ?>" data-y="<?php echo $y; ?>" data-label="<?php echo $escape($region['name']); ?>" aria-label="<?php echo $escape($region['name'] . ' ' . $counts[$code] . '곳'); ?>">
-                        <rect x="-29" y="-13" width="58" height="26" rx="2"/>
-                        <text y="0" dy=".35em" text-anchor="middle"><?php echo $escape($region['label']); ?><tspan class="map-region-count" data-map-region-count><?php echo $counts[$code]; ?></tspan></text>
-                    </g>
+                    <path class="map-boundary<?php echo (string) $code === $initial['region'] ? ' is-active' : ''; ?>" data-map-boundary="<?php echo $escape((string) $code); ?>" data-density="<?php echo laborMapDensity($counts[$code]); ?>" d="<?php echo $escape($region['path']); ?>" fill-rule="evenodd" aria-hidden="true"/>
                     <?php endforeach; ?>
                     <?php foreach ($catalog as $entry): if ($entry['point'] === null) continue;
                         [$x, $y] = laborMapProject($entry['point']['lat'], $entry['point']['lon']); ?>
@@ -89,6 +88,21 @@ foreach ($catalog as $entry) {
                         <circle class="map-pin-hit" r="18"/><circle class="map-pin-spot" r="8"/><circle class="map-pin-center" r="2.5"/>
                     </g>
                     <?php endforeach; ?>
+                    <g class="map-region-labels">
+                        <?php foreach ($regions as $region): if (!isset($region['anchorAt'])) continue; ?>
+                        <line class="map-region-leader" x1="<?php echo $region['anchorAt'][0]; ?>" y1="<?php echo $region['anchorAt'][1]; ?>"
+                            x2="<?php echo $region['labelAt'][0]; ?>" y2="<?php echo $region['labelAt'][1]; ?>" aria-hidden="true"/>
+                        <?php endforeach; ?>
+                        <?php foreach ($regions as $code => $region):
+                            [$x, $y] = $region['labelAt'];
+                            [$anchorX, $anchorY] = $region['anchorAt'] ?? $region['labelAt']; ?>
+                        <g class="map-region-button" transform="translate(<?php echo $x . ' ' . $y; ?>)" data-map-region-button="<?php echo $escape((string) $code); ?>"
+                            data-x="<?php echo $anchorX; ?>" data-y="<?php echo $anchorY; ?>" data-label="<?php echo $escape($region['name']); ?>" aria-label="<?php echo $escape($region['name'] . ' ' . $counts[$code] . '곳'); ?>">
+                            <rect x="-32" y="-14" width="64" height="28" rx="2"/>
+                            <text y="0" dy=".35em" text-anchor="middle"><?php echo $escape($region['label']); ?><tspan data-map-region-count><?php echo ' ' . $counts[$code]; ?></tspan></text>
+                        </g>
+                        <?php endforeach; ?>
+                    </g>
                 </svg>
                 <div class="map-zoom" data-map-control>
                     <button type="button" aria-label="지도 확대" data-map-zoom="in">+</button>
@@ -97,24 +111,39 @@ foreach ($catalog as $entry) {
                 <div class="map-compass" aria-hidden="true"><span>↑</span> N</div>
             </div>
             <div class="map-legend">
-                <span><i class="map-legend-point" aria-hidden="true"></i> 건물 위치 확인</span>
-                <span><i class="map-legend-region" aria-hidden="true"></i> 지역별 창구 수</span>
+                <div class="map-density-legend" aria-label="지역별 창구 수">
+                    <span>창구 수</span>
+                    <span><i data-density="0" aria-hidden="true"></i> 0</span>
+                    <span><i data-density="1" aria-hidden="true"></i> 1~9</span>
+                    <span><i data-density="2" aria-hidden="true"></i> 10~19</span>
+                    <span><i data-density="3" aria-hidden="true"></i> 20곳 이상</span>
+                </div>
+                <span><i class="map-legend-point" aria-hidden="true"></i> 확인된 건물</span>
+            </div>
+            <p class="map-selection-help" data-map-control>지역을 누르면 확대되어 확인된 건물을 볼 수 있어요.</p>
+            <div class="map-region-grid" role="group" aria-label="시·도별 창구 수" data-map-control>
+                <?php foreach ($regions as $code => $region): ?>
+                <button class="map-region-chip" type="button" data-map-region-button="<?php echo $escape((string) $code); ?>"
+                    data-label="<?php echo $escape($region['name']); ?>" aria-pressed="<?php echo (string) $code === $initial['region'] ? 'true' : 'false'; ?>">
+                    <?php echo $escape($region['label']); ?><span data-map-region-count><?php echo $counts[$code]; ?></span>
+                </button>
+                <?php endforeach; ?>
             </div>
             <p class="map-attribution">시·도 경계 <a href="<?php echo $escape(LABOR_MAP_SOURCE); ?>">geoBoundaries / Natural Earth</a> · <a href="https://www.naturalearthdata.com/about/terms-of-use/">공개 도메인</a>
             <?php if ($hasOsmPoints || $hasOverturePoints): ?><br>일부 건물 좌표
                 <?php if ($hasOsmPoints): ?><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a><?php endif; ?>
                 <?php if ($hasOverturePoints): ?><a href="https://docs.overturemaps.org/attribution/">Overture Maps Foundation</a><?php endif; ?>
             <?php endif; ?>
-            <br>공개 건물 좌표가 있는 곳을 점으로 표시합니다.</p>
+            </p>
         </div>
         <section class="map-results" id="map-results" aria-labelledby="map-results-title">
             <div class="map-results-top">
                 <div class="map-panel-heading">
-                    <h2 id="map-results-title" tabindex="-1">상담·신고처 <span data-map-count><?php echo $initialCount; ?></span>곳</h2>
+                    <h2 id="map-results-title" tabindex="-1">지역 상담·신고처 <span data-map-count><?php echo $initialCount; ?></span>곳</h2>
                     <?php if (!$embedded): ?>
                     <button class="map-text-button map-nearby" type="button" data-map-nearby data-map-control aria-expanded="false" aria-controls="map-location-consent"><span aria-hidden="true">◎</span> 가까운 순</button>
                     <?php else: ?>
-                    <a class="map-text-button" href="<?php echo $escape(url('map')); ?>" target="_blank" rel="noopener noreferrer">위치로 찾기 ↗</a>
+                    <a class="map-text-button" href="<?php echo $escape($fullMapUrl); ?>" data-map-full-link target="_blank" rel="noopener noreferrer">위치로 찾기 ↗</a>
                     <?php endif; ?>
                 </div>
                 <p class="map-results-scope" data-map-scope><?php echo $escape($initialScope); ?></p>
@@ -127,13 +156,19 @@ foreach ($catalog as $entry) {
                 <?php endif; ?>
                 <p class="map-location-status" data-map-location-status role="status" hidden></p>
             </div>
+            <?php if ($national): ?>
+            <section class="map-national" aria-labelledby="map-national-title">
+                <h3 id="map-national-title">전국 상담 창구 <?php echo count($national); ?>곳</h3>
+                <?php foreach ($national as $entry): require __DIR__ . '/result.php'; endforeach; ?>
+            </section>
+            <?php endif; ?>
             <div class="map-empty" data-map-empty hidden>
-                <h3>조건에 맞는 상담처가 없어요.</h3>
+                <h3>조건에 맞는 지역 창구가 없어요.</h3>
                 <p>가까운 시·군·구 이름이나 기관 이름 일부로 찾아보세요.</p>
                 <button class="map-action" type="button" data-map-clear>검색·필터 초기화</button>
             </div>
             <div class="map-result-list" data-map-list>
-                <?php foreach ($catalog as $entry): require __DIR__ . '/result.php'; endforeach; ?>
+                <?php foreach ($catalog as $entry): if ($entry['regions']) require __DIR__ . '/result.php'; endforeach; ?>
             </div>
             <div class="map-pagination" data-map-pagination hidden>
                 <button type="button" class="map-action" data-map-more>상담처 더 보기</button>

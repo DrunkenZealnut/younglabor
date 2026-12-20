@@ -13,7 +13,7 @@ $externalTarget = $embedded ? ' target="_blank" rel="noopener noreferrer"' : ' r
 <details class="map-result" data-entry="<?php echo $escape($entry['id']); ?>" data-search="<?php echo $escape($dataSearch); ?>"
     data-regions="<?php echo $escape(implode(' ', $entry['regions'])); ?>" data-topics="<?php echo $escape(implode(' ', $entry['topics'])); ?>"
     <?php if ($point !== null): ?>data-lat="<?php echo $point['lat']; ?>" data-lon="<?php echo $point['lon']; ?>"<?php endif; ?>
-    <?php if (!laborMapMatchesInitialFilters($entry, $initial)): ?>hidden<?php endif; ?>>
+    <?php if ($entry['regions'] && !laborMapMatchesInitialFilters($entry, $initial)): ?>hidden<?php endif; ?>>
     <summary>
         <span class="map-summary-meta"><span><?php echo $escape(trim($locality . ' ' . $entry['district'])); ?></span><span class="map-distance" data-map-distance hidden></span></span>
         <span class="map-result-name"><?php echo $escape($entry['name']); ?></span>

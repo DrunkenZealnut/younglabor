@@ -6,13 +6,13 @@ from collections import Counter, defaultdict
 import csv
 from datetime import date
 import json
-import math
 import os
 from pathlib import Path
 import re
 import sqlite3
 import sys
 import tempfile
+from unicodedata import normalize
 from urllib.parse import unquote, urlsplit
 
 
@@ -25,7 +25,7 @@ PRIVATE_ADDRESS = re.compile(r"비공개|자택|개인\s*주소")
 PUBLIC_OVERRIDES = {
     "name", "regions", "district", "category", "channel", "visit", "address", "phone",
     "audience", "topics", "topicText", "hours", "cost", "reservation", "infoUrl",
-    "visitUrl", "sources", "checked", "point",
+    "visitUrl", "sources", "checked",
 }
 TOPICS = {
     "wages": ("임금", "최저임금", "퇴직금"),
@@ -98,8 +98,8 @@ def public_record(row, sources):
     name = " · ".join(filter(None, [clean(row["name"]), clean(row["branch"])]))
     scope = clean(row["district"])
     topic_text = clean(row["topics"])
-    report = (row["category"] == "공공기관" and "진정" in topic_text
-              or topic_text.startswith("현장실습 부당대우·안전 문제 신고"))
+    practice_report = topic_text.startswith("현장실습 부당대우·안전 문제 신고")
+    report = (row["category"] == "공공기관" and "진정" in topic_text) or practice_report
     entry = {
         "public": True, "id": row["id"], "name": name,
         "regions": [REGIONS[row["region"]]], "district": scope,
@@ -113,8 +113,11 @@ def public_record(row, sources):
     for value in entry.values():
         if isinstance(value, str) and PRIVATE.search(value):
             return None
-    entry["topics"] = [tag for tag, keywords in TOPICS.items()
-                       if any(word in f"{name} {topic_text} {entry['audience']}" for word in keywords)]
+    entry["topics"] = [
+        tag for tag, keywords in TOPICS.items()
+        if (practice_report and tag in ("injury", "youth"))
+        or any(word in f"{name} {topic_text} {entry['audience']}" for word in keywords)
+    ]
     return entry
 
 
@@ -122,17 +125,51 @@ def place_key(value):
     return re.sub(r"[\W_]", "", value).casefold()
 
 
-def apply_locations(catalog, locations, stats):
-    disputed = set()
+def address_key(value):
+    return re.sub(r"[\s,]", "", normalize("NFKC", value or ""))
+
+
+def apply_locations(catalog, sqlite_points, locations, stats):
+    csv_counts = Counter(row["organization_id"] for row in locations)
+    stats["coordinates_without_csv"] = len(sqlite_points.keys() - csv_counts.keys())
+    stats["coordinates_duplicate_csv_ids"] = sum(count > 1 for count in csv_counts.values())
     for row in locations:
-        entry = catalog.get(row["organization_id"])
+        organization_id = row["organization_id"]
+        if csv_counts[organization_id] != 1:
+            continue
+        entry = catalog.get(organization_id)
         if not entry or entry["visit"] != "confirmed" or len(entry["regions"]) != 1:
             stats["coordinates_without_matching_visit"] += 1
             continue
-        if place_key(row["address"]) != place_key(entry["address"]):
+        recorded = sqlite_points.get(organization_id)
+        if not recorded:
+            stats["coordinates_without_sqlite"] += 1
+            continue
+        address = address_key(row["address"])
+        if not address or address != address_key(entry["address"]) or address != address_key(recorded["visit_address"]):
             stats["coordinates_address_mismatch"] += 1
             continue
+        try:
+            lat, lon = float(row["latitude"]), float(row["longitude"])
+            recorded_lat, recorded_lon = float(recorded["latitude"]), float(recorded["longitude"])
+            checked = date_only(row["verified_on"])
+        except (ValueError, TypeError):
+            stats["coordinates_invalid"] += 1
+            continue
+        if not (33 <= lat <= 39 and 124.4 <= lon <= 132):
+            stats["coordinates_invalid"] += 1
+            continue
+        if (lat, lon) != (recorded_lat, recorded_lon):
+            stats["coordinates_conflict"] += 1
+            continue
         source = url(row["source_url"])
+        if not source or not clean(row["match_basis"]):
+            stats["coordinates_missing_provenance"] += 1
+            continue
+        if source != url(recorded["coordinate_source_url"]):
+            stats["coordinates_source_mismatch"] += 1
+            continue
+        stats["coordinates_matching_sqlite"] += 1
         license_name = LICENSES.get(clean(row["license"]).casefold())
         if license_name and license_name.startswith("이용허락범위 제한 없음") and urlsplit(source).hostname != "www.data.go.kr":
             license_name = None
@@ -143,31 +180,7 @@ def apply_locations(catalog, locations, stats):
         if not license_name:
             stats["coordinates_license_unverified"] += 1
             continue
-        if not source or not clean(row["match_basis"]):
-            stats["coordinates_missing_provenance"] += 1
-            continue
-        try:
-            lat, lon = float(row["latitude"]), float(row["longitude"])
-            checked = date_only(row["verified_on"])
-        except (ValueError, TypeError):
-            stats["coordinates_invalid"] += 1
-            continue
-        if not (33 <= lat <= 39 and 124.4 <= lon <= 132):
-            stats["coordinates_invalid"] += 1
-            continue
-        if entry["id"] in disputed:
-            continue
-        point = {"lat": lat, "lon": lon, "source": source, "license": license_name, "checked": checked}
-        if entry.get("point") and entry["point"] != point:
-            current = entry["point"]
-            delta = math.hypot(current["lat"] - lat, (current["lon"] - lon) * math.cos(math.radians(lat)))
-            if delta * 111_200 > 50:
-                entry["point"] = None
-                disputed.add(entry["id"])
-                stats["coordinates_conflict"] += 1
-                continue
-            stats["coordinates_same_building"] += 1
-        entry["point"] = point
+        entry["point"] = {"lat": lat, "lon": lon, "source": source, "license": license_name, "checked": checked}
 
 
 def export(db, extra, locations):
@@ -176,9 +189,18 @@ def export(db, extra, locations):
     catalog = {}
     with sqlite3.connect(f"{db.resolve().as_uri()}?mode=ro", uri=True) as connection:
         connection.row_factory = sqlite3.Row
+        sqlite_points = {
+            row["id"]: row for row in connection.execute("""
+                SELECT id, visit_address, latitude, longitude, coordinate_source_url FROM verified_points
+            """)
+        }
         for row in connection.execute("SELECT organization_id, url FROM evidence ORDER BY organization_id, ordinal"):
-            if link := url(row["url"]):
-                evidence[row["organization_id"]].append(link)
+            organization_id = row["organization_id"]
+            recorded = sqlite_points.get(organization_id)
+            link = url(row["url"])
+            # Coordinate sources are displayed with their reuse terms, outside the counseling sources.
+            if link and (not recorded or link != url(recorded["coordinate_source_url"])):
+                evidence[organization_id].append(link)
         # office_address, notes, evidence descriptions and contact names are never queried.
         rows = connection.execute("""
             SELECT id, name, branch, category, region, district, status, in_person,
@@ -203,8 +225,6 @@ def export(db, extra, locations):
             if entry["id"] not in catalog:
                 raise ValueError(f"보완 공개 항목의 조사 ID를 찾을 수 없습니다: {entry['id']}")
             overrides = {key: value for key, value in entry.items() if key in PUBLIC_OVERRIDES}
-            if "point" in overrides:
-                overrides["point"] = {key: overrides["point"][key] for key in ("lat", "lon", "source", "license", "checked")}
             if any(PRIVATE.search(value) for value in overrides.values() if isinstance(value, str)):
                 raise ValueError(f"보완 공개 항목에 비공개 정보가 포함됐습니다: {entry['id']}")
             catalog[entry["id"]].update(overrides)
@@ -217,12 +237,8 @@ def export(db, extra, locations):
             else:
                 deduplicated[key] = entry
         catalog = {entry["id"]: entry for entry in deduplicated.values()}
-        # The research view has no licence column. The reviewed coordinate export
-        # supplies the publishable points and their attribution.
-        stats["sqlite_coordinates_without_license_column"] = connection.execute(
-            "SELECT COUNT(*) FROM verified_points"
-        ).fetchone()[0]
-    apply_locations(catalog, locations, stats)
+    stats["sqlite_points"] = len(sqlite_points)
+    apply_locations(catalog, sqlite_points, locations, stats)
     entries = sorted(catalog.values(), key=lambda row: (
         not bool(row["topics"]), not bool(row.get("point")), row["visit"] != "confirmed", row["name"]
     ))

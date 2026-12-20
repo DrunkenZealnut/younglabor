@@ -150,3 +150,8 @@ function laborMapMatchesInitialFilters(array $entry, array $filters): bool
     return ($filters['region'] === '' || in_array($filters['region'], $entry['regions'], true))
         && ($filters['topic'] === '' || in_array($filters['topic'], $entry['topics'], true));
 }
+
+function laborMapDensity(int $count): int
+{
+    return $count >= 20 ? 3 : ($count >= 10 ? 2 : ($count > 0 ? 1 : 0));
+}

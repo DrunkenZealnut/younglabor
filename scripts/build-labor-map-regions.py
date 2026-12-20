@@ -13,7 +13,7 @@ REGIONS = {
     "27": ("대구광역시", "대구", 128.62, 35.86),
     "28": ("인천광역시", "인천", 126.38, 37.31),
     "29": ("광주광역시", "광주", 126.73, 35.09),
-    "30": ("대전광역시", "대전", 127.41, 36.22),
+    "30": ("대전광역시", "대전", 127.76, 36.16),
     "31": ("울산광역시", "울산", 129.51, 35.56),
     "41": ("경기도", "경기", 127.31, 37.35),
     "42": ("강원특별자치도", "강원", 128.20, 37.75),
@@ -24,8 +24,9 @@ REGIONS = {
     "47": ("경상북도", "경북", 128.93, 36.46),
     "48": ("경상남도", "경남", 128.22, 35.37),
     "49": ("제주특별자치도", "제주", 126.54, 33.43),
-    "50": ("세종특별자치시", "세종", 127.15, 36.64),
+    "50": ("세종특별자치시", "세종", 126.56, 36.90),
 }
+LABEL_ANCHORS = {"30": (127.40, 36.35), "50": (127.23, 36.54)}
 
 
 def project(lon, lat):
@@ -60,6 +61,8 @@ def main():
         regions[key] = {
             "name": name, "label": label, "labelAt": project(lon, lat), "path": make_path(polygons),
         }
+        if key in LABEL_ANCHORS:
+            regions[key]["anchorAt"] = project(*LABEL_ANCHORS[key])
     if set(regions) != set(REGIONS):
         parser.error("The dataset must contain all 17 regions")
     args.output.write_text(json.dumps(regions, ensure_ascii=False, sort_keys=True) + "\n")

@@ -1,7 +1,11 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { searchKey, matches, distanceKm, distanceOrder } = require('../assets/js/labor-map.js');
+const { searchKey, matches, distanceKm, distanceOrder, density } = require('../assets/js/labor-map.js');
 const catalog = require('../includes/labor-map/organizations.json');
+
+test('전국 지도 농도 범례의 경계값을 유지한다', () => {
+    assert.deepEqual([0, 1, 9, 10, 19, 20, 40].map(density), [0, 1, 1, 2, 2, 3, 3]);
+});
 
 test('실제 기관 이름, 시군구 및 지역·상황 조건을 함께 적용한다', () => {
     const suwon = catalog.find(entry => entry.id === 'YL-9838374E278557');
@@ -10,6 +14,17 @@ test('실제 기관 이름, 시군구 및 지역·상황 조건을 함께 적용
     assert(!matches(entry, [searchKey('수원시')], '30', 'wages'));
     assert(!matches(entry, [], '41', 'youth'));
     assert(!matches(entry, [searchKey('없는기관')], '', ''));
+});
+
+test('17개 교육청의 현장실습 신고 창구가 안전과 청년 검색에 나타난다', () => {
+    const offices = catalog.filter(entry => entry.channel === 'report' && entry.topicText.startsWith('현장실습 부당대우·안전 문제 신고'));
+    assert.equal(offices.length, 17);
+    assert.equal(new Set(offices.flatMap(entry => entry.regions)).size, 17);
+    for (const office of offices) {
+        const entry = { ...office, search: searchKey(office.name) };
+        assert(matches(entry, [searchKey('교육청')], office.regions[0], 'injury'), office.name);
+        assert(matches(entry, [searchKey('교육청')], office.regions[0], 'youth'), office.name);
+    }
 });
 
 test('공개 좌표로만 직선거리를 계산하고 좌표 없는 항목은 뒤에 유지한다', () => {

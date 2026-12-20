@@ -63,14 +63,7 @@
     "infoUrl": "https://www.gg.go.kr/nodong",
     "visitUrl": "https://labor.gg.go.kr/info/location/",
     "sources": ["https://labor.gg.go.kr/contents/contents.do?ciIdx=46&menuId=72", "https://www.gg.go.kr/nodong"],
-    "checked": "2026-12-20",
-    "point": {
-      "lat": 37.2658097,
-      "lon": 126.9999102,
-      "source": "https://www.openstreetmap.org/node/4860959660",
-      "license": "ODbL 1.0 · © OpenStreetMap contributors",
-      "checked": "2026-12-20"
-    }
+    "checked": "2026-12-20"
   },
   {
     "id": "YL-BB55D563DA175D",
