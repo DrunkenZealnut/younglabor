@@ -6,11 +6,15 @@
     if (!consent) return;
 
     const tagId = 'AW-18642785136';
+    const officialChannel = 'https://www.youtube.com/@younglabor-kr';
     const preferenceKey = 'younglabor.ads-measurement.v1';
     const details = consent.querySelector('details');
     const status = consent.querySelector('[role="status"]');
     const buttons = consent.querySelectorAll('[data-ads-choice]');
     let started = false;
+    let loadingTag = null;
+
+    function gtag() { window.dataLayer.push(arguments); }
 
     function eligibleAddress() {
         const fragment = location.hash.slice(1);
@@ -33,7 +37,6 @@
         started = true;
 
         window.dataLayer = window.dataLayer || [];
-        function gtag() { window.dataLayer.push(arguments); }
         const defaults = {
             ad_storage: 'denied',
             analytics_storage: 'denied',
@@ -56,7 +59,60 @@
         script.async = true;
         script.referrerPolicy = 'no-referrer';
         script.src = 'https://www.googletagmanager.com/gtag/js?id=' + tagId;
+        loadingTag = script;
+        function finishLoading() { loadingTag = null; }
+        script.addEventListener('load', finishLoading, { once: true });
+        script.addEventListener('error', finishLoading, { once: true });
         document.head.appendChild(script);
+    }
+
+    function sendChannelConversion() {
+        if (!eligibleAddress() || readPreference() !== 'granted') return;
+        try {
+            gtag('event', 'conversion', {
+                send_to: tagId + '/GOxeCIvNtNAdEPCmyblF',
+                value: 1.0,
+                currency: 'USD'
+            });
+        } catch { /* 광고 태그 오류가 링크 동작에 영향을 주지 않도록 한다. */ }
+    }
+
+    function trackChannelClick(event) {
+        if (!event.isTrusted || event.defaultPrevented || event.altKey
+            || event.button !== (event.type === 'click' ? 0 : 1)) return;
+
+        const link = event.target.closest?.('a[href]');
+        if (link?.href !== officialChannel || link.hasAttribute('download')) return;
+        if (!started || !eligibleAddress() || readPreference() !== 'granted') return;
+
+        const script = loadingTag;
+        if (!script) {
+            sendChannelConversion();
+            return;
+        }
+
+        const target = (link.target || document.querySelector('base[target]')?.target || '_self').toLowerCase();
+        if (event.type !== 'click' || event.metaKey || event.ctrlKey || event.shiftKey || target !== '_self'
+            || link.hasAttribute('referrerpolicy') || link.relList.contains('noreferrer')) {
+            script.addEventListener('load', () => sendChannelConversion(), { once: true });
+            return;
+        }
+
+        // 처음 허용한 직후 같은 탭을 떠날 때 태그가 준비될 시간을 짧게 준다.
+        event.preventDefault();
+        function navigate() {
+            window.clearTimeout(timeout);
+            script.removeEventListener('load', reportThenNavigate);
+            script.removeEventListener('error', navigate);
+            location.assign(officialChannel);
+        }
+        function reportThenNavigate() {
+            sendChannelConversion();
+            navigate();
+        }
+        const timeout = window.setTimeout(navigate, 1000);
+        script.addEventListener('load', reportThenNavigate, { once: true });
+        script.addEventListener('error', navigate, { once: true });
     }
 
     function syncPreference() {
@@ -101,6 +157,8 @@
         if (event.persisted) syncPreference();
     });
     window.addEventListener('hashchange', syncPreference);
+    document.addEventListener('click', trackChannelClick);
+    document.addEventListener('auxclick', trackChannelClick);
 
     details.open = readPreference() === null;
     syncPreference();
