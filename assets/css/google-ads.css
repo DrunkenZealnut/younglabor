@@ -1,0 +1,8 @@
+.ads-consent { background: var(--color-bg); border-bottom: var(--hairline); }
+.ads-consent details { padding-block: .75rem; }
+.ads-consent summary { width: fit-content; cursor: pointer; padding: .55rem 0; font-weight: 650; }
+.ads-consent summary:focus-visible { outline: 2px solid var(--color-purple); outline-offset: 3px; }
+.ads-consent p { margin: .5rem 0; }
+.ads-consent a { text-decoration: underline; }
+.ads-consent-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.ads-consent-actions button[aria-pressed="true"] { background: var(--color-ink); color: var(--color-text-light); }

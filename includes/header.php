@@ -3,15 +3,20 @@
 require_once __DIR__ . '/SiteContent.php';
 require_once __DIR__ . '/WorkPresenter.php';
 require_once __DIR__ . '/Services.php';
+require_once __DIR__ . '/GoogleAds.php';
 if (!isset($currentPage)) $currentPage = 'home';
 if (!isset($pageTitle)) $pageTitle = $site['name'];
 if (!isset($pageDescription)) $pageDescription = $site['slogan'];
 if (!isset($pageUrl)) $pageUrl = url($currentPage === 'home' ? '' : $currentPage);
+$adsPageAddress = googleAdsPageAddress($_SERVER, isProduction(), http_response_code() ?: 200);
 ?>
 <!DOCTYPE html>
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
+    <?php if ($adsPageAddress !== null): ?>
+    <script src="<?php echo publicEscape(assetUrl('assets/js/google-ads.js')); ?>" data-ads-page="<?php echo publicEscape($adsPageAddress); ?>" defer></script>
+    <?php endif; ?>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="<?php echo htmlspecialchars($pageDescription, ENT_QUOTES, 'UTF-8'); ?>">
     <meta property="og:title" content="<?php echo htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8'); ?>">
@@ -22,6 +27,9 @@ if (!isset($pageUrl)) $pageUrl = url($currentPage === 'home' ? '' : $currentPage
     <title><?php echo htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8'); ?></title>
     <script>document.documentElement.classList.add('js')</script>
     <link rel="stylesheet" href="<?php echo assetUrl('assets/css/style.css'); ?>">
+    <?php if ($adsPageAddress !== null): ?>
+    <link rel="stylesheet" href="<?php echo publicEscape(assetUrl('assets/css/google-ads.css')); ?>">
+    <?php endif; ?>
     <style>:root { <?php echo getThemeCSSVariables($theme); ?> }</style>
 </head>
 <body>
@@ -72,4 +80,17 @@ if (!isset($pageUrl)) $pageUrl = url($currentPage === 'home' ? '' : $currentPage
             </nav>
         </div>
     </header>
+    <?php if ($adsPageAddress !== null): ?>
+    <aside class="ads-consent" id="ads-measurement" aria-label="광고 측정 설정" data-ads-consent hidden>
+        <details class="container">
+            <summary>광고 측정 설정</summary>
+            <p>Google Ads가 광고 성과를 측정하도록 허용할 수 있습니다. 허용 여부는 언제든 바꿀 수 있습니다. <a href="<?php echo publicEscape(url('privacy') . '#ad-measurement'); ?>">개인정보 안내</a></p>
+            <div class="ads-consent-actions">
+                <button class="btn-cta btn-secondary" type="button" data-ads-choice="denied" aria-pressed="false">허용 안 함</button>
+                <button class="btn-cta btn-secondary" type="button" data-ads-choice="granted" aria-pressed="false">허용</button>
+            </div>
+            <p role="status"></p>
+        </details>
+    </aside>
+    <?php endif; ?>
     <main id="main-content">
