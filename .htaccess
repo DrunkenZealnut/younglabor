@@ -39,6 +39,14 @@ RewriteRule ^board/([a-z0-9-]+)/?$ board/view.php?slug=$1 [L,QSA]
 # 청쎈이 만든 서비스(앱·웹). 예전 /apps는 apps.php가 /services로 301
 RewriteRule ^services/?$ services/index.php [L,QSA]
 RewriteRule ^services/([a-z0-9-]+)/?$ services/view.php?slug=$1 [L,QSA]
+RewriteRule ^map/?$ map/index.php [L]
+RewriteRule ^map/embed/?$ map/embed.php [L]
+RewriteRule ^map/google/?$ map/google.php [L]
+
+<IfModule mod_headers.c>
+    Header unset X-Frame-Options "expr=%{REQUEST_URI} =~ m#(?:^|/)map/embed(?:\.php|/)?$#"
+    Header always unset X-Frame-Options "expr=%{REQUEST_URI} =~ m#(?:^|/)map/embed(?:\.php|/)?$#"
+</IfModule>
 
 RewriteRule ^committee/?$ committee/index.php [L,QSA]
 RewriteRule ^admin/?$ admin/index.php [L,QSA]

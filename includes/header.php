@@ -27,6 +27,9 @@ $adsPageAddress = googleAdsPageAddress($_SERVER, isProduction(), http_response_c
     <title><?php echo htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8'); ?></title>
     <script>document.documentElement.classList.add('js')</script>
     <link rel="stylesheet" href="<?php echo assetUrl('assets/css/style.css'); ?>">
+    <?php if (isset($pageStylesheet)): ?>
+    <link rel="stylesheet" href="<?php echo publicEscape(assetUrl($pageStylesheet)); ?>">
+    <?php endif; ?>
     <?php if ($adsPageAddress !== null): ?>
     <link rel="stylesheet" href="<?php echo publicEscape(assetUrl('assets/css/google-ads.css')); ?>">
     <?php endif; ?>
@@ -46,8 +49,9 @@ $adsPageAddress = googleAdsPageAddress($_SERVER, isProduction(), http_response_c
                 <a href="<?php echo publicEscape(url($path)); ?>"<?php echo $currentPage===$path?' class="active" aria-current="page"':''; ?>><?php echo $label; ?></a>
                 <?php endforeach; ?>
                 <?php // '서비스' 묶음: 링크는 목록(/services), ▾ 단추는 앱·웹 하위 메뉴(includes/Services.php에서 자동). JS 없으면 단추는 숨고 링크만 남는다 ?>
-                <div class="nav-group<?php echo $currentPage==='services'?' active':''; ?>" data-menu-name="서비스">
-                    <a class="nav-group-link<?php echo $currentPage==='services'?' active':''; ?>" href="<?php echo serviceEscape(url('services')); ?>"<?php echo $currentPage==='services'&&empty($currentServiceSlug)?' aria-current="page"':''; ?>>서비스</a>
+                <?php $servicesActive = in_array($currentPage, ['services', 'map'], true); ?>
+                <div class="nav-group<?php echo $servicesActive?' active':''; ?>" data-menu-name="서비스">
+                    <a class="nav-group-link<?php echo $servicesActive?' active':''; ?>" href="<?php echo serviceEscape(url('services')); ?>"<?php echo $currentPage==='services'&&empty($currentServiceSlug)?' aria-current="page"':''; ?>>서비스</a>
                     <button class="nav-group-toggle" type="button" aria-expanded="false" aria-controls="nav-services"><span class="sr-only">서비스 하위 메뉴 펼치기</span><span class="nav-group-caret" aria-hidden="true"></span></button>
                     <div class="nav-submenu" id="nav-services">
                         <?php foreach (siteServicesByType() as $type => $group): ?>
@@ -57,6 +61,9 @@ $adsPageAddress = googleAdsPageAddress($_SERVER, isProduction(), http_response_c
                                 <?php foreach ($group['services'] as $navService): ?>
                                 <li><a href="<?php echo serviceEscape(serviceUrl($navService)); ?>"<?php echo ($currentServiceSlug ?? '')===$navService['slug']?' aria-current="page"':''; ?>><?php echo serviceEscape($navService['name']); ?><?php if (serviceIsUpcoming($navService)): ?> <span class="nav-submenu-status"><?php echo serviceEscape(serviceOpensLabel($navService)); ?></span><?php endif; ?></a></li>
                                 <?php endforeach; ?>
+                                <?php if ($type === 'web'): ?>
+                                <li><a href="<?php echo publicEscape(url('map')); ?>"<?php echo $currentPage==='map'?' aria-current="page"':''; ?>>내 곁의 노동인권 지도</a></li>
+                                <?php endif; ?>
                             </ul>
                         </div>
                         <?php endforeach; ?>
