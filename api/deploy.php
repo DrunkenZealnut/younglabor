@@ -14,7 +14,7 @@ require_once __DIR__ . '/../includes/DeploySafety.php';
 
 $CONFIG = [
     'secret' => env('DEPLOY_SECRET', ''),
-    'repo' => 'DrunkenZealnut/younglabor',
+    'repo_id' => 1166318196,
     'branch' => 'main',
     'deploy_dir' => dirname(__DIR__),
     'log_file' => dirname(__DIR__) . '/deploy.log',
@@ -176,7 +176,7 @@ $pusher = $data['pusher']['name'] ?? 'unknown';
 deployLog("Deploy started - push by $pusher");
 
 // GitHub에서 최신 코드 ZIP 다운로드
-$zipUrl = "https://api.github.com/repos/{$CONFIG['repo']}/zipball/{$CONFIG['branch']}";
+$zipUrl = "https://api.github.com/repositories/{$CONFIG['repo_id']}/zipball/{$CONFIG['branch']}";
 $tmpZip = tempnam(sys_get_temp_dir(), 'deploy_');
 $tmpDir = sys_get_temp_dir() . '/deploy_' . uniqid();
 
