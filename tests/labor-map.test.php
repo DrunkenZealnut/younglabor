@@ -212,4 +212,13 @@ $assert(!str_contains($embed, 'map/google') && !str_contains($embed, 'mock-brows
     && !str_contains($embed, 'data-map-google'), '키가 있는 서버에서도 공개 임베드는 Google 프레임을 만들 수 없습니다.');
 $assert(preg_match('~<section class="map-national"[^>]*>.*data-entry="YL-ABF5B432CB2854"(?:(?!>).)*>~s', $embed) === 1,
     '전국 상담 창구는 지역 필터가 있는 첫 응답에도 별도 표시해야 합니다.');
+$assert(str_contains($embedDefault, 'data-map-refit') && str_contains($embedDefault, '지역 맞추기'),
+    '공개 임베드에도 지역 맞추기 복귀 버튼이 있어야 합니다.');
+$mapCss = file_get_contents(__DIR__ . '/../assets/css/labor-map.css');
+$assert(!preg_match('/\[data-map-refit\]\s*\{[^}]*display\s*:\s*none/', $mapCss),
+    '좁은 화면이나 모바일에서도 지역 맞추기 버튼을 CSS로 숨기지 않아야 합니다.');
+$assert(laborMapProject(36.35225, 127.38651) !== laborMapProject(36.35232, 127.38589),
+    '가까운 서로 다른 건물은 SVG 투영 좌표에서 구분되어야 합니다.');
+$assert(laborMapProject(33.4996, 126.5312) === laborMapProject(33.4996, 126.5312),
+    '같은 좌표는 동일한 SVG 투영 좌표를 유지해야 합니다.');
 echo "노동인권 지도 공개 목록 검증 통과 (" . count($catalog) . "곳, 공개 좌표 " . count($embedPins[1]) . "곳)\n";

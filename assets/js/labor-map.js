@@ -87,6 +87,8 @@
     const pinOptions = find('[data-map-pin-options]');
     const officeLegend = find('[data-map-office-legend]');
     const pageSize = embedded ? 5 : 10;
+    const MAX_NATIVE_ZOOM = 200;
+    const REGION_FIT_MAX_ZOOM = 10;
     let region = explorer.dataset.region;
     let topic = explorer.dataset.topic;
     let showing = pageSize;
@@ -266,7 +268,7 @@
         syncGoogle();
     }
 
-    function changeFilters(camera = null) {
+    function changeFilters(camera = region ? 'region' : null) {
         showing = pageSize;
         pinChoices.hidden = true;
         render(camera);
@@ -320,7 +322,7 @@
         const right = Math.max(...xs);
         const top = Math.min(...ys);
         const bottom = Math.max(...ys);
-        setZoom(Math.min(720 / (right - left + 60), 645 / (bottom - top + 64)),
+        setZoom(Math.min(REGION_FIT_MAX_ZOOM, 720 / (right - left + 60), 645 / (bottom - top + 64)),
             anchor ?? [(left + right) / 2, (top + bottom) / 2]);
     }
 
@@ -337,10 +339,16 @@
             pin.querySelector('[data-map-pin-symbol]').setAttribute('transform', 'scale(' + 1 / scale + ')');
             pin.querySelector('.map-pin-count').textContent = group.length > 1 ? group.length : '';
             pin.toggleAttribute('data-group', group.length > 1);
+            const zoomPlan = group.length > 1
+                ? window.planNativeClusterZoom(group.map(({ id: member }) => {
+                    const [x, y] = pointOf(pins.get(member));
+                    return { x, y };
+                }), zoom, { maxZoom: MAX_NATIVE_ZOOM })
+                : null;
             const { kind, label } = window.describeMapPinGroup(group.map(({ id: member }) => ({
                 name: entriesById.get(member).name, office: Boolean(entriesById.get(member).officeRegion),
                 accuracy: pins.get(member).dataset.pinAccuracy,
-            })));
+            })), zoomPlan ? { canZoom: zoomPlan.action === 'zoom', sameLocation: !zoomPlan.distinct } : undefined);
             pin.dataset.pinKind = kind;
             pin.setAttribute('aria-label', label);
             nativeGroups.set(id, group.map(point => point.id));
@@ -397,8 +405,34 @@
         buttons[0].focus();
     }
 
+    function activateNativePin(id) {
+        const ids = nativeGroups.get(id);
+        if (!ids?.length) return;
+        if (ids.length === 1) {
+            pickPins(ids);
+            return;
+        }
+        const plan = window.planNativeClusterZoom(ids.map(member => {
+            const [x, y] = pointOf(pins.get(member));
+            return { x, y };
+        }), zoom, { maxZoom: MAX_NATIVE_ZOOM });
+        if (plan.action !== 'zoom') {
+            pickPins(ids);
+            return;
+        }
+        const hadFocus = document.activeElement === pins.get(id);
+        pinChoices.hidden = true;
+        setZoom(plan.zoom, plan.center);
+        const visibleFromGroup = ids.filter(member => nativeGroups.has(member));
+        find('[data-map-announcement]').textContent = '선택한 묶음 위치로 확대했어요. 핀 ' + visibleFromGroup.length + '개가 표시됩니다.';
+        if (hadFocus) {
+            const target = pins.get(id)?.hidden ? pins.get(visibleFromGroup[0]) : pins.get(id);
+            target?.focus({ preventScroll: true });
+        }
+    }
+
     function setZoom(next, anchor = center) {
-        zoom = Math.max(1, Math.min(10, next));
+        zoom = Math.max(1, Math.min(MAX_NATIVE_ZOOM, next));
         const halfWidth = 360 / zoom;
         const halfHeight = 322.5 / zoom;
         center = [
@@ -408,8 +442,8 @@
         svg.setAttribute('viewBox', [center[0] - halfWidth, center[1] - halfHeight, halfWidth * 2, halfHeight * 2].join(' '));
         svg.toggleAttribute('data-zoomed', zoom > 1);
         svg.toggleAttribute('data-show-pins', Boolean(region) || zoom > 1);
-        zoomIn.disabled = zoom === 10;
-        zoomOut.disabled = zoom === 1;
+        zoomIn.disabled = zoom >= MAX_NATIVE_ZOOM;
+        zoomOut.disabled = zoom <= 1;
         drawNativePins();
     }
 
@@ -438,8 +472,8 @@
         if (hadFocus) focusMapTitle();
     });
     for (const button of all('.map-region-chip')) button.addEventListener('click', () => setRegion(button.dataset.mapRegionButton));
-    for (const [id, pin] of pins) mapButton(pin, () => pickPins(nativeGroups.get(id)));
-    for (const [code, boundary] of boundaries) boundary.addEventListener('click', () => { if (!isDragging) setRegion(code); });
+    for (const [id, pin] of pins) mapButton(pin, () => activateNativePin(id));
+    for (const [code, boundary] of boundaries) boundary.addEventListener('click', () => { if (!isDragging && code !== region) setRegion(code); });
     search.addEventListener('input', () => changeFilters());
     regionSelect.addEventListener('change', () => setRegion(regionSelect.value));
     visitOnly?.addEventListener('change', () => changeFilters());
@@ -485,12 +519,16 @@
         setRegion(entry.officeRegion || entry.regions[0], entry);
     });
     zoomIn.addEventListener('click', () => {
+        pinChoices.hidden = true;
         const pin = selected ? pins.get(selected.id) : null;
         const area = svgRegions.find(button => button.dataset.mapRegionButton === region);
         const anchor = pin || area;
         setZoom(zoom * 1.45, zoom === 1 && anchor ? pointOf(anchor) : center);
     });
-    zoomOut.addEventListener('click', () => setZoom(zoom / 1.45 < 1.01 ? 1 : zoom / 1.45));
+    zoomOut.addEventListener('click', () => {
+        pinChoices.hidden = true;
+        setZoom(zoom / 1.45 < 1.01 ? 1 : zoom / 1.45);
+    });
     svg.setAttribute('tabindex', '0');
     svg.addEventListener('keydown', event => {
         if (event.target !== svg) return;
@@ -768,6 +806,8 @@
                 updatePinSummary();
             } else if (browserGeocoding && googleState === 'ready' && data.type === 'lookup') {
                 applyBrowserLookup(data);
+            } else if (data.type === 'zoom' && googleState === 'ready' && googleLayer.classList.contains('is-active')) {
+                pinChoices.hidden = true;
             } else if (data.type === 'pick' && googleState === 'ready' && googleLayer.classList.contains('is-active')
                 && Array.isArray(data.ids) && data.ids.length > 0 && data.ids.length <= googleVisibleIds.length
                 && data.ids.every(id => googleVisibleIds.includes(id) && (pins.has(id) || googleAccuracy.has(id)))) {

@@ -7,6 +7,7 @@
     const pinCount = Object.keys(locations).length;
     const origin = window.location.origin;
     const channel = 'younglabor-regional-map';
+    const MAX_GOOGLE_ZOOM = 17;
     const report = (type, fields = {}) => window.parent.postMessage({ channel, type, ...fields }, origin);
     let state = { region: '', ids: [], selected: null, camera: null };
     let scriptStarted = false;
@@ -17,6 +18,8 @@
     let lastRegion;
     let failed = false;
     let cameraChosen = false;
+    let cancelPendingZoom = null;
+    let focusAfterZoomId = null;
 
     const browserLookup = window.createBrowserMapGeocoder?.({ candidates, areas, report, onPoint: (id, point) => {
         const { name, region, office } = candidates[id];
@@ -33,7 +36,11 @@
         if (state.camera === 'pin' && !pins[state.selected]) state.camera = null;
     };
     container.addEventListener('pointerdown', keepCamera, true);
-    container.addEventListener('wheel', keepCamera, { capture: true, passive: true });
+    container.addEventListener('wheel', () => {
+        cancelPendingZoom?.();
+        cancelPendingZoom = null;
+        keepCamera();
+    }, { capture: true, passive: true });
     container.addEventListener('keydown', event => {
         if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', '+', '-', '=', 'Enter', ' '].includes(event.key)) keepCamera();
     }, true);
@@ -113,21 +120,28 @@
             const { north, south, east, west } = areas[state.region];
             map = new api.Map(container, {
                 center: { lat: (north + south) / 2, lng: (east + west) / 2 }, zoom: 8,
-                maxZoom: 17, gestureHandling: 'cooperative', streetViewControl: false,
+                maxZoom: MAX_GOOGLE_ZOOM, gestureHandling: 'cooperative', streetViewControl: false,
                 mapTypeControl: false, fullscreenControl: false, clickableIcons: false,
             });
             overlay = createPins();
             overlay.setMap(map);
             google.maps.event.addListenerOnce(map, 'tilesloaded', () => report('ready'));
+            google.maps.event.addListener?.(map, 'idle', () => overlay?.draw());
         }
         const pointIds = state.ids.filter(id => Object.hasOwn(pins, id));
         const selectedPin = pins[state.selected];
         const view = [state.region, ...pointIds].join('|');
         if (state.camera === 'pin' && selectedPin) {
+            cancelPendingZoom?.();
+            cancelPendingZoom = null;
+            focusAfterZoomId = null;
             if (state.region !== lastRegion) map.setZoom(14);
             map.setCenter(selectedPin);
             cameraChosen = true;
         } else if (state.region && (view !== lastView || state.camera === 'region') && (!pointsChanged || !cameraChosen)) {
+            cancelPendingZoom?.();
+            cancelPendingZoom = null;
+            focusAfterZoomId = null;
             cameraChosen = false;
             if (pointIds.length === 1) {
                 map.setCenter(pins[pointIds[0]]);
@@ -138,6 +152,8 @@
                 map.fitBounds(bounds, 42);
             }
         } else if (!pointsChanged && selectedPin && state.selected !== overlay.selected) {
+            cancelPendingZoom?.();
+            cancelPendingZoom = null;
             map.panTo(selectedPin);
             cameraChosen = true;
         }
@@ -146,6 +162,61 @@
         if (!(state.camera === 'pin' && state.selected && !selectedPin)) state.camera = null;
         overlay.selected = selectedPin ? state.selected : null;
         overlay.draw();
+    }
+
+    function activateGroup(ids, sourceButton) {
+        if (!ids.length) return;
+        if (ids.length === 1) {
+            report('pick', { ids });
+            return;
+        }
+        const groupPins = ids.map(id => pins[id]).filter(Boolean);
+        const currentZoom = map?.getZoom?.();
+        const plan = window.planGoogleClusterZoom(groupPins, currentZoom, MAX_GOOGLE_ZOOM);
+        if (plan.action !== 'zoom') {
+            report('pick', { ids });
+            return;
+        }
+        cancelPendingZoom?.();
+        cancelPendingZoom = null;
+        cameraChosen = true;
+        focusAfterZoomId = document.activeElement === sourceButton ? ids[0] : null;
+        report('zoom');
+        const bounds = new google.maps.LatLngBounds();
+        for (const pin of groupPins) bounds.extend(pin);
+        let settled = false;
+        let timer;
+        let idleListener;
+        const cleanup = () => {
+            settled = true;
+            clearTimeout(timer);
+            if (idleListener) google.maps.event?.removeListener?.(idleListener);
+            idleListener = null;
+        };
+        const enforceMinZoom = () => {
+            if (settled) return;
+            cleanup();
+            cancelPendingZoom = null;
+            const nextZoom = map.getZoom?.();
+            if (plan.minZoom !== null && Number.isFinite(nextZoom) && nextZoom < plan.minZoom) {
+                map.setCenter(plan.center);
+                map.setZoom(plan.minZoom);
+            }
+            overlay?.draw();
+        };
+        cancelPendingZoom = cleanup;
+        idleListener = google.maps.event?.addListenerOnce?.(map, 'idle', enforceMinZoom);
+        map.fitBounds(bounds, 56);
+        const immediateZoom = map.getZoom?.();
+        if (plan.minZoom !== null && Number.isFinite(immediateZoom) && immediateZoom >= plan.minZoom) {
+            cleanup();
+            cancelPendingZoom = null;
+            overlay?.draw();
+        } else if (!idleListener) {
+            enforceMinZoom();
+        } else {
+            timer = setTimeout(enforceMinZoom, 300);
+        }
     }
 
     function createPins() {
@@ -166,41 +237,56 @@
                 const point = projection.fromLatLngToDivPixel(new google.maps.LatLng(pin.lat, pin.lng));
                 if (point) points.push({ id, x: point.x, y: point.y });
             }
+            const currentZoom = map?.getZoom?.();
             const visible = new Set();
             for (const group of window.groupMapPins(points)) {
                 const [anchor] = group;
                 const ids = group.map(point => point.id);
                 const key = ids.join('|');
                 visible.add(key);
+                const zoomPlan = group.length > 1
+                    ? window.planGoogleClusterZoom(ids.map(id => pins[id]).filter(Boolean), currentZoom, MAX_GOOGLE_ZOOM)
+                    : null;
+                const { kind, label } = window.describeMapPinGroup(
+                    ids.map(id => ({ ...pins[id], google: Object.hasOwn(candidates, id) })),
+                    zoomPlan ? { canZoom: zoomPlan.action === 'zoom', sameLocation: !zoomPlan.distinct } : undefined
+                );
                 let button = buttons.get(key);
                 if (!button) {
                     button = document.createElement('button');
                     button.type = 'button';
-                    const { kind, label } = window.describeMapPinGroup(ids.map(id => ({ ...pins[id], google: Object.hasOwn(candidates, id) })));
                     button.className = 'map-place-pin ' + kind + '-pin';
                     const badge = document.createElement('span');
                     badge.setAttribute('aria-hidden', 'true');
                     badge.textContent = group.length > 1 ? group.length : '•';
                     button.append(badge);
                     button.toggleAttribute('data-group', group.length > 1);
-                    button.setAttribute('aria-label', label);
                     api.OverlayView.preventMapHitsFrom(button);
                     button.addEventListener('click', event => {
                         event.stopPropagation();
-                        report('pick', { ids });
+                        activateGroup(ids, button);
                     });
                     buttons.set(key, button);
                     layer.element.append(button);
                 }
+                button.setAttribute('aria-label', label);
                 button.style.left = anchor.x + 'px';
                 button.style.top = anchor.y + 'px';
                 button.setAttribute('aria-pressed', String(ids.includes(layer.selected)));
             }
+            let removedFocused = false;
             for (const [key, button] of buttons) {
                 if (!visible.has(key)) {
+                    if (document.activeElement === button) removedFocused = true;
                     button.remove();
                     buttons.delete(key);
                 }
+            }
+            if (focusAfterZoomId && (removedFocused || document.activeElement === document.body)) {
+                const target = buttons.get(focusAfterZoomId)
+                    ?? Array.from(buttons.entries()).find(([key]) => key.split('|').includes(focusAfterZoomId))?.[1];
+                target?.focus({ preventScroll: true });
+                focusAfterZoomId = null;
             }
         };
         return layer;

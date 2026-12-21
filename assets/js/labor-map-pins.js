@@ -1,6 +1,8 @@
 (() => {
     'use strict';
 
+    const DISTINCT_EPSILON = 1e-6;
+
     // Anchor the group on a real pin and keep every member available for selection.
     function groupMapPins(points) {
         const groups = [];
@@ -12,7 +14,62 @@
         return groups;
     }
 
-    function describeMapPinGroup(pins) {
+    function planNativeClusterZoom(points, currentZoom, options = {}) {
+        if (!Array.isArray(points) || points.length < 2) return { action: 'pick', distinct: false };
+        const { width = 720, height = 645, maxZoom = 200, paddingRatio = 0.55, minZoomFactor = 1.5 } = options;
+        let minX = Infinity;
+        let maxX = -Infinity;
+        let minY = Infinity;
+        let maxY = -Infinity;
+        for (const point of points) {
+            if (point.x < minX) minX = point.x;
+            if (point.x > maxX) maxX = point.x;
+            if (point.y < minY) minY = point.y;
+            if (point.y > maxY) maxY = point.y;
+        }
+        const spanX = maxX - minX;
+        const spanY = maxY - minY;
+        const center = [(minX + maxX) / 2, (minY + maxY) / 2];
+        const distinct = spanX > DISTINCT_EPSILON || spanY > DISTINCT_EPSILON;
+        if (!distinct || currentZoom >= maxZoom - DISTINCT_EPSILON) {
+            return { action: 'choices', distinct, center };
+        }
+        const fitX = spanX > DISTINCT_EPSILON ? (width * paddingRatio) / spanX : maxZoom;
+        const fitY = spanY > DISTINCT_EPSILON ? (height * paddingRatio) / spanY : maxZoom;
+        const targetZoom = Math.min(maxZoom, Math.max(Math.min(fitX, fitY), currentZoom * minZoomFactor));
+        if (targetZoom <= currentZoom + DISTINCT_EPSILON) {
+            return { action: 'choices', distinct, center };
+        }
+        return { action: 'zoom', zoom: targetZoom, center, distinct };
+    }
+
+    function planGoogleClusterZoom(points, currentZoom, maxZoom = 17) {
+        if (!Array.isArray(points) || points.length < 2) return { action: 'pick', distinct: false };
+        let south = Infinity;
+        let north = -Infinity;
+        let west = Infinity;
+        let east = -Infinity;
+        for (const point of points) {
+            if (point.lat < south) south = point.lat;
+            if (point.lat > north) north = point.lat;
+            if (point.lng < west) west = point.lng;
+            if (point.lng > east) east = point.lng;
+        }
+        const distinct = (north - south) > DISTINCT_EPSILON || (east - west) > DISTINCT_EPSILON;
+        const center = { lat: (south + north) / 2, lng: (west + east) / 2 };
+        if (!distinct || (Number.isFinite(currentZoom) && currentZoom >= maxZoom)) {
+            return { action: 'choices', distinct, center };
+        }
+        return {
+            action: 'zoom',
+            distinct,
+            bounds: { south, north, west, east },
+            center,
+            minZoom: Number.isFinite(currentZoom) ? Math.min(maxZoom, currentZoom + 1) : null,
+        };
+    }
+
+    function describeMapPinGroup(pins, options = {}) {
         const officeCount = pins.filter(pin => pin.office).length;
         const visitCount = pins.length - officeCount;
         const kind = officeCount ? (visitCount ? 'mixed' : 'office') : 'visit';
@@ -22,10 +79,18 @@
             const precision = accuracy === 'complex' ? '단지 위치' : accuracy ? '건물 위치' : '';
             return { kind, label: name + place + (precision ? ' · ' + (google ? 'Google 주소 ' : '') + precision : '') };
         }
-        const counts = [visitCount ? '방문 장소 ' + visitCount + '곳' : '', officeCount ? '사무실 주소 ' + officeCount + '곳' : ''];
-        return { kind, label: '가까운 ' + counts.filter(Boolean).join(' · ') };
+        const counts = [visitCount ? '방문 장소 ' + visitCount + '곳' : '', officeCount ? '사무실 주소 ' + officeCount + '곳' : '']
+            .filter(Boolean).join(' · ');
+        if (options.canZoom === true) {
+            return { kind, label: '가까운 ' + counts + ' · 확대해서 보기' };
+        }
+        if (options.canZoom === false) {
+            return { kind, label: (options.sameLocation ? '같은 위치 ' : '가까운 ') + counts + ' · 기관 선택' };
+        }
+        return { kind, label: '가까운 ' + counts };
     }
 
-    if (typeof module === 'object' && module.exports) module.exports = { groupMapPins, describeMapPinGroup };
-    else Object.assign(window, { groupMapPins, describeMapPinGroup });
+    const exports = { groupMapPins, describeMapPinGroup, planNativeClusterZoom, planGoogleClusterZoom };
+    if (typeof module === 'object' && module.exports) module.exports = exports;
+    else Object.assign(window, exports);
 })();
