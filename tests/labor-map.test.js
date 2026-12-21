@@ -2,6 +2,8 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { searchKey, matches, distanceKm, distanceOrder, density } = require('../assets/js/labor-map.js');
 const catalog = require('../includes/labor-map/organizations.json');
+const offices = require('../includes/labor-map/offices.json');
+const googleOnly = require('../includes/labor-map/browser-geocoding.json');
 const { exceptionRecord } = require('./support/labor-map-diagnostics.cjs');
 
 test('지도 예외 진단에는 프레임·분류·소스 위치만 남긴다', () => {
@@ -72,4 +74,36 @@ test('공개 좌표로만 직선거리를 계산하고 좌표 없는 항목은 �
     assert(km > 100 && km < 110);
     const distances = new Map([[near.id, 0], [far.id, km]]);
     assert.deepEqual([regional, far, near].sort((a, b) => distanceOrder(a, b, distances)), [near, far, regional]);
+});
+
+test('공개 기관 302곳·공개 좌표 214곳 구성과 Google 전용 36곳 미포함을 검증한다', () => {
+    const { describeMapPinGroup } = require('../assets/js/labor-map-pins.js');
+    assert.equal(catalog.length, 302);
+    assert.equal(Object.keys(offices).length, 135);
+    const publicPinIds = new Set();
+    for (const entry of catalog) {
+        const point = entry.point || offices[entry.id]?.point || null;
+        if (point) publicPinIds.add(entry.id);
+    }
+    assert.equal(publicPinIds.size, 214);
+    assert.equal(Object.keys(googleOnly).length, 36);
+    for (const id of Object.keys(googleOnly)) {
+        assert(!publicPinIds.has(id), 'Google 전용 좌표 ID는 공개 핀에 포함되지 않는다: ' + id);
+    }
+    const officeEntries = catalog.filter(entry => entry.channel === 'office');
+    assert.equal(officeEntries.length, 20);
+    assert.equal(catalog.filter(entry => entry.name === '여주시노동권익센터').length, 1);
+    const yeoju = catalog.find(entry => entry.id === 'HB-260000-17');
+    assert(matches({ ...yeoju, search: searchKey(yeoju.name + ' ' + offices[yeoju.id].address) }, [searchKey('여주')], '41', ''));
+    assert(!matches({ ...yeoju, search: searchKey(yeoju.name) }, [], '41', 'wages'));
+    const eumseong = catalog.find(entry => entry.id === 'YL-A1558B5A508C52');
+    assert(matches({ ...eumseong, search: searchKey(eumseong.name + ' ' + offices[eumseong.id].address) }, [searchKey('음성')], '43', ''));
+    assert.deepEqual(describeMapPinGroup([{ name: '용산구 노동자종합지원센터', office: true, accuracy: 'building' }]), {
+        kind: 'office',
+        label: '용산구 노동자종합지원센터 사무실 주소 · 방문 전 전화 확인 · 건물 위치',
+    });
+    assert.equal(describeMapPinGroup([
+        { name: '방문처', office: false },
+        { name: '사무실', office: true },
+    ]).kind, 'mixed');
 });
