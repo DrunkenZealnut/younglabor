@@ -18,7 +18,20 @@
     let failed = false;
     let cameraChosen = false;
 
-    const keepCamera = () => { cameraChosen = true; };
+    const browserLookup = window.createBrowserMapGeocoder?.({ candidates, areas, report, onPoint: (id, point) => {
+        const { name, region } = candidates[id];
+        if (point) pins[id] = { name, region, ...point };
+        else delete pins[id];
+        if (api && state.region === region) {
+            try { updateMap(true); } catch { fail(); }
+        }
+        report('accuracy', { id, accuracy: point?.accuracy ?? null });
+    } });
+
+    const keepCamera = () => {
+        cameraChosen = true;
+        if (state.camera === 'pin' && !pins[state.selected]) state.camera = null;
+    };
     container.addEventListener('pointerdown', keepCamera, true);
     container.addEventListener('wheel', keepCamera, { capture: true, passive: true });
     container.addEventListener('keydown', event => {
@@ -27,6 +40,7 @@
 
     function fail() {
         failed = true;
+        browserLookup?.('', []);
         report('error');
     }
 
@@ -41,11 +55,11 @@
     };
 
     window.addEventListener('message', event => {
-        if (event.source !== window.parent || event.origin !== origin) return;
+        if (failed || event.source !== window.parent || event.origin !== origin) return;
         const message = event.data;
         if (message?.channel !== channel) return;
         if (message.type === 'points') {
-            applyGoogleCoordinates(message);
+            if (!browserLookup) applyGoogleCoordinates(message);
             return;
         }
         const camera = message?.camera ?? null;
@@ -68,6 +82,9 @@
         }
         if (api) {
             try { updateMap(); } catch { fail(); }
+        }
+        if (!failed && browserLookup) {
+            browserLookup(message.geocode === true && map ? state.region : '', state.ids, message.retry === true);
         }
     });
     report('init');

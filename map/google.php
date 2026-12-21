@@ -2,7 +2,8 @@
 require_once __DIR__ . '/../includes/LaborMap.php';
 require_once __DIR__ . '/../includes/LaborMapGeocoding.php';
 
-$key = laborMapGoogleKey();
+$geocodingMode = laborMapGeocodingMode();
+$key = $geocodingMode === 'browser' ? laborMapBrowserGeocodingKey() : laborMapGoogleKey();
 header('Cache-Control: private, no-store');
 header('Permissions-Policy: geolocation=()');
 header('Referrer-Policy: strict-origin-when-cross-origin');
@@ -20,12 +21,13 @@ $apiSource = 'https://maps.googleapis.com/maps/api/js?' . http_build_query([
     'language' => 'ko', 'region' => 'KR', 'auth_referrer_policy' => 'origin',
 ], '', '&', PHP_QUERY_RFC3986);
 $catalog = laborMapOrganizations();
-$approved = laborMapGeocodingApproved(laborMapGeocodingDirectory(), $catalog);
+$approved = $geocodingMode === 'server' ? laborMapGeocodingApproved(laborMapGeocodingDirectory(), $catalog) : [];
 $pinData = ['areas' => array_map('laborMapRegionBounds', laborMapRegions()),
     'pins' => laborMapGoogleCatalog($catalog), 'candidates' => []];
 foreach (laborMapGeocodingCandidates($catalog) as $id => $entry) {
     if (isset($approved[$id])) $pinData['candidates'][$id] = ['name' => $entry['name'], 'region' => $entry['regions'][0]];
 }
+if ($geocodingMode === 'browser') $pinData['candidates'] = laborMapBrowserGeocodingCandidates($catalog);
 ?>
 <!doctype html>
 <html lang="ko">
@@ -53,6 +55,9 @@ foreach (laborMapGeocodingCandidates($catalog) as $id => $entry) {
     echo json_encode($pinData, JSON_HEX_TAG | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 ?></script>
 <script src="<?php echo publicEscape(assetUrl('assets/js/labor-map-pins.js')); ?>" defer></script>
+<?php if ($geocodingMode === 'browser'): ?>
+<script src="<?php echo publicEscape(assetUrl('assets/js/labor-map-geocoder.js')); ?>" defer></script>
+<?php endif; ?>
 <script src="<?php echo publicEscape(assetUrl('assets/js/labor-map-google.js')); ?>" defer></script>
 </body>
 </html>

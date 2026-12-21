@@ -6,11 +6,15 @@ header('Cache-Control: private, no-store');
 header('Content-Type: application/json; charset=utf-8');
 header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
 header('X-Content-Type-Options: nosniff');
-$directory = laborMapGeocodingDirectory();
-if ($directory === null || laborMapGoogleKey() === null || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
+if (laborMapGeocodingMode() !== 'server' || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
     || ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') !== 'same-origin'
     || ($_SERVER['HTTP_SEC_FETCH_DEST'] ?? '') !== 'empty'
     || ($_SERVER['CONTENT_TYPE'] ?? '') !== 'application/json') {
+    http_response_code(404);
+    exit;
+}
+$directory = laborMapGeocodingDirectory();
+if ($directory === null) {
     http_response_code(404);
     exit;
 }

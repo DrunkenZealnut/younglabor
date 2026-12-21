@@ -14,6 +14,40 @@ $busan = $candidates['YL-9AC8D10F5BC052'];
 $ulsan = $candidates['YL-307B138D1BD75C'];
 $area = laborMapRegionBounds(laborMapRegions()['26']);
 $address = laborMapGeocodingRoadAddress($busan);
+$browser = laborMapBrowserGeocodingCandidates($catalog);
+assertGeocode(array_keys($browser) === array_keys($candidates), 'Review every confirmed visit without a public coordinate.');
+$accuracyCounts = array_count_values(array_column($browser, 'accuracy'));
+assertGeocode(($accuracyCounts['complex'] ?? 0) === 12 && ($accuracyCounts['building'] ?? 0) === 24, 'Retain the reviewed accuracy split.');
+assertGeocode(count(array_unique(array_column($browser, 'placeId'))) === 36, 'Use distinct reviewed Place IDs.');
+assertGeocode(array_keys($browser[$busan['id']]) === ['name', 'region', 'placeId', 'accuracy', 'address', 'provinces'],
+    'The browser sends only reviewed Place IDs and keeps address checks in the frame.');
+assertGeocode($browser['YL-2F6186301D3951']['address']['district'] === '청주시 청원구 오창읍',
+    'Validate administrative levels present in the exact public address.');
+$changed = $busan;
+$changed['address'] .= ' (변경)';
+assertGeocode(laborMapBrowserGeocodingCandidates([$changed]) === [], 'An address change requires a new review.');
+
+$settings = ['LABOR_MAP_GOOGLE_ENABLED', 'LABOR_MAP_GOOGLE_BROWSER_KEY',
+    'LABOR_MAP_GOOGLE_BROWSER_GEOCODING_ENABLED', 'LABOR_MAP_GOOGLE_BROWSER_GEOCODING_KEY'];
+$previousSettings = array_map('getenv', $settings);
+try {
+    putenv($settings[0] . '=1');
+    putenv($settings[1] . '=SyntheticMapKey');
+    putenv($settings[2] . '=0');
+    putenv($settings[3] . '=SyntheticGeocodingKey');
+    assertGeocode(laborMapGeocodingMode() === 'server', 'A dedicated key alone does not enable browser geocoding.');
+    putenv($settings[2] . '=1');
+    assertGeocode(laborMapGeocodingMode() === 'browser', 'The feature flag and a separate browser key select browser mode.');
+    putenv($settings[3] . '=SyntheticMapKey');
+    assertGeocode(laborMapGeocodingMode() === null, 'Reject the existing key without falling back to the server.');
+    putenv($settings[3] . '=SyntheticGeocodingKey');
+    putenv($settings[0] . '=0');
+    assertGeocode(laborMapGeocodingMode() === null, 'Geocoding requires the Google map to be enabled.');
+} finally {
+    foreach ($settings as $index => $setting) {
+        putenv($previousSettings[$index] === false ? $setting : $setting . '=' . $previousSettings[$index]);
+    }
+}
 assertGeocode($address['query'] === '부산광역시 부산진구 중앙대로 899', 'Send the street address without floor information.');
 assertGeocode(laborMapGeocodingRoadAddress($ulsan)['query'] === '울산광역시 동구 명덕로 19', 'Send the confirmed visit address.');
 $answer = [

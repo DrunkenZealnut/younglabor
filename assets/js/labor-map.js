@@ -70,6 +70,7 @@
     const mapTitle = find('[data-map-title]');
     const refit = find('[data-map-refit]');
     const googleLayer = find('[data-map-google-src]');
+    const browserGeocoding = googleLayer?.hasAttribute('data-map-browser-geocoding');
     const provider = find('[data-map-provider]');
     const geocodingStatus = find('[data-map-geocoding-status]');
     const geocodingRetry = find('[data-map-geocoding-retry]');
@@ -245,7 +246,11 @@
         } else {
             changeFilters(camera);
         }
-        if (code && !entry) loadGoogleCoordinates(true);
+        if (code && !entry) {
+            if (browserGeocoding) {
+                if (repeated) syncGoogle(true);
+            } else loadGoogleCoordinates(true);
+        }
         if (entry) {
             entry.element.open = true;
             focusMapTitle();
@@ -516,7 +521,7 @@
         });
     }
 
-    function syncGoogle() {
+    function syncGoogle(retry = false) {
         if (!googleLayer) return;
         const show = Boolean(region) && !layout.hasAttribute('data-list-view') && !useNative;
         if (provider) provider.hidden = !region || googleState !== 'ready';
@@ -554,18 +559,19 @@
         } else if (googleTimer === undefined) {
             googleTimer = setTimeout(googleFailed, 10000);
         }
-        if (!googleFrame || googleState === 'loading' || (region && !show)) return;
+        if (!googleFrame || googleState === 'loading' || (region && !show && !browserGeocoding)) return;
         const ids = show ? googleVisibleIds : [];
         const message = { channel: googleChannel, type: 'update', region: show ? region : '', ids,
             selected: ids.includes(selected?.id) ? selected.id : null };
+        if (browserGeocoding) message.geocode = active;
         const signature = JSON.stringify(message);
-        if (signature !== googleSignature || googleCamera !== null) {
+        if (signature !== googleSignature || googleCamera !== null || retry) {
             googleSignature = signature;
             // The opaque frame receives public IDs and the requested camera action.
-            googleFrame.contentWindow.postMessage({ ...message, camera: googleCamera }, '*');
+            googleFrame.contentWindow.postMessage({ ...message, camera: googleCamera, retry }, '*');
             googleCamera = null;
         }
-        if (active) loadGoogleCoordinates();
+        if (active && !browserGeocoding) loadGoogleCoordinates();
     }
 
     function remainingGoogleCount(lookup) {
@@ -589,8 +595,9 @@
             if (remaining && lookup?.loading) {
                 message = '추가 위치를 확인하고 있어요.';
             } else if (remaining && status && status !== 'complete') {
-                const detail = block?.status === 'quota' ? '오늘 주소 조회 한도에 도달했어요.'
-                    : block ? 'Google 주소 조회가 일시적으로 제한됐어요.'
+                const detail = status === 'limit' ? '이 화면의 주소 조회 한도에 도달했어요.'
+                    : block?.status === 'quota' ? '오늘 주소 조회 한도에 도달했어요.'
+                    : block?.status === 'throttled' ? 'Google 주소 조회가 일시적으로 제한됐어요.'
                     : canRetryGoogle(status) ? '추가 위치를 다시 조회할 수 있어요.'
                     : 'Google 주소 조회를 사용할 수 없어요.';
                 message = detail + ' 아직 확인하지 못한 ' + remaining + '곳의 공개 방문 주소는 목록에서 볼 수 있어요.';
@@ -675,13 +682,17 @@
         googleLayer.inert = true;
         nativeLayer.classList.remove('is-covered');
         updatePinSummary();
+        renderGeocodingStatus();
         const note = find('[data-map-google-status]');
         note.textContent = 'Google 지도를 열 수 없어 자체 지도를 표시해요.';
         drawNativePins();
     }
 
     if (googleLayer) {
-        geocodingRetry?.addEventListener('click', () => loadGoogleCoordinates(true));
+        geocodingRetry?.addEventListener('click', () => {
+            if (browserGeocoding) syncGoogle(true);
+            else loadGoogleCoordinates(true);
+        });
         provider?.addEventListener('click', () => {
             useNative = !useNative;
             provider.textContent = useNative ? 'Google 지도 보기' : '자체 지도 보기';
@@ -701,12 +712,32 @@
                 syncGoogle();
             } else if (data.type === 'error') {
                 googleFailed();
+            } else if (browserGeocoding && googleState === 'ready' && data.type === 'accuracy') {
+                if (!entriesById.get(data.id)?.googlePin) return;
+                if (data.accuracy === null) googleAccuracy.delete(data.id);
+                else if (['building', 'complex'].includes(data.accuracy)) googleAccuracy.set(data.id, data.accuracy);
+                updatePinSummary();
+            } else if (browserGeocoding && googleState === 'ready' && data.type === 'lookup') {
+                applyBrowserLookup(data);
             } else if (data.type === 'pick' && googleState === 'ready' && googleLayer.classList.contains('is-active')
                 && Array.isArray(data.ids) && data.ids.length > 0 && data.ids.length <= filtered.length
                 && data.ids.every(id => filtered.some(entry => entry.id === id && (pins.has(id) || googleAccuracy.has(id))))) {
                 pickPins([...new Set(data.ids)]);
             }
         });
+    }
+
+    function applyBrowserLookup({ region: code, remaining, excluded, status, loading, retryAt }) {
+        const isCandidate = id => entriesById.get(id)?.googlePin && entriesById.get(id).regions.includes(code);
+        if (!boundaries.has(code) || !Array.isArray(remaining) || !remaining.every(isCandidate)
+            || !Array.isArray(excluded) || !excluded.every(isCandidate)
+            || ![null, 'complete', 'throttled', 'unavailable', 'auth', 'limit'].includes(status)) return;
+        googleLookups.set(code, { remaining, excluded, status, loading: loading === true });
+        if (canRetryGoogle(status) && Number.isSafeInteger(retryAt) && retryAt > Date.now()) {
+            googleCooldown = { status, retryAt };
+        }
+        updatePinSummary();
+        renderGeocodingStatus();
     }
 
     setView(explorer.dataset.view === 'list');

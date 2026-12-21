@@ -4,7 +4,12 @@ $catalog = laborMapOrganizations();
 $topics = laborMapTopics();
 $embedded = $embedded ?? false;
 $googleAvailable = !$embedded && ($googleAvailable ?? false);
-$geocoding = !$embedded && isset($geocodingDirectory) ? laborMapGeocodingApproved($geocodingDirectory, $catalog) : [];
+$geocodingMode = $googleAvailable ? ($geocodingMode ?? null) : null;
+$geocoding = match ($geocodingMode) {
+    'browser' => laborMapBrowserGeocodingCandidates($catalog),
+    'server' => laborMapGeocodingApproved(laborMapGeocodingDirectory(), $catalog),
+    default => [],
+};
 $initial = $initial ?? laborMapInitialFilters($_GET, $regions);
 $escape = 'publicEscape';
 $counts = array_fill_keys(array_keys($regions), 0);
@@ -78,7 +83,7 @@ foreach ($catalog as $entry) {
             </div>
             <p class="map-pin-summary" data-map-pin-summary hidden></p>
             <?php if ($googleAvailable): ?>
-            <p class="map-selection-help map-google-disclosure" data-map-control>지역을 열면 Google 지도에 연결돼요.<?php if ($geocoding): ?> 확인된 기관의 공개 방문 주소로 건물 위치를 조회해요.<?php endif; ?> <a href="<?php echo $escape(url('privacy') . '#labor-map-google'); ?>">청쎈 개인정보 안내</a> · <a href="https://www.google.com/intl/ko/policies/privacy/" rel="noreferrer">Google 개인정보처리방침</a> · <a href="https://www.google.com/intl/ko/help/terms_maps/" rel="noreferrer">지도 이용약관</a></p>
+            <p class="map-selection-help map-google-disclosure" data-map-control>지역을 열면 Google 지도에 연결돼요.<?php if ($geocoding): ?> 확인된 기관의 공개 장소 ID로 건물이나 단지 위치를 조회해요.<?php endif; ?> <a href="<?php echo $escape(url('privacy') . '#labor-map-google'); ?>">청쎈 개인정보 안내</a> · <a href="https://www.google.com/intl/ko/policies/privacy/" rel="noreferrer">Google 개인정보처리방침</a> · <a href="https://www.google.com/intl/ko/help/terms_maps/" rel="noreferrer">지도 이용약관</a></p>
             <p class="map-selection-help map-google-status" role="status" data-map-google-status hidden></p>
             <?php if ($geocoding): ?>
             <div class="map-selection-help map-google-status" data-map-geocoding-status hidden>
@@ -132,7 +137,7 @@ foreach ($catalog as $entry) {
                 <div class="map-compass" aria-hidden="true"><span>↑</span> N</div>
                 </div>
                 <?php if ($googleAvailable): ?>
-                <div class="map-google-layer" data-map-google-src="<?php echo $escape(url('map/google')); ?>"<?php if ($geocoding): ?> data-map-google-lookup="<?php echo $escape(url('map/geocode')); ?>"<?php endif; ?> inert></div>
+                <div class="map-google-layer" data-map-google-src="<?php echo $escape(url('map/google')); ?>"<?php if ($geocoding && $geocodingMode === 'server'): ?> data-map-google-lookup="<?php echo $escape(url('map/geocode')); ?>"<?php elseif ($geocoding): ?> data-map-browser-geocoding<?php endif; ?> inert></div>
                 <?php endif; ?>
             </div>
             <div class="map-pin-choices" data-map-pin-choices hidden>
