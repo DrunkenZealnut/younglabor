@@ -810,6 +810,18 @@
       "accuracy": "building"
     }
   },
+  "YL-730E4743CEAE5C": {
+    "region": "11",
+    "address": "서울 용산구 원효로97길 30, 2층",
+    "source": "https://www.seoullabor.or.kr/portal/cnts/selectContents.do?cntnts_id=A1000053",
+    "point": {
+      "lat": 37.5421297,
+      "lon": 126.96900501,
+      "source": "https://www.openstreetmap.org/way/815793677",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "accuracy": "building"
+    }
+  },
   "YL-77267F04443553": {
     "region": "27",
     "address": "대구광역시 서구 국채보상로38길 35",
@@ -971,20 +983,6 @@
       "accuracy": "building"
     }
   },
-  "YL-905CCBB0722454": {
-    "region": "31",
-    "address": "울산광역시 남구 삼산중로 144 노동자종합복지회관 4층",
-    "source": "https://www.uic.or.kr/welfare/info/info02.do",
-    "visit": "consult",
-    "visitSource": "https://www.uic.or.kr/welfare/info/info02.do",
-    "point": {
-      "lat": 35.5461209792904,
-      "lon": 129.336465048766,
-      "source": "https://www.data.go.kr/data/15083033/fileData.do",
-      "license": "이용허락범위 제한 없음",
-      "accuracy": "building"
-    }
-  },
   "YL-91E396FEC8E159": {
     "region": "41",
     "address": "경기도 평택시 원평2로 17, 3층",
@@ -1068,6 +1066,11 @@
       "license": "이용허락범위 제한 없음",
       "accuracy": "complex"
     }
+  },
+  "YL-A1558B5A508C52": {
+    "region": "43",
+    "address": "충북 음성군 금왕읍 무극로292번길 22, 1층",
+    "source": "https://xn--9m1by6x7ve.kr/article/3507"
   },
   "YL-A17E61F128965C": {
     "region": "47",

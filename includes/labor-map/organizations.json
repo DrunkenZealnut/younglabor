@@ -7986,7 +7986,10 @@
       "https://www.seoullabor.or.kr/portal/cnts/selectContents.do?cntnts_id=A1000082"
     ],
     "checked": "2026-12-20",
-    "topics": []
+    "topics": [],
+    "phoneLabel": "심리상담",
+    "representativePhone": "02-2199-7220",
+    "laborConsultPhone": "02-2199-7227"
   },
   {
     "public": true,
@@ -8717,6 +8720,25 @@
     "infoUrl": "https://iamworker.kr/theway",
     "sources": [
       "https://iamworker.kr/theway"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
+    "id": "YL-A1558B5A508C52",
+    "name": "음성노동인권센터",
+    "regions": [
+      "43"
+    ],
+    "category": "노동인권단체",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "",
+    "sources": [
+      "https://xn--9m1by6x7ve.kr/article/3507",
+      "https://xn--9m1by6x7ve.kr/article/3486"
     ],
     "checked": "2026-12-21",
     "topics": []

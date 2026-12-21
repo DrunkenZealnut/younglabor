@@ -92,6 +92,33 @@ $assert(str_contains($result, '사무실 주소 · 방문 전 확인') && str_co
     && !str_contains($result, '상담') && !str_contains($result, 'data-map-visit-confirmed'),
     '사무실 카드에는 기관 공식 안내와 방문 전 확인을 표시합니다.');
 
+$byId = array_column($catalog, null, 'id');
+$offices = laborMapOffices($catalog);
+$entry = $byId['YL-730E4743CEAE5C'];
+ob_start();
+require __DIR__ . '/../includes/labor-map/result.php';
+$result = ob_get_clean();
+$assert(str_contains($result, '심리상담 02-2199-7226') && str_contains($result, '대표전화 02-2199-7220')
+    && str_contains($result, '노동법률상담 02-2199-7227')
+    && str_contains($result, '원효로97길 30, 2층') && !str_contains($result, 'data-map-visit-confirmed'),
+    '용산구의 사무실 주소와 전화 용도를 각각 표시합니다.');
+$entry = $byId['YL-A1558B5A508C52'];
+ob_start();
+require __DIR__ . '/../includes/labor-map/result.php';
+$result = ob_get_clean();
+$assert(str_contains($result, '무극로292번길 22, 1층') && !str_contains($result, 'tel:')
+    && !str_contains($result, '길찾기') && !str_contains($result, 'data-map-visit-confirmed')
+    && !str_contains($result, 'data-map-show-location'),
+    '음성은 기존 조사 ID로 공개 사무실 주소만 표시합니다.');
+$entry = $byId['YL-905CCBB0722454'];
+ob_start();
+require __DIR__ . '/../includes/labor-map/result.php';
+$result = ob_get_clean();
+$assert(str_contains($result, 'tel:0522837971') && !str_contains($result, '삼산중로 144')
+    && !str_contains($result, '길찾기') && !str_contains($result, 'data-map-visit-confirmed')
+    && !str_contains($result, 'data-map-show-location') && !isset($offices[$entry['id']]),
+    '울산 남구의 기존 상담 연락처를 유지하고 사용허가 갱신을 확인하지 못한 사무실을 표시하지 않습니다.');
+
 putenv('LABOR_MAP_GOOGLE_ENABLED=0');
 putenv('LABOR_MAP_GOOGLE_BROWSER_KEY=mock-browser-key');
 $assert(laborMapGoogleKey() === null, '활성화되지 않으면 브라우저용 키를 사용하지 않아야 합니다.');

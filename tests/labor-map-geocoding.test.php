@@ -63,6 +63,16 @@ $publishedOffices = laborMapOffices($catalog);
 ksort($publishedOffices);
 assertGeocode($publishedOffices === json_decode(file_get_contents(__DIR__ . '/../includes/labor-map/offices.json'), true, 512, JSON_THROW_ON_ERROR),
     'All exported office addresses and public coordinates pass validation.');
+$browserWithOffices = laborMapBrowserGeocodingCandidates($catalog, $publishedOffices);
+$allPins = laborMapGoogleCatalog($catalog, $publishedOffices);
+foreach (['YL-82418DA1B9A95C', 'YL-9AC8D10F5BC052', 'YL-307B138D1BD75C'] as $id) {
+    assertGeocode(isset($browser[$id]) && $browserWithOffices[$id] === $browser[$id]
+        && !isset($publishedOffices[$id]) && !isset($allPins[$id]), 'Keep the existing Google-only verified visit.');
+}
+assertGeocode(($allPins['YL-730E4743CEAE5C']['office'] ?? false) === true
+    && !isset($browserWithOffices['YL-730E4743CEAE5C']), 'Use the verified Yongsan office pin without Google lookup.');
+assertGeocode(!isset($allPins['YL-A1558B5A508C52']) && !isset($browserWithOffices['YL-A1558B5A508C52']),
+    'The Eumseong office address creates no pin or geocoding request.');
 $gangneungOffice = $publishedOffices['YL-C26209A3BE1D5C'];
 assertGeocode($gangneungOffice['address'] === '강원특별자치도 강릉시 옥가로19번길 26'
     && (!isset($gangneungOffice['point'])

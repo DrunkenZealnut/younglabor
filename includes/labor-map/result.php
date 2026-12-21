@@ -10,6 +10,7 @@ $officeLabel = $officeOnly ? '사무실 주소 · 방문 전 확인' : '사무�
 $reviewedAddress = isset($entry['visitSource']) ? $entry['address'] : ($office['address'] ?? '');
 $dataSearch = implode(' ', [$entry['name'], $areaText, $entry['district'], implode(' ', $aliases), $reviewedAddress]);
 $isReport = $entry['channel'] === 'report';
+$phoneLabel = $entry['phoneLabel'] ?: ($entry['phone'] === '1350' ? '고용노동부 제도 문의' : ($isReport ? '신고 문의' : '전화'));
 $point = $entry['point'];
 $officePoint = $office['point'] ?? null;
 $attribution = $point ?? $officePoint;
@@ -57,7 +58,9 @@ $externalTarget = $embedded ? ' target="_blank" rel="noopener noreferrer"' : ' r
             </dd></div><?php endif; ?>
         </dl>
         <div class="map-result-actions">
-            <?php if ($entry['phone']): ?><a class="map-action map-action-primary" href="tel:<?php echo $escape(str_replace('-', '', $entry['phone'])); ?>"><?php echo $entry['phone'] === '1350' ? '고용노동부 제도 문의' : ($isReport ? '신고 문의' : '전화'); ?> <?php echo $escape($entry['phone']); ?></a><?php endif; ?>
+            <?php if ($entry['laborConsultPhone']): ?><a class="map-action map-action-primary" href="tel:<?php echo $escape(str_replace('-', '', $entry['laborConsultPhone'])); ?>">노동법률상담 <?php echo $escape($entry['laborConsultPhone']); ?></a><?php endif; ?>
+            <?php if ($entry['representativePhone']): ?><a class="map-action" href="tel:<?php echo $escape(str_replace('-', '', $entry['representativePhone'])); ?>">대표전화 <?php echo $escape($entry['representativePhone']); ?></a><?php endif; ?>
+            <?php if ($entry['phone']): ?><a class="map-action<?php echo $entry['laborConsultPhone'] ? '' : ' map-action-primary'; ?>" href="tel:<?php echo $escape(str_replace('-', '', $entry['phone'])); ?>"><?php echo $phoneLabel; ?> <?php echo $escape($entry['phone']); ?></a><?php endif; ?>
             <?php if ($entry['infoUrl']): ?><a class="map-action" href="<?php echo $escape($entry['infoUrl']); ?>"<?php echo $externalTarget; ?>><?php echo $officeOnly ? '기관 공식 안내' : ($isReport ? '공식 신고 안내' : '공식 상담 안내'); ?> ↗</a><?php endif; ?>
             <?php if ($directions): ?><a class="map-action" href="<?php echo $escape($directions); ?>"<?php echo $externalTarget; ?>>길찾기 ↗</a><?php endif; ?>
             <?php if ($attribution !== null || $googlePin): ?><button class="map-action" type="button" data-map-show-location data-map-control<?php if ($googlePin): ?> hidden<?php endif; ?>>지도에서 보기</button><?php endif; ?>

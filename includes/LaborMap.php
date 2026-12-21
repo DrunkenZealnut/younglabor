@@ -32,7 +32,7 @@ function laborMapUrl($value): bool
 function laborMapPublicOrganization(array $row, array $regions): ?array
 {
     $textFields = ['id', 'name', 'district', 'category', 'channel', 'visit', 'address', 'phone',
-        'audience', 'topicText', 'hours', 'cost', 'reservation', 'checked'];
+        'phoneLabel', 'representativePhone', 'laborConsultPhone', 'audience', 'topicText', 'hours', 'cost', 'reservation', 'checked'];
     if (($row['public'] ?? false) !== true) {
         return null;
     }
@@ -52,7 +52,12 @@ function laborMapPublicOrganization(array $row, array $regions): ?array
         || ($entry['visit'] === 'confirmed') !== ($entry['address'] !== '')) {
         return null;
     }
-    if ($entry['phone'] !== '' && !preg_match('/\A(?:1\d{3}|1\d{3}-\d{4}|0(?:2|[3-6]\d|70)-\d{3,4}-\d{4})\z/', $entry['phone'])) {
+    foreach (['phone', 'representativePhone', 'laborConsultPhone'] as $field) {
+        if ($entry[$field] !== '' && !preg_match('/\A(?:1\d{3}|1\d{3}-\d{4}|0(?:2|[3-6]\d|70)-\d{3,4}-\d{4})\z/', $entry[$field])) {
+            return null;
+        }
+    }
+    if (!in_array($entry['phoneLabel'], ['', '심리상담'], true) || ($entry['phoneLabel'] !== '' && $entry['phone'] === '')) {
         return null;
     }
     foreach (['regions' => array_map('strval', array_keys($regions)), 'topics' => array_keys(laborMapTopics())] as $field => $options) {
