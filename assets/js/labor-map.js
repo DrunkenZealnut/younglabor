@@ -67,6 +67,7 @@
     const layout = find('.map-layout');
     const viewToggle = find('[data-map-view-toggle]');
     const mapTitle = find('[data-map-title]');
+    const refit = find('[data-map-refit]');
     const googleLayer = find('[data-map-google-src]');
     const nativeLayer = find('[data-map-native]');
     const pinChoices = find('[data-map-pin-choices]');
@@ -87,6 +88,7 @@
     let googleFrame;
     let googleState = '';
     let googleSignature;
+    let googleCamera = null;
     let googleTimer;
     const googleChannel = 'younglabor-regional-map';
 
@@ -102,13 +104,14 @@
         for (const link of fullMapLinks) link.href = target.href;
     }
 
-    function render() {
+    function render(camera = null) {
         const tokens = search.value.trim().split(/\s+/).map(searchKey).filter(Boolean);
         const matchingTopics = entries.filter(entry => matches(entry, tokens, '', topic));
         filtered = region ? matchingTopics.filter(entry => entry.regions.includes(region)) : [...matchingTopics];
         // Keep map grouping stable when the same results are sorted by local distance.
         visiblePins = filtered.filter(entry => pins.has(entry.id));
         if (distances) filtered.sort((a, b) => distanceOrder(a, b, distances));
+        if (camera === 'pin') revealEntry(selected);
         const visible = new Set(filtered.slice(0, showing).map(entry => entry.id));
         const matching = new Set(filtered.map(entry => entry.id));
         const counts = new Map();
@@ -146,6 +149,7 @@
             ? svgRegions.find(button => button.dataset.mapRegionButton === region).dataset.label + ' 지도'
             : '전국 지도';
         layout.toggleAttribute('data-regional-view', Boolean(region));
+        refit.hidden = !region;
         const pinSummary = find('[data-map-pin-summary]');
         pinSummary.hidden = !region;
         const withoutCoordinates = filtered.length - visiblePins.length;
@@ -165,9 +169,14 @@
         }
         updateFullMapLinks();
         const view = region ? [region, ...visiblePins.map(entry => entry.id)].join('|') : '';
-        if (view !== nativeView) {
-            nativeView = view;
-            fitNativeRegion();
+        const viewChanged = view !== nativeView;
+        const anchor = camera === 'pin' && selected ? pointOf(pins.get(selected.id)) : null;
+        nativeView = view;
+        if (camera && googleLayer) googleCamera = camera;
+        if (viewChanged || camera === 'region') {
+            fitNativeRegion(anchor);
+        } else if (anchor) {
+            setZoom(zoom, anchor);
         } else {
             drawNativePins();
         }
@@ -184,22 +193,40 @@
         syncGoogle();
     }
 
-    function changeFilters() {
+    function changeFilters(camera = null) {
         showing = pageSize;
         pinChoices.hidden = true;
-        render();
+        render(camera);
     }
 
-    function setRegion(code) {
+    function setRegion(code, entry = null) {
+        const repeated = Boolean(code) && region === code;
         region = code;
         const reveal = code && (layout.hasAttribute('data-list-view') || window.innerWidth < 800);
         if (!code) setZoom(1);
         if (code) setView(false);
-        changeFilters();
-        if (reveal) mapTitle.scrollIntoView({ block: 'start' });
+        if (entry) selectEntry(entry);
+        const camera = entry ? 'pin' : code ? 'region' : null;
+        if (repeated) {
+            pinChoices.hidden = true;
+            render(camera);
+        } else {
+            changeFilters(camera);
+        }
+        if (entry) {
+            entry.element.open = true;
+            focusMapTitle();
+        } else if (reveal) {
+            mapTitle.scrollIntoView({ block: 'start' });
+        }
     }
 
-    function fitNativeRegion() {
+    function focusMapTitle() {
+        mapTitle.focus({ preventScroll: true });
+        mapTitle.scrollIntoView({ block: 'start' });
+    }
+
+    function fitNativeRegion(anchor) {
         if (!region) {
             setZoom(1);
             return;
@@ -216,7 +243,7 @@
         const top = Math.min(...ys);
         const bottom = Math.max(...ys);
         setZoom(Math.min(720 / (right - left + 60), 645 / (bottom - top + 64)),
-            [(left + right) / 2, (top + bottom) / 2]);
+            anchor ?? [(left + right) / 2, (top + bottom) / 2]);
     }
 
     function drawNativePins() {
@@ -248,10 +275,18 @@
         updateFullMapLinks();
     }
 
-    function showEntry(entry) {
+    function revealEntry(entry) {
         showing = Math.max(showing, Math.ceil((filtered.indexOf(entry) + 1) / pageSize) * pageSize);
+    }
+
+    function selectEntry(entry) {
         if (selected && selected !== entry) selected.element.open = false;
         selected = entry;
+    }
+
+    function showEntry(entry) {
+        revealEntry(entry);
+        selectEntry(entry);
         render();
         entry.element.open = true;
         const summary = entry.element.querySelector('summary');
@@ -314,11 +349,15 @@
         });
     }
 
-    for (const button of svgRegions) mapButton(button, () => setRegion(button.dataset.mapRegionButton));
+    for (const button of svgRegions) mapButton(button, () => {
+        const hadFocus = document.activeElement === button;
+        setRegion(button.dataset.mapRegionButton);
+        if (hadFocus) focusMapTitle();
+    });
     for (const button of all('.map-region-chip')) button.addEventListener('click', () => setRegion(button.dataset.mapRegionButton));
     for (const [id, pin] of pins) mapButton(pin, () => pickPins(nativeGroups.get(id)));
     for (const [code, boundary] of boundaries) boundary.addEventListener('click', () => { if (!isDragging) setRegion(code); });
-    search.addEventListener('input', changeFilters);
+    search.addEventListener('input', () => changeFilters());
     regionSelect.addEventListener('change', () => setRegion(regionSelect.value));
     for (const button of topicButtons) button.addEventListener('click', () => { topic = button.dataset.topic; changeFilters(); });
     viewToggle.addEventListener('click', () => {
@@ -326,6 +365,7 @@
         drawNativePins();
     });
     find('[data-map-reset]').addEventListener('click', () => setRegion(''));
+    refit.addEventListener('click', () => setRegion(region));
     find('[data-map-clear]').addEventListener('click', () => {
         topic = '';
         search.value = '';
@@ -342,8 +382,7 @@
         const entry = entriesById.get(event.target.dataset.entry);
         if (!entry) return;
         if (event.target.open) {
-            if (selected && selected !== entry) selected.element.open = false;
-            selected = entry;
+            selectEntry(entry);
             if (region && pins.has(entry.id)) {
                 const point = pointOf(pins.get(entry.id));
                 if (Math.abs(point[0] - center[0]) > 300 / zoom || Math.abs(point[1] - center[1]) > 270 / zoom) setZoom(zoom, point);
@@ -357,10 +396,7 @@
         const button = event.target.closest('[data-map-show-location]');
         if (!button) return;
         const entry = entriesById.get(button.closest('[data-entry]').dataset.entry);
-        setRegion(entry.regions[0]);
-        showEntry(entry);
-        mapTitle.focus({ preventScroll: true });
-        mapTitle.scrollIntoView({ block: 'start' });
+        setRegion(entry.regions[0], entry);
     });
     zoomIn.addEventListener('click', () => {
         const pin = selected ? pins.get(selected.id) : null;
@@ -450,6 +486,7 @@
     function syncGoogle() {
         if (!googleLayer) return;
         const show = Boolean(region) && !layout.hasAttribute('data-list-view');
+        if (!show) googleCamera = null;
         const note = find('[data-map-google-status]');
         if (googleState === 'error') {
             note.hidden = !show;
@@ -466,6 +503,7 @@
             googleLayer.append(googleFrame);
         }
         const active = show && googleState === 'ready';
+        if (active && nativeLayer.contains(document.activeElement)) focusMapTitle();
         googleLayer.classList.toggle('is-active', active);
         googleLayer.inert = !active;
         nativeLayer.classList.toggle('is-covered', active);
@@ -478,15 +516,16 @@
         } else if (googleTimer === undefined) {
             googleTimer = setTimeout(googleFailed, 10000);
         }
-        if (!googleFrame || googleState === 'loading') return;
+        if (!googleFrame || googleState === 'loading' || (region && !show)) return;
         const ids = show ? visiblePins.map(entry => entry.id) : [];
         const message = { channel: googleChannel, type: 'update', region: show ? region : '', ids,
             selected: ids.includes(selected?.id) ? selected.id : null };
         const signature = JSON.stringify(message);
-        if (signature !== googleSignature) {
+        if (signature !== googleSignature || googleCamera !== null) {
             googleSignature = signature;
-            // The frame has an opaque origin and receives public region and organization IDs only.
-            googleFrame.contentWindow.postMessage(message, '*');
+            // The opaque frame receives public IDs and the requested camera action.
+            googleFrame.contentWindow.postMessage({ ...message, camera: googleCamera }, '*');
+            googleCamera = null;
         }
     }
 

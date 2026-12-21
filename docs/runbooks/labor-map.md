@@ -62,6 +62,18 @@ python3 scripts/build-labor-map-regions.py /tmp/younglabor-kor-adm1.geojson incl
 
 Google 화면은 해당 페이지에서 한 번에 한 지도 인스턴스를 사용한다. 전국 보기, 지역 이동, 검색과 필터 변경 시 같은 인스턴스를 유지한다. 프레임에는 공개 지역 코드, 공개 기관 ID와 검증 좌표를 사용한다. 현재 위치와 자유 검색어는 전달하지 않는다. 키가 없거나 Google 로드에 실패하면 자체 지도에서 지역 확대 및 방문 장소 선택을 지원한다. 외부 임베드에는 자체 지도를 사용한다.
 
+지도를 이동한 뒤 같은 지역 버튼이나 **지역 맞추기**를 누르면 현재 필터의 지역 지도 범위로 돌아간다. 기관 상세의 **지도에서 보기**는 상세가 이미 열린 상태에서도 해당 핀을 화면 안으로 이동시킨다.
+
 기본값은 비활성화다. 운영에서 켜기 전에 담당자가 비영리 계정 자격, 프로젝트와 결제 계정, Maps JavaScript API의 요금 조건, 허용 도메인, 약관과 사이트 개인정보 안내를 확인한다. 프로그램 크레딧에는 별도의 Google 승인과 결제 계정이 필요하다. [Google 비영리 지원 자격](https://support.google.com/nonprofits/answer/3215869?co=GENIE.CountryCode%3DKR&hl=ko) · [지도 크레딧 활성화](https://support.google.com/nonprofits/answer/3367237?hl=ko-KR) · [Maps JavaScript API 사용량과 결제](https://developers.google.com/maps/documentation/javascript/usage-and-billing) · [지도 정책](https://developers.google.com/maps/documentation/javascript/policies)
 
 기존 XAMPP 설정인 `/Applications/XAMPP/xamppfiles/etc/httpd.conf` 또는 포함된 `extra/httpd-vhosts.conf`에서 대상 가상 호스트의 웹 서버 환경에 `LABOR_MAP_GOOGLE_ENABLED=1`과 `LABOR_MAP_GOOGLE_BROWSER_KEY`를 설정할 수 있다. PHP 내장 서버는 프로세스 환경을 사용한다. 로컬 검증용 키의 웹사이트 제한은 사용 중인 출처인 `http://127.0.0.1:18765/*`에 맞추고, API 제한은 Maps JavaScript API로 둔다. 키가 들어 있는 응답은 같은 출처의 iframe 요청에만 제공한다. [Google Maps 키 제한 지침](https://developers.google.com/maps/api-security-best-practices) · [Maps JavaScript API 로더](https://developers.google.com/maps/documentation/javascript/load-maps-js-api)
+
+### 로컬 지도 예외 확인
+
+로컬 지도 서버를 열고 설치된 `playwright-core`를 다음처럼 사용한다. `CHROME_BIN`으로 Chromium 실행 파일을 지정할 수 있다.
+
+```sh
+env -u DEBUG -u PWDEBUG NODE_PATH=/path/to/node_modules node tests/support/labor-map-diagnostics.cjs
+```
+
+기본 실행은 자체 지도 서버에서만 검사한다. 승인된 Google 시험 한도가 남아 있을 때 명령 끝에 `--live`를 붙이면 전용 로컬 서버에서 같은 지도를 한 번 열어 경기 핀 선택, 제주 이동과 전국 복귀를 재현한다. 진단에는 프레임 분류, 예외 유형, 원인 분류 및 허용된 스크립트 이름과 줄·열만 출력한다. 브라우저 네트워크 로그, 추적 파일, 예외 원문, 전체 URL을 저장하지 않는다. 원인 분류가 `unclassified`이거나 소스 위치가 비어 있으면 해당 실행만으로 원인을 특정할 수 없다.

@@ -7,12 +7,13 @@
     const origin = window.location.origin;
     const channel = 'younglabor-regional-map';
     const report = (type, fields = {}) => window.parent.postMessage({ channel, type, ...fields }, origin);
-    let state = { region: '', ids: [], selected: null };
+    let state = { region: '', ids: [], selected: null, camera: null };
     let scriptStarted = false;
     let api;
     let map;
     let overlay;
     let lastView;
+    let lastRegion;
     let failed = false;
 
     function fail() {
@@ -33,12 +34,15 @@
     window.addEventListener('message', event => {
         if (event.source !== window.parent || event.origin !== origin) return;
         const message = event.data;
+        const camera = message?.camera ?? null;
         if (message?.channel !== channel || message.type !== 'update'
             || (message.region !== '' && !Object.hasOwn(areas, message.region))
             || !Array.isArray(message.ids) || message.ids.length > pinCount
             || !message.ids.every(id => typeof id === 'string' && pins[id]?.region === message.region)
+            || ![null, 'region', 'pin'].includes(camera)
             || (message.selected !== null && !message.ids.includes(message.selected))) return;
-        state = { region: message.region, ids: [...new Set(message.ids)], selected: message.selected };
+        state = { region: message.region, ids: [...new Set(message.ids)], selected: message.selected,
+            camera: camera ?? (message.region === state.region ? state.camera : null) };
         if (state.region && !scriptStarted) {
             scriptStarted = true;
             const script = document.createElement('script');
@@ -68,7 +72,10 @@
             google.maps.event.addListenerOnce(map, 'tilesloaded', () => report('ready'));
         }
         const view = [state.region, ...state.ids].join('|');
-        if (state.region && view !== lastView) {
+        if (state.camera === 'pin' && state.selected) {
+            if (state.region !== lastRegion) map.setZoom(14);
+            map.setCenter(pins[state.selected]);
+        } else if (state.region && (view !== lastView || state.camera === 'region')) {
             if (state.ids.length === 1) {
                 map.setCenter(pins[state.ids[0]]);
                 map.setZoom(14);
@@ -77,9 +84,12 @@
                 for (const id of state.ids) bounds.extend(pins[id]);
                 map.fitBounds(bounds, 42);
             }
+        } else if (state.selected && state.selected !== overlay.selected) {
+            map.panTo(pins[state.selected]);
         }
         lastView = view;
-        if (state.selected && state.selected !== overlay.selected) map.panTo(pins[state.selected]);
+        lastRegion = state.region;
+        state.camera = null;
         overlay.selected = state.selected;
         overlay.draw();
     }

@@ -69,7 +69,10 @@ foreach ($catalog as $entry) {
         <div class="map-visual" id="map-visual">
             <div class="map-panel-heading">
                 <h2 data-map-title tabindex="-1"><?php echo $escape(isset($regions[$initial['region']]) ? $regions[$initial['region']]['label'] . ' 지도' : '전국 지도'); ?></h2>
-                <button class="map-text-button" type="button" data-map-reset data-map-control>전국 보기</button>
+                <div class="map-camera-actions" data-map-control>
+                    <button class="map-text-button" type="button" data-map-refit hidden>지역 맞추기</button>
+                    <button class="map-text-button" type="button" data-map-reset>전국 보기</button>
+                </div>
             </div>
             <p class="map-pin-summary" data-map-pin-summary hidden></p>
             <?php if ($googleAvailable): ?>

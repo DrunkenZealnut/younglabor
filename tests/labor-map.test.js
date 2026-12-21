@@ -2,6 +2,29 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { searchKey, matches, distanceKm, distanceOrder, density } = require('../assets/js/labor-map.js');
 const catalog = require('../includes/labor-map/organizations.json');
+const { exceptionRecord } = require('./support/labor-map-diagnostics.cjs');
+
+test('지도 예외 진단에는 프레임·분류·소스 위치만 남긴다', () => {
+    const details = {
+        url: 'https://maps.googleapis.com/maps-api-v3/api/js/latest/intl/ko_ALL/map.js?key=mock-value',
+        exception: { className: 'DOMException', description: 'SecurityError: localStorage blocked for private@example.test' },
+        lineNumber: 22,
+        columnNumber: 3,
+        stackTrace: { callFrames: [
+            { url: 'http://127.0.0.1:18765/younglabor/assets/js/labor-map-google.js?location=hidden', lineNumber: 10 },
+            { url: 'https://example.test/user/private', lineNumber: 2 },
+        ] },
+    };
+    assert.deepEqual(exceptionRecord(details, 'http://127.0.0.1:18765/younglabor/map/google?search=hidden'), {
+        frame: 'google-map-frame',
+        name: 'SecurityError',
+        reason: 'local-storage',
+        stack: [
+            { source: 'google-maps/map.js', line: 23, column: 4 },
+            { source: 'labor-map-google.js', line: 11, column: null },
+        ],
+    });
+});
 
 test('가까운 픽셀에 있는 핀을 묶어도 모든 기관을 선택할 수 있다', () => {
     const { groupMapPins } = require('../assets/js/labor-map-pins.js');
