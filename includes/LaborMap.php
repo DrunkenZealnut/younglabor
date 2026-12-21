@@ -46,8 +46,9 @@ function laborMapPublicOrganization(array $row, array $regions): ?array
     }
     if (!preg_match('/\A[A-Za-z0-9-]{2,64}\z/', $entry['id']) || $entry['name'] === ''
         || !preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $entry['checked'])
-        || !in_array($entry['channel'], ['consult', 'report'], true)
+        || !in_array($entry['channel'], ['consult', 'report', 'office'], true)
         || !in_array($entry['visit'], ['confirmed', 'check'], true)
+        || ($entry['channel'] === 'office' && $entry['visit'] !== 'check')
         || ($entry['visit'] === 'confirmed') !== ($entry['address'] !== '')) {
         return null;
     }
@@ -65,6 +66,9 @@ function laborMapPublicOrganization(array $row, array $regions): ?array
             }
         }
         $entry[$field] = array_values(array_unique($values));
+    }
+    if ($entry['channel'] === 'office' && (count($entry['regions']) !== 1 || $entry['topics'] !== [])) {
+        return null;
     }
     foreach (['infoUrl', 'visitUrl'] as $field) {
         $value = $row[$field] ?? '';
@@ -137,12 +141,13 @@ function laborMapOffices(array $catalog, ?array $review = null): array
             continue;
         }
         $office = ['region' => $region, 'address' => $row['address'], 'source' => $row['source']];
-        if (is_string($row['placeId'] ?? null) && preg_match('/\A[A-Za-z0-9_-]{5,300}\z/', $row['placeId'])
+        if ($entry['channel'] !== 'office' && is_string($row['placeId'] ?? null)
+            && preg_match('/\A[A-Za-z0-9_-]{5,300}\z/', $row['placeId'])
             && in_array($row['accuracy'] ?? null, ['building', 'complex'], true)) {
             $office['placeId'] = $row['placeId'];
             $office['accuracy'] = $row['accuracy'];
         }
-        if (in_array($row['visit'] ?? null, ['consult', 'appointment', 'report'], true)
+        if ($entry['channel'] !== 'office' && in_array($row['visit'] ?? null, ['consult', 'appointment', 'report'], true)
             && laborMapUrl($row['visitSource'] ?? null)) {
             $office['visit'] = $row['visit'];
             $office['visitSource'] = $row['visitSource'];

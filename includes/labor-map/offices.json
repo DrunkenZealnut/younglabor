@@ -1,4 +1,190 @@
 {
+  "HB-240306-59": {
+    "region": "11",
+    "address": "서울특별시 종로구 창신길 39-10",
+    "source": "https://chuntaeil.org/content/about_06",
+    "point": {
+      "lat": 37.5735651473646,
+      "lon": 127.010086188657,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "HB-260000-10": {
+    "region": "41",
+    "address": "경기도 수원시 권선구 곡반정로194번길 19, 수원시홍재복지타운 4층 407호",
+    "source": "https://www.suwon.go.kr/web/board/BD_board.view.do?bbsCd=1153&seq=20260209171735942"
+  },
+  "HB-260000-11": {
+    "region": "41",
+    "address": "경기도 시흥시 중심상가로 155",
+    "source": "https://www.shsdgs.or.kr/community/view?board_article_id=440&listLink=%2Fcommunity%2Fnews",
+    "point": {
+      "lat": 37.346408156284,
+      "lon": 126.733326049845,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "HB-260000-13": {
+    "region": "41",
+    "address": "경기도 시흥시 마유로 360, 시흥정왕어울림센터 8층",
+    "source": "https://www.siheung.go.kr/economy/contents.do?mId=0215000000"
+  },
+  "HB-260000-15": {
+    "region": "41",
+    "address": "경기도 안산시 단원구 원본로3길 28, 3층",
+    "source": "https://www.gg.go.kr/contents/contents.do?ciIdx=499&menuId=1867",
+    "point": {
+      "lat": 37.33220775,
+      "lon": 126.79526811,
+      "source": "https://www.openstreetmap.org/way/1031585843",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "accuracy": "building"
+    }
+  },
+  "HB-260000-17": {
+    "region": "41",
+    "address": "경기도 여주시 여흥로 164, 1층",
+    "source": "https://yjlcc.kr/"
+  },
+  "HB-260000-2": {
+    "region": "41",
+    "address": "경기도 고양시 덕양구 화신로260번길 74, 2층",
+    "source": "https://www.goyang.go.kr/ilswgu/user/bbs/BD_selectBbs.do?q_bbsCode=1030&q_bbscttSn=20260210142731993",
+    "point": {
+      "lat": 37.63415645,
+      "lon": 126.8338901,
+      "source": "https://www.openstreetmap.org/way/468704851",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "accuracy": "building"
+    }
+  },
+  "HB-260000-22": {
+    "region": "41",
+    "address": "경기도 파주시 금빛로 27, 광장프라자 6층",
+    "source": "https://www.paju.go.kr/user/plan_news/board/BD_board.view.do?bbsCd=2001&q_ctgCd=1012&seq=20250421094349045",
+    "point": {
+      "lat": 37.7522596994113,
+      "lon": 126.766280948659,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "HB-260000-29": {
+    "region": "45",
+    "address": "전북특별자치도 정읍시 수성택지3길 28, 3층",
+    "source": "https://iamworker.kr/theway",
+    "point": {
+      "lat": 35.5789093,
+      "lon": 126.85763653,
+      "source": "https://www.openstreetmap.org/way/1571032857",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "accuracy": "building"
+    }
+  },
+  "HB-260000-3": {
+    "region": "41",
+    "address": "경기도 고양시 일산서구 주엽로 134, 514호",
+    "source": "https://www.gg.go.kr/contents/contents.do?ciIdx=499&menuId=1867",
+    "point": {
+      "lat": 37.6707142933775,
+      "lon": 126.758115176564,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "HB-260000-4": {
+    "region": "41",
+    "address": "경기도 화성시 향남읍 행정서로3길 34-6",
+    "source": "https://www.gong-gam.net/page/sub5_3",
+    "point": {
+      "lat": 37.1307451746682,
+      "lon": 126.918713955755,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "HB-260000-5": {
+    "region": "41",
+    "address": "경기도 양주시 평화로1429번길 27",
+    "source": "https://gggongik.or.kr/files/9cf0253701de013f30d979476b7a21ff.pdf#page=1",
+    "point": {
+      "lat": 37.8192803953121,
+      "lon": 127.044441886516,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "HB-260000-54": {
+    "region": "45",
+    "address": "전북특별자치도 전주시 완산구 전주객사4길 46, 901호",
+    "source": "https://www.labornet.kr/"
+  },
+  "HB-260000-56": {
+    "region": "11",
+    "address": "서울특별시 성동구 성수일로8길 42, 삼원빌딩 2층",
+    "source": "https://www.sdlabor.or.kr/page/sub01",
+    "point": {
+      "lat": 37.5453515384802,
+      "lon": 127.055051410979,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "HB-260000-58": {
+    "region": "11",
+    "address": "서울특별시 영등포구 당산로 135, 3층",
+    "source": "https://workingvoice.net/",
+    "point": {
+      "lat": 37.5268937138509,
+      "lon": 126.896678195631,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "HB-260000-61": {
+    "region": "11",
+    "address": "서울특별시 강서구 우장산로2길 6, 2층",
+    "source": "https://together.kakao.com/fundraisings/teams/5556",
+    "point": {
+      "lat": 37.5545509735962,
+      "lon": 126.837586914406,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "HB-260000-63": {
+    "region": "11",
+    "address": "서울특별시 종로구 성균관로 12, 5층",
+    "source": "https://cmsagree3.npas.co.kr/pg/ftdQJYUoyMVR"
+  },
+  "HB-260000-9": {
+    "region": "41",
+    "address": "경기도 수원시 장안구 덕영대로 559, 수원시노동자종합복지관 2층",
+    "source": "https://www.swbjk.kr/",
+    "point": {
+      "lat": 37.2949520098844,
+      "lon": 126.982135339766,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "HB-260000-98": {
+    "region": "11",
+    "address": "서울특별시 영등포구 국회대로44길 10, 서울시노동자복지관 4층",
+    "source": "https://www.labors.or.kr/content/02center/05_01.php"
+  },
   "YL-001E9FD8C5425D": {
     "region": "41",
     "address": "경기도 군포시 봉성로 14 신신빌딩 2층",
@@ -26,7 +212,14 @@
   "YL-03FE3B2A3DD85F": {
     "region": "48",
     "address": "경상남도 양산시 중앙로 50-1 양산시비정규직센터",
-    "source": "https://nodong.org/index.php?category=7816800&mid=org_area"
+    "source": "https://nodong.org/index.php?category=7816800&mid=org_area",
+    "point": {
+      "lat": 35.33550265,
+      "lon": 129.03905781,
+      "source": "https://www.openstreetmap.org/way/665744229",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "accuracy": "building"
+    }
   },
   "YL-046DCEA3705252": {
     "region": "48",
@@ -440,6 +633,18 @@
     "point": {
       "lat": 37.2760996225877,
       "lon": 127.030781791101,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-50823FC66C1853": {
+    "region": "11",
+    "address": "서울특별시 구로구 디지털로 242, 한화비즈메트로 1차 213호",
+    "source": "https://www.seoullabor.or.kr/portal/cnts/selectContents.do?cntnts_id=A1000053",
+    "point": {
+      "lat": 37.4808577992768,
+      "lon": 126.892682737424,
       "source": "https://www.data.go.kr/data/15083033/fileData.do",
       "license": "이용허락범위 제한 없음",
       "accuracy": "building"
@@ -948,6 +1153,18 @@
       "source": "https://www.data.go.kr/data/15021148/standard.do",
       "license": "이용허락범위 제한 없음",
       "accuracy": "complex"
+    }
+  },
+  "YL-AFBE6693B01358": {
+    "region": "44",
+    "address": "충청남도 당진시 밤절로 149, 당진버스터미널 118호",
+    "source": "https://www.dangjin.go.kr/welfare/sub04_01.do",
+    "point": {
+      "lat": 36.9023609650135,
+      "lon": 126.645455072934,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
     }
   },
   "YL-B50E61EC3AD050": {

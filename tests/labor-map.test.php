@@ -65,6 +65,33 @@ $candidate['visit'] = 'check';
 $candidate['address'] = '비공개 기록';
 $assert(laborMapPublicOrganization($candidate, $regions) === null, '방문 미확인 행의 주소는 발행할 수 없습니다.');
 
+$officeCandidate = array_replace($catalog[0], ['id' => 'HB-TEST', 'public' => true, 'channel' => 'office',
+    'regions' => ['11'], 'topics' => [], 'visit' => 'check', 'address' => '', 'point' => null,
+    'infoUrl' => 'https://example.org/office']);
+$officeEntry = laborMapPublicOrganization($officeCandidate, $regions);
+$assert($officeEntry !== null && $officeEntry['channel'] === 'office', '새 기관은 사무실 유형으로 읽습니다.');
+$assert(laborMapPublicOrganization(array_replace($officeCandidate, ['topics' => ['wages']]), $regions) === null,
+    '사무실 유형에는 상담 분야를 지정할 수 없습니다.');
+$assert(laborMapPublicOrganization(array_replace($officeCandidate, ['visit' => 'confirmed', 'address' => '검증로 3']), $regions) === null,
+    '사무실 유형에는 방문 확인을 지정할 수 없습니다.');
+$officeData = ['region' => '11', 'address' => '서울특별시 종로구 검증로 3', 'source' => 'https://example.org/office',
+    'visit' => 'consult', 'visitSource' => 'https://example.org/visit', 'placeId' => 'SyntheticPlace', 'accuracy' => 'building'];
+$officeData = laborMapOffices([$officeEntry], [$officeEntry['id'] => $officeData]);
+$assert(!isset($officeData[$officeEntry['id']]['visit']) && !isset($officeData[$officeEntry['id']]['placeId']),
+    '사무실 유형은 방문 유형과 브라우저 조회용 장소 ID를 가져오지 않습니다.');
+$entry = $officeEntry;
+$initial = laborMapInitialFilters([], $regions);
+$geocoding = [];
+$offices = $officeData;
+$escape = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
+$embedded = true;
+ob_start();
+require __DIR__ . '/../includes/labor-map/result.php';
+$result = ob_get_clean();
+$assert(str_contains($result, '사무실 주소 · 방문 전 확인') && str_contains($result, '기관 공식 안내')
+    && !str_contains($result, '상담') && !str_contains($result, 'data-map-visit-confirmed'),
+    '사무실 카드에는 기관 공식 안내와 방문 전 확인을 표시합니다.');
+
 putenv('LABOR_MAP_GOOGLE_ENABLED=0');
 putenv('LABOR_MAP_GOOGLE_BROWSER_KEY=mock-browser-key');
 $assert(laborMapGoogleKey() === null, '활성화되지 않으면 브라우저용 키를 사용하지 않아야 합니다.');
@@ -88,6 +115,7 @@ foreach ($links[1] as $link) {
 $assert(!str_contains($embed, 'unpublished-'), '키와 사용자 검색·위치는 임베드에 포함하지 않습니다.');
 $assert(!str_contains($embed, 'map/google') && !str_contains($embed, 'mock-browser-key')
     && !str_contains($embed, 'data-map-google'), '키가 있는 서버에서도 공개 임베드는 Google 프레임을 만들 수 없습니다.');
+$assert(!str_contains($embed, 'data-map-office='), '공개 임베드는 기존 상담·신고 목록을 사용합니다.');
 $assert(preg_match('~<section class="map-national"[^>]*>.*data-entry="YL-ABF5B432CB2854"(?:(?!>).)*>~s', $embed) === 1,
     '전국 상담 창구는 지역 필터가 있는 첫 응답에도 별도 표시해야 합니다.');
 echo "노동인권 지도 공개 목록 검증 통과 (" . count($catalog) . "곳, 좌표 " . $coordinates . "곳)\n";

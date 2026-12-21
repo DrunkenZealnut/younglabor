@@ -37,7 +37,7 @@ if ($geocodingMode === 'browser') $pinData['candidates'] = laborMapBrowserGeocod
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <title>지역별 노동상담처 Google 지도</title>
+    <title>지역별 노동인권 기관 Google 지도</title>
     <style>
         html, body, main { height: 100%; margin: 0; }
         .map-place-pin { position: absolute; transform: translate(-50%, -50%); min-width: 44px; height: 44px;
@@ -54,7 +54,7 @@ if ($geocodingMode === 'browser') $pinData['candidates'] = laborMapBrowserGeocod
     </style>
 </head>
 <body>
-<main id="google-region" data-map-source="<?php echo publicEscape($apiSource); ?>" aria-label="지역별 노동상담처 Google 지도"></main>
+<main id="google-region" data-map-source="<?php echo publicEscape($apiSource); ?>" aria-label="지역별 노동인권 기관 Google 지도"></main>
 <script type="application/json" id="google-regional-points"><?php
     echo json_encode($pinData, JSON_HEX_TAG | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 ?></script>

@@ -5,6 +5,8 @@ $topics = laborMapTopics();
 $embedded = $embedded ?? false;
 $reviewedOffices = $embedded ? [] : laborMapOffices($baseline);
 [$catalog, $offices] = laborMapWithReviewedVisits($baseline, $reviewedOffices);
+$catalog = array_filter($catalog, static fn ($entry) => $entry['channel'] !== 'office' || isset($offices[$entry['id']]));
+$resultLabel = in_array('office', array_column($catalog, 'channel'), true) ? '기관' : '상담·신고처';
 $googleAvailable = !$embedded && ($googleAvailable ?? false);
 $geocodingMode = $googleAvailable ? ($geocodingMode ?? null) : null;
 $geocoding = match ($geocodingMode) {
@@ -40,7 +42,7 @@ foreach ($catalog as $entry) {
     }
 }
 ?>
-<section class="container map-explorer" aria-label="노동상담처 찾기" data-map-explorer
+<section class="container map-explorer" aria-label="노동인권 기관 찾기" data-map-explorer data-result-label="<?php echo $resultLabel; ?>"
     data-region="<?php echo $escape($initial['region']); ?>" data-topic="<?php echo $escape($initial['topic']); ?>"
     data-view="<?php echo $escape($initial['view']); ?>"<?php if ($embedded): ?> data-embedded<?php endif; ?>>
     <div class="map-filters" data-map-control>
@@ -74,10 +76,10 @@ foreach ($catalog as $entry) {
         <label class="map-visit-filter"><input type="checkbox" data-map-visit-only> 방문이 확인된 곳만</label>
         <?php endif; ?>
     </div>
-    <noscript><p class="map-noscript">아래 목록에서 상담처 정보를 펼칠 수 있습니다. 검색, 상황 필터와 지도 조작에는 자바스크립트가 필요합니다.</p></noscript>
+    <noscript><p class="map-noscript">아래 목록에서 <?php echo $resultLabel; ?> 정보를 펼칠 수 있습니다. 검색, 상황 필터와 지도 조작에는 자바스크립트가 필요합니다.</p></noscript>
     <div class="map-view-actions" data-map-control>
         <button type="button" class="map-text-button" data-map-view-toggle aria-controls="map-visual">지도 접고 목록 보기</button>
-        <a href="#map-results" data-map-skip>상담처 목록으로 <span aria-hidden="true">↓</span></a>
+        <a href="#map-results" data-map-skip><?php echo $resultLabel; ?> 목록으로 <span aria-hidden="true">↓</span></a>
     </div>
     <div class="map-layout"<?php if ($initial['view'] === 'list'): ?> data-list-view<?php endif; ?>>
         <div class="map-visual" id="map-visual">
@@ -118,7 +120,7 @@ foreach ($catalog as $entry) {
                         if ($mapPoint === null) continue;
                         [$x, $y] = laborMapProject($mapPoint['lat'], $mapPoint['lon']);
                         $locationEntry = $office ? array_replace($entry, ['regions' => [$office['region']]]) : $entry;
-                        $pinLabel = $entry['name'] . ($office ? ' 사무실 주소 · 방문 전 전화 확인' : ' 방문 지점'); ?>
+                        $pinLabel = $entry['name'] . ($office ? ' 사무실 주소 · 방문 전 확인' : ' 방문 지점'); ?>
                     <g class="map-pin" transform="translate(<?php echo $x . ' ' . $y; ?>)" data-map-pin="<?php echo $escape($entry['id']); ?>"
                         data-x="<?php echo $x; ?>" data-y="<?php echo $y; ?>" aria-label="<?php echo $escape($pinLabel); ?>"
                         <?php if ($office): ?>data-pin-kind="office"<?php endif; ?>
@@ -172,7 +174,7 @@ foreach ($catalog as $entry) {
                 </div>
                 <span><i class="map-legend-point" aria-hidden="true"></i> <?php echo $embedded ? '확인된 건물' : '방문이 확인된 장소'; ?></span>
                 <?php if ($offices): ?>
-                <span data-map-office-legend hidden><i class="map-legend-office" aria-hidden="true"></i> 사무실 주소 · 방문 전 전화 확인</span>
+                <span data-map-office-legend hidden><i class="map-legend-office" aria-hidden="true"></i> 사무실 주소 · 방문 전 확인</span>
                 <?php endif; ?>
             </div>
             <p class="map-selection-help" data-map-control>지역을 누르면 확대되어 확인된 건물을 볼 수 있어요.</p>
@@ -200,7 +202,7 @@ foreach ($catalog as $entry) {
         <section class="map-results" id="map-results" aria-labelledby="map-results-title">
             <div class="map-results-top">
                 <div class="map-panel-heading">
-                    <h2 id="map-results-title" tabindex="-1">지역 상담·신고처 <span data-map-count><?php echo $initialCount; ?></span>곳</h2>
+                    <h2 id="map-results-title" tabindex="-1">지역 <?php echo $resultLabel; ?> <span data-map-count><?php echo $initialCount; ?></span>곳</h2>
                     <?php if (!$embedded): ?>
                     <button class="map-text-button map-nearby" type="button" data-map-nearby data-map-control aria-expanded="false" aria-controls="map-location-consent"><span aria-hidden="true">◎</span> 가까운 순</button>
                     <?php else: ?>
@@ -232,7 +234,7 @@ foreach ($catalog as $entry) {
                 <?php foreach ($catalog as $entry): if ($entry['regions']) require __DIR__ . '/result.php'; endforeach; ?>
             </div>
             <div class="map-pagination" data-map-pagination hidden>
-                <button type="button" class="map-action" data-map-more>상담처 더 보기</button>
+                <button type="button" class="map-action" data-map-more><?php echo $resultLabel; ?> 더 보기</button>
             </div>
         </section>
     </div>

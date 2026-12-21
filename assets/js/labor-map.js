@@ -37,6 +37,7 @@
 
     const explorer = document.querySelector('[data-map-explorer]');
     if (!explorer) return;
+    const resultLabel = explorer.dataset.resultLabel;
     const find = selector => explorer.querySelector(selector);
     const all = selector => Array.from(explorer.querySelectorAll(selector));
     const search = find('#map-search');
@@ -168,7 +169,7 @@
             const code = button.dataset.mapRegionButton;
             const count = counts.get(code) || 0;
             button.querySelector('[data-map-region-count]').textContent = ' ' + count;
-            button.setAttribute('aria-label', button.dataset.label + ' 상담·신고처 ' + count + '곳');
+            button.setAttribute('aria-label', button.dataset.label + ' ' + resultLabel + ' ' + count + '곳');
             button.setAttribute('aria-pressed', String(region === code));
         }
         for (const [code, boundary] of boundaries) {
@@ -190,7 +191,7 @@
         if (visits) scope.push('방문 확인');
         if (distances) scope.push('방문 거리순');
         find('[data-map-scope]').textContent = scope.join(' · ');
-        find('[data-map-announcement]').textContent = scope.join(' · ') + ' 지역 상담·신고처 ' + filtered.length + '곳';
+        find('[data-map-announcement]').textContent = scope.join(' · ') + ' 지역 ' + resultLabel + ' ' + filtered.length + '곳';
         if (distances) {
             reportLocation(filtered.some(entry => distances.has(entry.id))
                 ? '방문이 확인된 건물까지의 직선거리로 정렬했어요. 사무실 주소에는 거리를 표시하지 않아요.'
@@ -582,7 +583,7 @@
         if (show && !googleFrame) {
             googleState = 'loading';
             googleFrame = document.createElement('iframe');
-            googleFrame.title = 'Google 지도 · 지역별 노동상담처';
+            googleFrame.title = 'Google 지도 · 지역별 노동인권 기관';
             googleFrame.setAttribute('sandbox', 'allow-scripts');
             googleFrame.setAttribute('allow', "geolocation 'none'");
             googleFrame.src = googleLayer.dataset.mapGoogleSrc;
