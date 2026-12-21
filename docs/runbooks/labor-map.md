@@ -46,7 +46,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 tests/labor-map-export.test.py
 ### 경계·좌표 출처
 
 - 시·도 경계는 geoBoundaries가 배포한 Natural Earth 기반의 2021년 대한민국 ADM1 공개 도메인 자료다. 시·도 명칭을 현재 표기로 맞추고 브라우저에서 표시할 경로로 투영했다. [geoBoundaries 메타데이터](https://www.geoboundaries.org/api/current/gbOpen/KOR/ADM1/) · [Natural Earth 이용 조건](https://www.naturalearthdata.com/about/terms-of-use/)
-- 건물 좌표는 공개 자료의 해당 주소를 대조했으며 각 지점에 자료 링크와 이용 조건을 표시한다. Overture의 Meta Places와 Foursquare에서 받은 좌표에는 해당 제공자와 라이선스 원문을 표시한다. [소상공인시장진흥공단 상가(상권)정보](https://www.data.go.kr/data/15083033/fileData.do) · [국가철도공단 철도역 정보](https://www.data.go.kr/data/15067652/fileData.do) · [OpenStreetMap 저작권과 라이선스](https://www.openstreetmap.org/copyright) · [Overture 출처와 라이선스](https://docs.overturemaps.org/attribution/#places)
+- 건물 좌표는 공개 자료의 해당 주소를 대조했으며 각 지점에 자료 링크와 이용 조건을 표시한다. Overture의 Meta Places와 Foursquare에서 받은 좌표에는 해당 제공자와 라이선스 원문(CDLA-Permissive-2.0, Apache-2.0 및 Foursquare NOTICE)을 표시한다. [소상공인시장진흥공단 상가(상권)정보](https://www.data.go.kr/data/15083033/fileData.do) · [국가철도공단 철도역 정보](https://www.data.go.kr/data/15067652/fileData.do) · [OpenStreetMap 저작권과 라이선스](https://www.openstreetmap.org/copyright) · [Overture 출처와 라이선스](https://docs.overturemaps.org/attribution/#places) · [Foursquare NOTICE](https://opensource.foursquare.com/places-notice-txt/)
 
 ```sh
 curl -fsSL 'https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/KOR/ADM1/geoBoundaries-KOR-ADM1.geojson' \
@@ -100,7 +100,7 @@ LABOR_MAP_GOOGLE_GEOCODING_DIR=/path/outside/site php scripts/review-labor-map-g
 
 `includes/labor-map/browser-geocoding.json`에는 방문 확인을 마친 36곳의 공개 기관 ID, 장소 ID, 공개 방문 주소 체크섬, 건물 24곳과 단지 12곳의 표시 기준을 담는다. 이 데이터는 코드와 함께 배포된다. 주소가 바뀐 곳은 다시 검수한 뒤 갱신한다. Google의 주소·좌표 응답과 검수 원본은 공개 자료에 포함하지 않는다. 프레임은 현재 지역과 필터의 기관을 한 곳씩 요청하고, 응답의 장소 ID, 국가·시도·시군구, 공개 도로명·번호, 지역 범위와 정밀도를 검증한다. 평택의 동일 건물 지번 및 부천의 행정구 생략은 공개 공식 안내로 검수한 예외다. 단지로 검수한 곳의 응답이 건물 정밀도여도 단지로 표시한다. 장소 ID와 좌표는 Google 프레임 안에서만 사용하고, 상위 페이지에는 표시 여부와 정밀도만 전달한다. [JavaScript Geocoding Service](https://developers.google.com/maps/documentation/javascript/geocoding) · [Geocoding 정책과 장소 ID 보존](https://developers.google.com/maps/documentation/geocoding/policies)
 
-같은 프레임에서는 조회가 진행 중인 기관과 이미 확인한 기관을 중복 요청하지 않는다. 필터를 바꾸거나 자체 지도·목록으로 이동하면 대기열을 갱신한다. 먼저 시작된 조회는 끝나더라도 새 필터 밖에서는 핀을 그리지 않는다. 조회가 8초를 넘기거나 `OVER_QUERY_LIMIT`를 받으면 30초가 지난 뒤 **누락된 위치 다시 조회**로 이어갈 수 있다. 일시 오류에서도 버튼으로 남은 곳을 조회한다. 프레임당 시도 상한은 검수 건수의 두 배이며, 확인한 좌표는 프레임 메모리에서 최대 24시간 보관한다. 자체 지도와 외부 임베드에서는 공개 라이선스가 확인된 독립 좌표(방문 확인 99곳·사무실 주소 115곳, 총 214곳)만 사용하며 Google 조회 좌표(36곳)는 포함하지 않는다.
+같은 프레임에서는 조회가 진행 중인 기관과 이미 확인한 기관을 중복 요청하지 않는다. 필터를 바꾸거나 자체 지도·목록으로 이동하면 대기열을 갱신한다. 먼저 시작된 조회는 끝나더라도 새 필터 밖에서는 핀을 그리지 않는다. 조회가 8초를 넘기거나 `OVER_QUERY_LIMIT`를 받으면 30초가 지난 뒤 **누락된 위치 다시 조회**로 이어갈 수 있다. 일시 오류에서도 버튼으로 남은 곳을 조회한다. 프레임당 시도 상한은 검수 건수의 두 배이며, 확인한 좌표는 프레임 메모리에서 최대 24시간 보관한다. 자체 지도와 외부 임베드에서는 공개 라이선스가 확인된 독립 좌표(방문 확인 100곳·사무실 주소 128곳, 총 228곳)만 사용하며 Google 조회 좌표(36곳)는 포함하지 않는다.
 
 ### 사무실 주소 검수 자료 적용
 
@@ -112,7 +112,7 @@ LABOR_MAP_GOOGLE_GEOCODING_DIR=/path/outside/site php scripts/review-labor-map-g
 
 공개 좌표 CSV 열은 `id,office_address,latitude,longitude,coordinate_source_url,coordinate_license,precision`이다. 검수한 ID 및 주소와 정밀도가 맞고 출처에 재사용 조건이 확인된 좌표를 쓴다. 공개 좌표가 없는 곳은 검수한 Google 장소 ID와 `building` 또는 `complex` 정밀도가 있을 때 브라우저 조회 후보가 된다. 검수된 주소는 좌표를 준비하는 동안에도 목록에 표시한다. CSV는 UTF-8로 저장한다.
 
-창원외국인근로자지원센터 좌표는 Overture Buildings의 건물 윤곽에서 내부 대표점을 추출한 값이다. ODbL 1.0과 Qian Shi 외 원자료의 CC BY 4.0을 지도와 상세 목록에 표시한다. [Overture Buildings 출처·라이선스](https://docs.overturemaps.org/attribution/#buildings) · [Qian Shi 외 원자료](https://doi.org/10.5281/zenodo.8174931)
+창원외국인근로자지원센터를 비롯해 Overture Buildings의 건물 윤곽에서 내부 대표점을 추출한 좌표에는 ODbL 1.0과 Qian Shi 외 원자료의 CC BY 4.0을 지도와 상세 목록에 표시한다. [Overture Buildings 출처·라이선스](https://docs.overturemaps.org/attribution/#buildings) · [Qian Shi 외 원자료](https://doi.org/10.5281/zenodo.8174931)
 
 ```sh
 python3 scripts/export-labor-map.py '/경로/전국노동인권단체지도_1차_2026-12-20.sqlite3' \
@@ -127,7 +127,7 @@ python3 scripts/export-labor-map.py '/경로/전국노동인권단체지도_1차
 
 출력 통계의 `office_scope`, `office_published`, `office_public_coordinates`, `office_place_ids`와 보류 건수를 확인한다. 추가 자료 통계에는 `additional_` 접두사가 붙는다. 검수 자료가 아직 없는 묶음은 해당 입력 옵션을 생략한다. 기본 변환은 사무실 자료를 건드리지 않으며 공개 기관 282곳과 방문 확인 125곳을 기존 방식으로 생성한다.
 
-전체 지도의 목록에서 **사무실 주소 · 방문 전 전화 확인**을 표시한다. 전국 전화 창구는 전국 목록에 남고 검수된 사무실 핀은 해당 주소의 시·도에서 볼 수 있다. 방문 확인 필터에서는 해당 창구가 제외된다. 가까운 순에서는 사무실 핀과 거리를 표시하지 않으며 공개 상담 목록에서 주소를 볼 수 있다. 독립 공개 좌표는 자체 지도와 Google 지역 지도에서, Google 조회 좌표는 Google 지역 지도에서 사각형으로 표시한다. 같은 위치에 모인 핀은 한 버튼에서 각 기관과 장소 유형을 선택한다. 외부 삽입도 동일한 공개 기관 302곳·사무실 주소·공개 좌표 214곳을 자체 지도로 표시하며 Google 지도와 Google 전용 좌표는 포함하지 않는다.
+전체 지도의 목록에서 **사무실 주소 · 방문 전 전화 확인**을 표시한다. 전국 전화 창구는 전국 목록에 남고 검수된 사무실 핀은 해당 주소의 시·도에서 볼 수 있다. 방문 확인 필터에서는 해당 창구가 제외된다. 가까운 순에서는 사무실 핀과 거리를 표시하지 않으며 공개 상담 목록에서 주소를 볼 수 있다. 독립 공개 좌표는 자체 지도와 Google 지역 지도에서, Google 조회 좌표는 Google 지역 지도에서 사각형으로 표시한다. 같은 위치에 모인 핀은 한 버튼에서 각 기관과 장소 유형을 선택한다. 외부 삽입도 동일한 공개 기관 302곳·사무실 주소 133곳·공개 좌표 228곳(방문 100곳·사무실 128곳)을 자체 지도로 표시하며 Google 지도와 Google 전용 좌표는 포함하지 않는다.
 
 전국에서는 주소를 조회하지 않는다. 브라우저 조회는 현재 지역과 필터의 검수된 장소를 한 곳씩 처리하며 동일한 장소 ID의 응답을 해당하는 주소별로 대조한다. 프레임에서 사무실 요청을 최대 30회까지 시도하며 방문 요청 한도를 별도로 유지한다. Google의 대기 안내나 일시 오류에는 기존 재조회 동작을 따른다. Google에서 조회한 사무실 좌표는 Google 프레임 메모리에서만 사용한다.
 

@@ -76,20 +76,45 @@ test('공개 좌표로만 직선거리를 계산하고 좌표 없는 항목은 �
     assert.deepEqual([regional, far, near].sort((a, b) => distanceOrder(a, b, distances)), [near, far, regional]);
 });
 
-test('공개 기관 302곳·공개 좌표 214곳 구성과 Google 전용 36곳 미포함을 검증한다', () => {
+test('공개 기관 302곳·공개 좌표 228곳 구성과 Google 전용 36곳 미포함을 검증한다', () => {
     const { describeMapPinGroup } = require('../assets/js/labor-map-pins.js');
     assert.equal(catalog.length, 302);
-    assert.equal(Object.keys(offices).length, 135);
+    assert.equal(Object.keys(offices).length, 144);
     const publicPinIds = new Set();
+    let visitPins = 0;
+    let officePins = 0;
     for (const entry of catalog) {
-        const point = entry.point || offices[entry.id]?.point || null;
-        if (point) publicPinIds.add(entry.id);
+        const office = offices[entry.id];
+        const point = entry.point || office?.point || null;
+        if (!point) continue;
+        publicPinIds.add(entry.id);
+        if (entry.point || office?.visit) visitPins++;
+        else officePins++;
     }
-    assert.equal(publicPinIds.size, 214);
+    assert.equal(publicPinIds.size, 228);
+    assert.equal(visitPins, 100);
+    assert.equal(officePins, 128);
     assert.equal(Object.keys(googleOnly).length, 36);
     for (const id of Object.keys(googleOnly)) {
         assert(!publicPinIds.has(id), 'Google 전용 좌표 ID는 공개 핀에 포함되지 않는다: ' + id);
     }
+    const newFourteen = [
+        'YL-55AD28167C355A', 'YL-656135F2991B5E', 'YL-6748344D04085F', 'YL-67B85820D46C55',
+        'YL-6A1EECF2E97654', 'YL-8C13AF3869845B', 'YL-A93584842F3155', 'YL-AB7F3028A7B658',
+        'YL-FEE3DAA3A04A53', 'YL-084A2425A27359', 'YL-3E2CE9129C2A53', 'YL-77267F04443553',
+        'YL-44ECF1E232BD53', 'HB-260000-10',
+    ];
+    for (const id of newFourteen) {
+        assert(publicPinIds.has(id), '신규 공개 좌표 14곳이 모두 포함되어야 한다: ' + id);
+        assert(!googleOnly[id], '신규 공개 좌표는 Google 전용 목록과 겹치지 않는다: ' + id);
+    }
+    assert.equal(offices['YL-084A2425A27359'].point.accuracy, 'complex');
+    assert.equal(offices['YL-44ECF1E232BD53'].visit, 'consult');
+    assert(offices['YL-656135F2991B5E'].point.license.includes('Foursquare'));
+    assert(!publicPinIds.has('YL-29F8F7A035E257'));
+    assert(publicPinIds.has('HB-260000-29'));
+    assert(!publicPinIds.has('YL-C26209A3BE1D5C'));
+    assert(!offices['YL-F1871E1B8C125C']);
     const officeEntries = catalog.filter(entry => entry.channel === 'office');
     assert.equal(officeEntries.length, 20);
     assert.equal(catalog.filter(entry => entry.name === '여주시노동권익센터').length, 1);

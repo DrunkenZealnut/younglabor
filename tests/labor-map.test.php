@@ -143,30 +143,96 @@ $assert(str_contains($embedDefault, 'data-map-visit-only'), '공개 임베드에
 $assert(str_contains($embedDefault, 'data-map-office-legend') && str_contains($embedDefault, '방문이 확인된 장소'),
     '공개 임베드 범례는 방문 확인 장소와 사무실 주소를 구분해야 합니다.');
 $assert(str_contains($embedDefault, 'Overture Maps Foundation Buildings') && str_contains($embedDefault, 'Qian Shi et al.')
-    && str_contains($embedDefault, 'CC BY 4.0'), '공개 임베드 하단에도 건물 좌표 라이선스 출처를 표시해야 합니다.');
+    && str_contains($embedDefault, 'CC BY 4.0') && str_contains($embedDefault, 'ODbL 1.0')
+    && str_contains($embedDefault, 'CDLA-Permissive-2.0') && str_contains($embedDefault, 'Foursquare-OS-Places-NOTICE.txt'),
+    '공개 임베드 하단에도 건물 좌표 라이선스 출처와 Foursquare NOTICE를 표시해야 합니다.');
 
 preg_match_all('~data-entry="([^"]+)"~', $embedDefault, $embedEntries);
 $assert(count($embedEntries[1]) === 302 && count(array_unique($embedEntries[1])) === 302,
     '공개 임베드에 중복 없이 302개 기관이 렌더링되어야 합니다.');
 preg_match_all('~data-map-office="([^"]+)"~', $embedDefault, $embedOffices);
-$assert(count($embedOffices[1]) === 124, '공개 임베드에 사무실 주소 표시 대상 124곳이 포함되어야 합니다.');
+$assert(count($embedOffices[1]) === 133, '공개 임베드에 사무실 주소 표시 대상 133곳이 포함되어야 합니다.');
 preg_match_all('~data-map-visit-confirmed~', $embedDefault, $embedVisits);
 $assert(count($embedVisits[0]) === 136, '공개 임베드에 방문 확인 136곳(기본 125 + 검수 11)이 반영되어야 합니다.');
 preg_match_all('~data-map-pin="([^"]+)"~', $embedDefault, $embedPins);
-$assert(count($embedPins[1]) === 214 && count(array_unique($embedPins[1])) === 214,
-    '공개 임베드 SVG 핀은 공개 라이선스 좌표 214곳이어야 합니다.');
+$assert(count($embedPins[1]) === 228 && count(array_unique($embedPins[1])) === 228,
+    '공개 임베드 SVG 핀은 공개 라이선스 좌표 228곳이어야 합니다.');
 preg_match_all('~data-map-pin="[^"]+"[^>]*data-pin-kind="office"~s', $embedDefault, $embedOfficePins);
-$assert(count($embedOfficePins[0]) === 115, '공개 임베드 사무실 핀은 115곳(방문 핀 99곳과 합쳐 214곳)이어야 합니다.');
+$assert(count($embedOfficePins[0]) === 128, '공개 임베드 사무실 핀은 128곳(방문 핀 100곳과 합쳐 228곳)이어야 합니다.');
 
 $googleOnly = json_decode(file_get_contents(__DIR__ . '/../includes/labor-map/browser-geocoding.json'), true, 512, JSON_THROW_ON_ERROR);
 $assert(count($googleOnly) === 36, 'Google 전용 좌표 대상은 36곳이어야 합니다.');
 $assert(array_intersect(array_keys($googleOnly), $embedPins[1]) === [],
     'Google 전용 좌표 36곳은 공개 임베드 핀에 절대 포함되지 않아야 합니다.');
 
+$renderFullMap = static function (array $query): string {
+    global $site, $theme;
+    $_GET = $query;
+    putenv('LABOR_MAP_GOOGLE_ENABLED=0');
+    $embedded = false;
+    ob_start();
+    require __DIR__ . '/../map/index.php';
+    return (string) ob_get_clean();
+};
+$fullMapDefault = $renderFullMap([]);
+putenv('LABOR_MAP_GOOGLE_ENABLED=1');
+preg_match_all('~data-map-pin="([^"]+)"~', $fullMapDefault, $fullMapPins);
+$assert(count($fullMapPins[1]) === 228 && count(array_unique($fullMapPins[1])) === 228,
+    '전체 지도 SVG 핀도 공개 라이선스 좌표 228곳이어야 합니다.');
+preg_match_all('~data-map-pin="[^"]+"[^>]*data-pin-kind="office"~s', $fullMapDefault, $fullMapOfficePins);
+$assert(count($fullMapOfficePins[0]) === 128, '전체 지도 사무실 핀은 128곳(방문 핀 100곳과 합쳐 228곳)이어야 합니다.');
+
+$newFourteen = [
+    'YL-55AD28167C355A' => ['kind' => 'office', 'accuracy' => 'building'],
+    'YL-656135F2991B5E' => ['kind' => 'office', 'accuracy' => 'building'],
+    'YL-6748344D04085F' => ['kind' => 'office', 'accuracy' => 'building'],
+    'YL-67B85820D46C55' => ['kind' => 'office', 'accuracy' => 'building'],
+    'YL-6A1EECF2E97654' => ['kind' => 'office', 'accuracy' => 'building'],
+    'YL-8C13AF3869845B' => ['kind' => 'office', 'accuracy' => 'building'],
+    'YL-A93584842F3155' => ['kind' => 'office', 'accuracy' => 'building'],
+    'YL-AB7F3028A7B658' => ['kind' => 'office', 'accuracy' => 'building'],
+    'YL-FEE3DAA3A04A53' => ['kind' => 'office', 'accuracy' => 'building'],
+    'YL-084A2425A27359' => ['kind' => 'office', 'accuracy' => 'complex'],
+    'YL-3E2CE9129C2A53' => ['kind' => 'office', 'accuracy' => 'building'],
+    'YL-77267F04443553' => ['kind' => 'office', 'accuracy' => 'building'],
+    'YL-44ECF1E232BD53' => ['kind' => 'visit', 'accuracy' => 'building'],
+    'HB-260000-10' => ['kind' => 'office', 'accuracy' => 'building'],
+];
+foreach (['전체 지도' => $fullMapDefault, '공개 임베드' => $embedDefault] as $surface => $html) {
+    foreach ($newFourteen as $id => $expected) {
+        $pinPattern = '~<g class="map-pin"[^>]*data-map-pin="' . preg_quote($id, '~') . '"[^>]*>~s';
+        $assert(preg_match($pinPattern, $html, $pinMatch) === 1, "$surface 에 신규 공개 좌표 핀이 있어야 합니다: $id");
+        $tag = $pinMatch[0];
+        $assert(str_contains($tag, 'data-pin-accuracy="' . $expected['accuracy'] . '"'),
+            "$surface 핀 정밀도가 일치해야 합니다: $id");
+        if ($expected['kind'] === 'visit') {
+            $assert(!str_contains($tag, 'data-pin-kind="office"'), "$surface 방문 승격 핀은 사무실 핀이 아니어야 합니다: $id");
+        } else {
+            $assert(str_contains($tag, 'data-pin-kind="office"'), "$surface 사무실 핀 표기가 있어야 합니다: $id");
+        }
+    }
+}
+
 $extractCard = static function (string $html, string $id): string {
     $pattern = '~<details class="map-result" data-entry="' . preg_quote($id, '~') . '".*?</details>~s';
     return preg_match($pattern, $html, $match) === 1 ? $match[0] : '';
 };
+
+$dongbusanCard = $extractCard($embedDefault, 'YL-44ECF1E232BD53');
+$assert($dongbusanCard !== '' && str_contains($dongbusanCard, 'data-map-visit-confirmed')
+    && !str_contains($dongbusanCard, 'data-map-office=') && str_contains($dongbusanCard, 'data-lat=')
+    && str_contains($dongbusanCard, 'Qian Shi et al.') && str_contains($dongbusanCard, 'CC BY 4.0'),
+    '부산 동부산노동상담소(YL-44ECF1E232BD53)는 방문 상담 확인 핀과 Overture Buildings 출처로 표시되어야 합니다.');
+
+$najuCard = $extractCard($embedDefault, 'YL-656135F2991B5E');
+$assert($najuCard !== '' && str_contains($najuCard, 'Apache-2.0.txt')
+    && str_contains($najuCard, 'Foursquare-OS-Places-NOTICE.txt') && str_contains($najuCard, 'CDLA-Permissive-2.0.txt'),
+    '나주시지부(YL-656135F2991B5E)에는 Foursquare Apache-2.0, NOTICE 및 Overture CDLA 원문 링크가 표시되어야 합니다.');
+
+$assert(in_array('YL-03FE3B2A3DD85F', $embedPins[1], true) && in_array('YL-50823FC66C1853', $embedPins[1], true)
+    && in_array('HB-260000-29', $embedPins[1], true) && !in_array('YL-29F8F7A035E257', $embedPins[1], true)
+    && !in_array('YL-C26209A3BE1D5C', $embedPins[1], true) && !in_array('YL-F1871E1B8C125C', $embedPins[1], true),
+    '양산·구로·정읍 기존 핀을 유지하고 정읍 중복·강릉 오류·세종 제외 상태를 보존해야 합니다.');
 
 $yongsanCard = $extractCard($embedDefault, 'YL-730E4743CEAE5C');
 $assert($yongsanCard !== '' && str_contains($yongsanCard, '원효로97길 30, 2층')
