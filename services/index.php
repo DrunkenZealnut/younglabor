@@ -20,7 +20,7 @@ require_once __DIR__ . '/../includes/header.php';
         <p class="report-lead">위험을 기록하고, 권리를 확인하고, 교실에서 함께 배울 수 있도록 청년노동자인권센터가 만든 무료 앱과 웹서비스입니다. 공식 유튜브 채널에서는 노동권과 일터의 안전을 이야기합니다.</p>
         <nav class="service-type-jump" aria-label="서비스 종류">
             <?php foreach ($groups as $type => $group): ?>
-            <a href="#type-<?php echo serviceEscape($type); ?>"><?php echo serviceEscape($group['meta']['title']); ?> <span class="service-count"><?php echo count($group['services']); ?></span><span aria-hidden="true">↓</span></a>
+            <a href="#type-<?php echo serviceEscape($type); ?>"><?php echo serviceEscape($group['meta']['title']); ?> <span class="service-count"><?php echo count($group['services']) + (int) ($type === 'web'); ?></span><span aria-hidden="true">↓</span></a>
             <?php endforeach; ?>
         </nav>
     </div>
@@ -34,6 +34,14 @@ require_once __DIR__ . '/../includes/header.php';
             <p><?php echo serviceEscape($group['meta']['description']); ?></p>
         </div>
         <ul class="service-grid">
+            <?php if ($type === 'web'): ?>
+            <li class="service-card">
+                <div class="service-card-top"><?php renderServiceIcon(['name' => '지도'], 56); ?></div>
+                <h3><a href="<?php echo serviceEscape(url('map')); ?>">내 곁의 노동인권 지도</a></h3>
+                <p class="service-card-tagline">일하다 어려움이 생겼을 때, 지역과 상황에 맞는 전국 노동상담처를 찾으세요.</p>
+                <div class="service-card-actions"><a class="arrow-link" href="<?php echo serviceEscape(url('map')); ?>">지도에서 상담처 찾기 <span aria-hidden="true">→</span></a></div>
+            </li>
+            <?php endif; ?>
             <?php foreach ($group['services'] as $service): ?>
             <li class="service-card" id="<?php echo serviceEscape($service['slug']); ?>">
                 <div class="service-card-top">

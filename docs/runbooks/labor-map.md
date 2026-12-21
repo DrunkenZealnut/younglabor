@@ -1,0 +1,93 @@
+# 내 곁의 노동인권 지도
+
+## 로컬 미리보기
+
+```sh
+BASE_URL_LOCAL=http://127.0.0.1:18764/younglabor \
+  php -S 127.0.0.1:18764 tests/support/dev-router.php
+```
+
+브라우저에서 `http://127.0.0.1:18764/younglabor/map`을 연다. 청쎈 사이트의 서비스 메뉴에서도 열 수 있다. 별도 웹 서버 설정이나 키 없이 시·도 경계, 검색, 목록, 연락 링크가 동작한다. 위치 접근은 전체 화면에서 사용자가 요청한 뒤에만 권한을 묻는다. 앱은 확인된 건물까지의 직선거리만 페이지 메모리에 남기며, 거리 계산과 자유 검색은 브라우저 안에서 수행한다.
+
+## 다른 홈페이지에 삽입
+
+지도 아래 **다른 홈페이지에 지도 넣기**에서 지역, 상담 분야, 첫 화면, 삽입 방식을 고르고 HTML을 복사한다. 다음은 경기도 임금체불 상담 목록을 여는 로컬 예시다.
+
+```html
+<iframe src="http://127.0.0.1:18764/younglabor/map/embed?region=41&amp;topic=wages&amp;view=list"
+        title="내 곁의 노동인권 지도" width="100%" height="720" loading="lazy"
+        style="display:block;width:100%;border:0"></iframe>
+```
+
+높이 자동 조절 방식은 iframe 바로 뒤에 위젯 스크립트를 붙인다. 생성기에서 복사한 주소 그대로 사용한다. 위젯은 각 iframe을 독립적으로 조절하며, 프레임과 부모는 서로의 창과 출처를 검증해 높이 메시지만 주고받는다. 호스트가 스크립트를 허용하지 않으면 고정 높이 iframe이나 링크 버튼을 쓸 수 있다. **전체 지도 열기**와 **위치로 찾기**는 현재 선택한 지역·주제·보기만 전체 지도로 전달한다. 전체 지도에서도 위치 권한은 사용자가 따로 요청한다.
+
+교차 출처 프레임 삽입 허용 범위는 `/map/embed` 응답이다. 삽입 URL은 등록된 시·도 코드, 주제 ID, `map`·`list` 값만 받는다. 실제 사이트에서 생성하는 코드에는 사이트의 주소가 들어간다.
+
+## 자료 갱신
+
+조사 폴더의 `전국노동인권단체지도_1차_2026-12-20.sqlite3`과 같은 폴더의 `verified_locations.csv`를 읽기 전용 원본으로 사용한다. 다음 명령으로 공개 목록만 다시 만든다. 다른 위치의 좌표 파일을 사용하면 `--locations`로 경로를 지정한다.
+
+```sh
+python3 scripts/export-labor-map.py '/경로/전국노동인권단체지도_1차_2026-12-20.sqlite3' \
+  --output includes/labor-map/organizations.json
+php tests/labor-map.test.php
+node --test tests/labor-map.test.js
+PYTHONDONTWRITEBYTECODE=1 python3 tests/labor-map-export.test.py
+```
+
+공개 목록은 방문을 확인했거나 상담·신고 연락을 확인한 항목에서 생성한다. 변환 명령이 제외 상태, 중복, 주소 불일치, 좌표 충돌, 시·도 누락을 확인한다. 방문 주소는 공개 방문 확인 자료에서 가져오며 개인번호, 사무실 전용 주소, 원문 메모와 후보 기록은 발행 자료에서 제외한다. 신고 접수 창구는 방문상담과 별도 안내를 사용한다.
+
+좌표는 SQLite `verified_points`와 CSV의 기관 ID·방문 주소·위경도·좌표 출처가 일치하고 CSV에 일치 근거와 재사용 조건이 있을 때 표시한다. 차이가 있으면 같은 건물과 좌표의 공식 출처를 대조하고 근거를 남긴 뒤 두 조사 자료를 함께 정정한다. 가까운 거리만으로 일치를 추정하지 않는다. 수원 남부센터는 경기도의 수원역 2층 안내와 국가철도공단의 수원역 좌표를 일치 기준으로 삼았고, 이 좌표가 최신 SQLite와 CSV에 모두 들어 있다. [경기도 노동권익센터](https://labor.gg.go.kr/contents/contents.do?ciIdx=46&menuId=72) · [국가철도공단 철도역 정보](https://www.data.go.kr/data/15067652/fileData.do)
+
+`reviewed-overrides.json`은 동일 기관의 조사 ID에 주제·상담 안내 등을 보완한다. 최신 조사 원본에는 부산노동권익센터의 사전 예약 방문상담과 좌표 90건이 반영됐다. 좌표 재사용 조건을 확인한 89곳을 지도에 표시하고, 조건을 확인하지 못한 울산 동구 비정규직노동자지원센터는 지역으로 안내한다. 지도는 변환한 공개 목록을 읽는다. [부산노동권익센터 노동법률 상담 안내](https://www.bslabors.or.kr/sub/business/legalCounsel.php) · [울산 동구청 방문 상담 안내](https://www.donggu.ulsan.kr/cop/bbs/selectBoardArticle.do?bbsId=BBSMSTR_000000000323&nttId=210616)
+
+전국 축척에서는 시·도별 창구 수를 지도의 색 농도로 보여 준다. 좁은 화면에서는 지도 아래 버튼에서 시·도 이름과 건수를 읽을 수 있다. 지역을 누르면 해당 권역으로 확대되며, 확대 상태에서는 건물 지점을 표시한다. 전국 상담 창구는 지역 목록과 별도 건수로 안내한다.
+
+### 경계·좌표 출처
+
+- 시·도 경계는 geoBoundaries가 배포한 Natural Earth 기반의 2021년 대한민국 ADM1 공개 도메인 자료다. 시·도 명칭을 현재 표기로 맞추고 브라우저에서 표시할 경로로 투영했다. [geoBoundaries 메타데이터](https://www.geoboundaries.org/api/current/gbOpen/KOR/ADM1/) · [Natural Earth 이용 조건](https://www.naturalearthdata.com/about/terms-of-use/)
+- 건물 좌표는 공개 자료의 해당 주소를 대조했으며 각 지점에 자료 링크와 이용 조건을 표시한다. Overture의 Meta Places와 Foursquare에서 받은 좌표에는 해당 제공자와 라이선스 원문을 표시한다. [소상공인시장진흥공단 상가(상권)정보](https://www.data.go.kr/data/15083033/fileData.do) · [국가철도공단 철도역 정보](https://www.data.go.kr/data/15067652/fileData.do) · [OpenStreetMap 저작권과 라이선스](https://www.openstreetmap.org/copyright) · [Overture 출처와 라이선스](https://docs.overturemaps.org/attribution/#places)
+
+```sh
+curl -fsSL 'https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/KOR/ADM1/geoBoundaries-KOR-ADM1.geojson' \
+  -o /tmp/younglabor-kor-adm1.geojson
+python3 scripts/build-labor-map-regions.py /tmp/younglabor-kor-adm1.geojson includes/labor-map/regions.json
+```
+
+원본 GeoJSON SHA-256은 `1054a8cbec7ec0827e73ad4f05591a54d08f8b68354785f71574c73fae0aff2b`이다.
+
+## 지역별 Google 지도
+
+전국에서는 자체 지도에 지역별 창구 수를 표시한다. Google을 켠 전체 페이지에서 지역을 선택하면 해당 지역의 방문 장소를 격리된 Google 프레임에 표시한다. 전체 페이지의 지역 링크는 지도를 바로 펼치며, 외부 임베드의 초기 목록 지정은 유지한다. 검색과 상담 분야를 바꾸면 확인된 방문 장소의 핀이 갱신되고, 가까운 핀을 묶은 숫자를 누르면 기관별로 선택할 수 있다. 건물 좌표가 없는 창구는 목록에 표시한다.
+
+Google 화면은 해당 페이지에서 한 번에 한 지도 인스턴스를 사용한다. 전국 보기, 지역 이동, 검색과 필터 변경 시 같은 인스턴스를 유지한다. 프레임에는 공개 지역 코드, 공개 기관 ID와 검증 좌표를 사용한다. 현재 위치와 자유 검색어는 전달하지 않는다. 키가 없거나 Google 로드에 실패하면 자체 지도에서 지역 확대 및 방문 장소 선택을 지원한다. 외부 임베드에는 자체 지도를 사용한다.
+
+지도를 이동한 뒤 같은 지역 버튼이나 **지역 맞추기**를 누르면 현재 필터의 지역 지도 범위로 돌아간다. 기관 상세의 **지도에서 보기**는 상세가 이미 열린 상태에서도 해당 핀을 화면 안으로 이동시킨다.
+
+기본값은 비활성화다. 운영에서 켜기 전에 담당자가 비영리 계정 자격, 프로젝트와 결제 계정, Maps JavaScript API의 요금 조건, 허용 도메인, 약관과 사이트 개인정보 안내를 확인한다. 프로그램 크레딧에는 별도의 Google 승인과 결제 계정이 필요하다. [Google 비영리 지원 자격](https://support.google.com/nonprofits/answer/3215869?co=GENIE.CountryCode%3DKR&hl=ko) · [지도 크레딧 활성화](https://support.google.com/nonprofits/answer/3367237?hl=ko-KR) · [Maps JavaScript API 사용량과 결제](https://developers.google.com/maps/documentation/javascript/usage-and-billing) · [지도 정책](https://developers.google.com/maps/documentation/javascript/policies)
+
+기존 XAMPP 설정인 `/Applications/XAMPP/xamppfiles/etc/httpd.conf` 또는 포함된 `extra/httpd-vhosts.conf`에서 대상 가상 호스트의 웹 서버 환경에 `LABOR_MAP_GOOGLE_ENABLED=1`과 `LABOR_MAP_GOOGLE_BROWSER_KEY`를 설정할 수 있다. PHP 내장 서버는 프로세스 환경을 사용한다. 로컬 검증용 키의 웹사이트 제한은 사용 중인 출처인 `http://127.0.0.1:18765/*`에 맞추고, API 제한은 Maps JavaScript API로 둔다. 키가 들어 있는 응답은 같은 출처의 iframe 요청에만 제공한다. [Google Maps 키 제한 지침](https://developers.google.com/maps/api-security-best-practices) · [Maps JavaScript API 로더](https://developers.google.com/maps/documentation/javascript/load-maps-js-api)
+
+### 로컬 지도 예외 확인
+
+로컬 지도 서버를 열고 설치된 `playwright-core`를 다음처럼 사용한다. `CHROME_BIN`으로 Chromium 실행 파일을 지정할 수 있다.
+
+```sh
+env -u DEBUG -u PWDEBUG NODE_PATH=/path/to/node_modules node tests/support/labor-map-diagnostics.cjs
+```
+
+기본 실행은 자체 지도 서버에서만 검사한다. 승인된 Google 시험 한도가 남아 있을 때 명령 끝에 `--live`를 붙이면 전용 로컬 서버에서 같은 지도를 한 번 열어 경기 핀 선택, 제주 이동과 전국 복귀를 재현한다. 진단에는 프레임 분류, 예외 유형, 원인 분류 및 허용된 스크립트 이름과 줄·열만 출력한다. 브라우저 네트워크 로그, 추적 파일, 예외 원문, 전체 URL을 저장하지 않는다. 원인 분류가 `unclassified`이거나 소스 위치가 비어 있으면 해당 실행만으로 원인을 특정할 수 없다.
+
+### Google 지도 전용 주소 확인
+
+공개 방문이 확인됐고 독립 자료의 좌표가 없는 기관만 대상이다. 주소 검수 명령에는 시·도 코드를 하나씩 전달한다. 공식 방문 안내에 나온 도로명과 건물 번호를 사용하고, Google 응답의 국가·지역·주소·정밀도가 일치하는 경우만 검수 결과에 남긴다. 평택지청은 공식 안내의 동일 건물 지번을, 부천 근로자건강센터는 공식 안내의 동일 단지 주소를 보완 근거로 둔다. 단지 내 동이 여럿인 경우에는 단지 위치로 표시한다.
+
+```sh
+LABOR_MAP_GOOGLE_GEOCODING_DIR=/path/outside/site php scripts/review-labor-map-geocoding.php 26
+```
+
+주소 검수와 앱은 저장소와 웹 루트 밖의 같은 0700 디렉터리를 사용한다. 여기에 서버 출구 IP 및 Geocoding API로 제한한 키를 `server-key` 파일(0600)로 두고 PHP cURL을 활성화한다. 검수 명령이 만든 `review.json`에는 공개 기관 ID, 원문 주소의 체크섬, 일치 여부, 정밀도, 확인일과 허용되는 Google 장소 ID만 남는다. 원문 주소가 바뀐 행에는 새 검수가 필요하다. 좌표나 Google 주소 응답은 파일에 쓰지 않는다.
+
+승인된 키와 검수 파일이 있을 때 Google 지도의 지역 선택으로 위치를 다시 조회한다. 이후 검색·분야 필터를 조작할 때 같은 페이지의 Google 프레임 메모리에 있는 좌표를 사용한다. 프레임을 닫거나 24시간이 지나면 주소 조회 좌표가 사라진다. **자체 지도 보기**로 전환할 수 있으며 자체 SVG, 거리순 계산, 외부 임베드, 공개 데이터와 DB에는 Google 좌표가 전달되지 않는다. 서버의 Geocoding 요청 상한은 한국 시간 하루 50회이며 Maps JavaScript 로드와 별도로 계산한다. Geocoding 응답과 전용 프레임에서는 저장 금지 응답 헤더를 사용한다. [Google 서비스별 약관 제6조](https://cloud.google.com/maps-platform/terms/maps-service-terms) · [Geocoding 사용 및 표시 정책](https://developers.google.com/maps/documentation/geocoding/policies)
+
+한도나 일시적인 오류로 조회가 중단되면 성공한 핀과 방문 주소를 유지한다. 목록에서 확인할 기관 수를 안내하며, 지역 재선택 또는 **누락된 위치 다시 조회**로 같은 탭에서 남은 기관만 조회한다. 일일 한도가 끝나거나 Google 응답이 재시도 대기를 안내한 경우 그 시간까지 조회를 보낸 적 없는 지역에도 같은 대기를 적용한다. 서버는 Google 429에 `Retry-After`가 없으면 30초간 추가 요청을 받지 않는다. 대기 시간이 지나도 조회는 사용자 조작으로 시작한다. 늦게 확인된 핀은 사용자가 선택한 방문처나 직접 이동·확대한 지도 중심을 바꾸지 않는다.
