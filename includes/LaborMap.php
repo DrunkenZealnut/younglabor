@@ -204,7 +204,7 @@ function laborMapGoogleKey(): ?string
 
 function laborMapProject(float $lat, float $lon): array
 {
-    return [round(38 + ($lon - 124.4) * 86, 1), round(20 + (38.8 - $lat) * 105, 1)];
+    return [round(38 + ($lon - 124.4) * 86, 3), round(20 + (38.8 - $lat) * 105, 3)];
 }
 
 function laborMapRegionBounds(array $region): array

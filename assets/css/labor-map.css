@@ -148,7 +148,7 @@
 .map-visual [data-density="3"] { --map-density: #aa81ce; }
 .map-boundary.is-active { fill: var(--map-lime); stroke: var(--map-ink); stroke-width: 1.85; }
 .map-boundary.is-highlighted:not(.is-active) { fill: #c8b1df; stroke: var(--map-purple); stroke-width: 1.85; }
-.map-explorer[data-enhanced] :is(.map-boundary, .map-region-button, .map-pin) { cursor: pointer; }
+.map-explorer[data-enhanced] :is(.map-boundary:not(.is-active), .map-region-button, .map-pin) { cursor: pointer; }
 .map-region-button rect { stroke: #77678c; stroke-width: 1; fill: #fff; vector-effect: non-scaling-stroke; }
 .map-region-button:hover rect, .map-region-button[aria-pressed="true"] rect { fill: var(--map-lime); stroke: var(--map-ink); }
 .map-region-button text { fill: var(--map-ink); font-size: 17px; font-weight: 780; pointer-events: none; }
@@ -291,8 +291,9 @@
 .map-embedded .map-filters { grid-template-columns: 1fr; }
 .map-embedded .map-results-scope { margin-top: 0; }
 @container map-visual (max-width: 520px) {
+    .map-visual .map-panel-heading { flex-wrap: wrap; gap: .15rem .75rem; }
+    .map-camera-actions { justify-content: start; }
     .map-region-labels { display: none; }
-    .map-camera-actions [data-map-refit] { display: none; }
     .map-region-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .3rem; margin: .3rem .65rem .6rem; }
 }
 @media (max-width: 1000px) {

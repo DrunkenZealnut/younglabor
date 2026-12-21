@@ -107,3 +107,104 @@ test('공개 기관 302곳·공개 좌표 214곳 구성과 Google 전용 36곳 �
         { name: '사무실', office: true },
     ]).kind, 'mixed');
 });
+
+test('묶음 핀 확대 계획은 분리 가능 시 확대하고, 동일 좌표·최대 확대에서는 목록 선택으로 폴백한다', () => {
+    const {
+        groupMapPins,
+        describeMapPinGroup,
+        planNativeClusterZoom,
+        planGoogleClusterZoom,
+    } = require('../assets/js/labor-map-pins.js');
+
+    // 1) 자체 SVG: 서로 다른 좌표면 여백을 두고 줌이 반드시 깊어지며, 재계산 시 개별 핀으로 분리된다.
+    const seoulCluster = [
+        { id: 'p1', x: 256.2, y: 151.1 },
+        { id: 'p2', x: 258.6, y: 152.9 },
+        { id: 'p3', x: 257.4, y: 154.3 },
+    ];
+    const nativePlan = planNativeClusterZoom(seoulCluster, 7.5, { maxZoom: 200 });
+    assert.equal(nativePlan.action, 'zoom');
+    assert.equal(nativePlan.distinct, true);
+    assert(nativePlan.zoom > 7.5 * 1.5 && nativePlan.zoom <= 200);
+    assert.deepEqual(nativePlan.center, [257.4, 152.7]);
+    const scaleAfter = 600 / (720 / nativePlan.zoom);
+    const separated = groupMapPins(seoulCluster.map(p => ({ id: p.id, x: p.x * scaleAfter, y: p.y * scaleAfter })));
+    assert.deepEqual(separated.map(group => group.map(p => p.id)), [['p1'], ['p2'], ['p3']]);
+
+    // 2) 자체 SVG: 동일 좌표(같은 건물)면 낮은 배율이어도 즉시 목록 선택으로 폴백한다.
+    const sameSvg = [{ x: 250.123, y: 160.456 }, { x: 250.123, y: 160.456 }];
+    const sameNativePlan = planNativeClusterZoom(sameSvg, 4.3, { maxZoom: 200 });
+    assert.equal(sameNativePlan.action, 'choices');
+    assert.equal(sameNativePlan.distinct, false);
+
+    // 3) 자체 SVG: 최대 확대 배율에 도달하면 서로 다른 좌표여도 목록 선택으로 폴백한다.
+    const maxNativePlan = planNativeClusterZoom(seoulCluster, 200, { maxZoom: 200 });
+    assert.equal(maxNativePlan.action, 'choices');
+    assert.equal(maxNativePlan.distinct, true);
+
+    // 4) Google 지도: 서로 다른 좌표이고 maxZoom 미만이면 bounds와 최소 줌 증가를 반환한다.
+    const googleCluster = [
+        { lat: 37.5665, lng: 126.978 },
+        { lat: 37.5712, lng: 126.985 },
+    ];
+    const googlePlan = planGoogleClusterZoom(googleCluster, 11, 17);
+    assert.equal(googlePlan.action, 'zoom');
+    assert.equal(googlePlan.distinct, true);
+    assert.equal(googlePlan.minZoom, 12);
+    assert.deepEqual(googlePlan.bounds, { south: 37.5665, north: 37.5712, west: 126.978, east: 126.985 });
+
+    // 5) Google 지도: 같은 좌표이거나 maxZoom(17)에 도달하면 목록 선택으로 폴백한다.
+    const sameGooglePlan = planGoogleClusterZoom([{ lat: 33.4996, lng: 126.5312 }, { lat: 33.4996, lng: 126.5312 }], 10, 17);
+    assert.equal(sameGooglePlan.action, 'choices');
+    assert.equal(sameGooglePlan.distinct, false);
+
+    const maxGooglePlan = planGoogleClusterZoom(googleCluster, 17, 17);
+    assert.equal(maxGooglePlan.action, 'choices');
+    assert.equal(maxGooglePlan.distinct, true);
+
+    // 6) 단일 핀은 pick 반환
+    assert.equal(planNativeClusterZoom([{ x: 1, y: 2 }], 5).action, 'pick');
+    assert.equal(planGoogleClusterZoom([{ lat: 37.5, lng: 127 }], 11).action, 'pick');
+
+    // 7) 묶음 핀 aria-label이 확대 가능/같은 위치/최대 확대 선택 상태를 자연스럽게 드러낸다.
+    const members = [{ name: 'A', office: false }, { name: 'B', office: true }];
+    assert.equal(describeMapPinGroup(members, { canZoom: true, sameLocation: false }).label,
+        '가까운 방문 장소 1곳 · 사무실 주소 1곳 · 확대해서 보기');
+    assert.equal(describeMapPinGroup(members, { canZoom: false, sameLocation: true }).label,
+        '같은 위치 방문 장소 1곳 · 사무실 주소 1곳 · 기관 선택');
+    assert.equal(describeMapPinGroup(members, { canZoom: false, sameLocation: false }).label,
+        '가까운 방문 장소 1곳 · 사무실 주소 1곳 · 기관 선택');
+});
+
+test('실제 서울·경기 밀집 지역 묶음 핀을 누르면 확대 후 개별 핀으로 분리된다', () => {
+    const { groupMapPins, planNativeClusterZoom } = require('../assets/js/labor-map-pins.js');
+    const project = (lat, lon) => [
+        Math.round((38 + (lon - 124.4) * 86) * 1000) / 1000,
+        Math.round((20 + (38.8 - lat) * 105) * 1000) / 1000,
+    ];
+    for (const regionCode of ['11', '41']) {
+        const regionPins = [];
+        for (const entry of catalog) {
+            const office = offices[entry.id];
+            const point = entry.point || office?.point || null;
+            if (!point) continue;
+            if ((office?.region || entry.regions[0]) !== regionCode) continue;
+            const [x, y] = project(point.lat, point.lon);
+            regionPins.push({ id: entry.id, x, y });
+        }
+        const xs = regionPins.map(p => p.x);
+        const ys = regionPins.map(p => p.y);
+        const fitZoom = Math.min(10, 720 / (Math.max(...xs) - Math.min(...xs) + 60),
+            645 / (Math.max(...ys) - Math.min(...ys) + 64));
+        const fitScale = 600 / (720 / fitZoom);
+        const initialGroups = groupMapPins(regionPins.map(p => ({ id: p.id, x: p.x * fitScale, y: p.y * fitScale, rawX: p.x, rawY: p.y })));
+        const cluster = initialGroups.find(group => group.length >= 4);
+        assert(cluster, '밀집 지역에 4곳 이상 묶음 핀이 있어야 한다: ' + regionCode);
+        const plan = planNativeClusterZoom(cluster.map(p => ({ x: p.rawX, y: p.rawY })), fitZoom, { maxZoom: 200 });
+        assert.equal(plan.action, 'zoom');
+        assert(plan.zoom > fitZoom);
+        const zoomedScale = 600 / (720 / plan.zoom);
+        const zoomedGroups = groupMapPins(cluster.map(p => ({ id: p.id, x: p.rawX * zoomedScale, y: p.rawY * zoomedScale })));
+        assert(zoomedGroups.length > 1, '묶음 클릭 확대 후 핀이 여러 개로 분리되어야 한다: ' + regionCode);
+    }
+});

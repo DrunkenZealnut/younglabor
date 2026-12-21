@@ -176,7 +176,7 @@ foreach ($catalog as $entry) {
                 <span data-map-office-legend hidden><i class="map-legend-office" aria-hidden="true"></i> 사무실 주소 · 방문 전 확인</span>
                 <?php endif; ?>
             </div>
-            <p class="map-selection-help" data-map-control>지역을 누르면 확대되어 확인된 건물을 볼 수 있어요.</p>
+            <p class="map-selection-help" data-map-control>지역을 누르면 확대되어 확인된 건물을 볼 수 있어요. 숫자가 표시된 핀을 누르면 해당 위치로 더 확대돼요.</p>
             <div class="map-region-grid" role="group" aria-label="시·도별 창구 수" data-map-control>
                 <?php foreach ($regions as $code => $region): ?>
                 <button class="map-region-chip" type="button" data-map-region-button="<?php echo $escape((string) $code); ?>"
