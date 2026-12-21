@@ -22,7 +22,7 @@
                         <?php endforeach; ?>
                     </select></div>
                     <div><label for="embed-view">첫 화면</label><select id="embed-view">
-                        <option value="map">지도와 상담처</option><option value="list">상담처 목록</option>
+                        <option value="map">지도와 기관</option><option value="list">기관 목록</option>
                     </select></div>
                     <div><label for="embed-format">삽입 방식</label><select id="embed-format">
                         <option value="iframe">반응형 iframe</option><option value="widget">높이 자동 조절 위젯</option><option value="link">전체 지도 링크 버튼</option>

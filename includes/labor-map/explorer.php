@@ -3,7 +3,8 @@ $regions = $regions ?? laborMapRegions();
 $baseline = laborMapOrganizations();
 $topics = laborMapTopics();
 $embedded = $embedded ?? false;
-$reviewedOffices = $embedded ? [] : laborMapOffices($baseline);
+$externalTarget = $embedded ? ' target="_blank" rel="noopener noreferrer"' : ' rel="noreferrer"';
+$reviewedOffices = laborMapOffices($baseline);
 [$catalog, $offices] = laborMapWithReviewedVisits($baseline, $reviewedOffices);
 $catalog = array_filter($catalog, static fn ($entry) => $entry['channel'] !== 'office' || isset($offices[$entry['id']]));
 $resultLabel = in_array('office', array_column($catalog, 'channel'), true) ? '기관' : '상담·신고처';
@@ -72,9 +73,7 @@ foreach ($catalog as $entry) {
                 <?php endforeach; ?>
             </div>
         </fieldset>
-        <?php if (!$embedded): ?>
         <label class="map-visit-filter"><input type="checkbox" data-map-visit-only> 방문이 확인된 곳만</label>
-        <?php endif; ?>
     </div>
     <noscript><p class="map-noscript">아래 목록에서 <?php echo $resultLabel; ?> 정보를 펼칠 수 있습니다. 검색, 상황 필터와 지도 조작에는 자바스크립트가 필요합니다.</p></noscript>
     <div class="map-view-actions" data-map-control>
@@ -172,7 +171,7 @@ foreach ($catalog as $entry) {
                     <span><i data-density="2" aria-hidden="true"></i> 10~19</span>
                     <span><i data-density="3" aria-hidden="true"></i> 20곳 이상</span>
                 </div>
-                <span><i class="map-legend-point" aria-hidden="true"></i> <?php echo $embedded ? '확인된 건물' : '방문이 확인된 장소'; ?></span>
+                <span><i class="map-legend-point" aria-hidden="true"></i> 방문이 확인된 장소</span>
                 <?php if ($offices): ?>
                 <span data-map-office-legend hidden><i class="map-legend-office" aria-hidden="true"></i> 사무실 주소 · 방문 전 확인</span>
                 <?php endif; ?>
@@ -186,15 +185,15 @@ foreach ($catalog as $entry) {
                 </button>
                 <?php endforeach; ?>
             </div>
-            <p class="map-attribution">시·도 경계 <a href="<?php echo $escape(LABOR_MAP_SOURCE); ?>">geoBoundaries / Natural Earth</a> · <a href="https://www.naturalearthdata.com/about/terms-of-use/">공개 도메인</a>
+            <p class="map-attribution">시·도 경계 <a href="<?php echo $escape(LABOR_MAP_SOURCE); ?>"<?php echo $externalTarget; ?>>geoBoundaries / Natural Earth</a> · <a href="https://www.naturalearthdata.com/about/terms-of-use/"<?php echo $externalTarget; ?>>공개 도메인</a>
             <?php if ($hasOsmPoints || $hasOverturePoints): ?><br>일부 건물 좌표
-                <?php if ($hasOsmPoints): ?><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a><?php endif; ?>
-                <?php if ($hasOverturePoints): ?><a href="https://docs.overturemaps.org/attribution/">Overture Maps Foundation</a><?php endif; ?>
+                <?php if ($hasOsmPoints): ?><a href="https://www.openstreetmap.org/copyright"<?php echo $externalTarget; ?>>© OpenStreetMap contributors</a><?php endif; ?>
+                <?php if ($hasOverturePoints): ?><a href="https://docs.overturemaps.org/attribution/"<?php echo $externalTarget; ?>>Overture Maps Foundation</a><?php endif; ?>
                 <?php if ($hasOvertureBuildings): ?>
-                <br><a href="https://docs.overturemaps.org/attribution/#buildings">Overture Maps Foundation Buildings</a>
-                · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>
-                · <a href="https://doi.org/10.5281/zenodo.8174931">Qian Shi et al.</a>
-                · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+                <br><a href="https://docs.overturemaps.org/attribution/#buildings"<?php echo $externalTarget; ?>>Overture Maps Foundation Buildings</a>
+                · <a href="https://opendatacommons.org/licenses/odbl/1-0/"<?php echo $externalTarget; ?>>ODbL 1.0</a>
+                · <a href="https://doi.org/10.5281/zenodo.8174931"<?php echo $externalTarget; ?>>Qian Shi et al.</a>
+                · <a href="https://creativecommons.org/licenses/by/4.0/"<?php echo $externalTarget; ?>>CC BY 4.0</a>
                 <?php endif; ?>
             <?php endif; ?>
             </p>

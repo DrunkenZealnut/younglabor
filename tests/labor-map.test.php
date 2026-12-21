@@ -128,11 +128,79 @@ $assert(laborMapGoogleKey() === null, '키가 없으면 기본 지도가 유지�
 putenv('LABOR_MAP_GOOGLE_BROWSER_KEY=mock-browser-key');
 $assert(laborMapGoogleKey() === 'mock-browser-key', '명시적으로 활성화된 프로세스 키를 사용할 수 있어야 합니다.');
 
-$_GET = ['region' => '41', 'topic' => 'wages', 'view' => 'list', 'key' => 'unpublished-key',
-    'search' => 'unpublished-search', 'location' => 'unpublished-location'];
-ob_start();
-require __DIR__ . '/../map/embed.php';
-$embed = ob_get_clean();
+require_once __DIR__ . '/../config.php';
+$renderEmbed = static function (array $query): string {
+    $_GET = $query;
+    ob_start();
+    require __DIR__ . '/../map/embed.php';
+    return (string) ob_get_clean();
+};
+
+$embedDefault = $renderEmbed([]);
+$assert(str_contains($embedDefault, 'data-result-label="기관"'), '공개 임베드도 전체 공개 기관 302곳을 기관 단위로 표시합니다.');
+$assert(str_contains($embedDefault, '<span data-map-count>301</span>'), '공개 임베드의 지역 기관 수는 301곳(전국 1곳 포함 총 302곳)이어야 합니다.');
+$assert(str_contains($embedDefault, 'data-map-visit-only'), '공개 임베드에서도 방문 확인 필터를 제공해야 합니다.');
+$assert(str_contains($embedDefault, 'data-map-office-legend') && str_contains($embedDefault, '방문이 확인된 장소'),
+    '공개 임베드 범례는 방문 확인 장소와 사무실 주소를 구분해야 합니다.');
+$assert(str_contains($embedDefault, 'Overture Maps Foundation Buildings') && str_contains($embedDefault, 'Qian Shi et al.')
+    && str_contains($embedDefault, 'CC BY 4.0'), '공개 임베드 하단에도 건물 좌표 라이선스 출처를 표시해야 합니다.');
+
+preg_match_all('~data-entry="([^"]+)"~', $embedDefault, $embedEntries);
+$assert(count($embedEntries[1]) === 302 && count(array_unique($embedEntries[1])) === 302,
+    '공개 임베드에 중복 없이 302개 기관이 렌더링되어야 합니다.');
+preg_match_all('~data-map-office="([^"]+)"~', $embedDefault, $embedOffices);
+$assert(count($embedOffices[1]) === 124, '공개 임베드에 사무실 주소 표시 대상 124곳이 포함되어야 합니다.');
+preg_match_all('~data-map-visit-confirmed~', $embedDefault, $embedVisits);
+$assert(count($embedVisits[0]) === 136, '공개 임베드에 방문 확인 136곳(기본 125 + 검수 11)이 반영되어야 합니다.');
+preg_match_all('~data-map-pin="([^"]+)"~', $embedDefault, $embedPins);
+$assert(count($embedPins[1]) === 214 && count(array_unique($embedPins[1])) === 214,
+    '공개 임베드 SVG 핀은 공개 라이선스 좌표 214곳이어야 합니다.');
+preg_match_all('~data-map-pin="[^"]+"[^>]*data-pin-kind="office"~s', $embedDefault, $embedOfficePins);
+$assert(count($embedOfficePins[0]) === 115, '공개 임베드 사무실 핀은 115곳(방문 핀 99곳과 합쳐 214곳)이어야 합니다.');
+
+$googleOnly = json_decode(file_get_contents(__DIR__ . '/../includes/labor-map/browser-geocoding.json'), true, 512, JSON_THROW_ON_ERROR);
+$assert(count($googleOnly) === 36, 'Google 전용 좌표 대상은 36곳이어야 합니다.');
+$assert(array_intersect(array_keys($googleOnly), $embedPins[1]) === [],
+    'Google 전용 좌표 36곳은 공개 임베드 핀에 절대 포함되지 않아야 합니다.');
+
+$extractCard = static function (string $html, string $id): string {
+    $pattern = '~<details class="map-result" data-entry="' . preg_quote($id, '~') . '".*?</details>~s';
+    return preg_match($pattern, $html, $match) === 1 ? $match[0] : '';
+};
+
+$yongsanCard = $extractCard($embedDefault, 'YL-730E4743CEAE5C');
+$assert($yongsanCard !== '' && str_contains($yongsanCard, '원효로97길 30, 2층')
+    && str_contains($yongsanCard, '대표전화 02-2199-7220') && str_contains($yongsanCard, '노동법률상담 02-2199-7227')
+    && str_contains($yongsanCard, '심리상담 02-2199-7226') && str_contains($yongsanCard, 'data-map-office="11"')
+    && !str_contains($yongsanCard, 'data-map-visit-confirmed') && in_array('YL-730E4743CEAE5C', $embedPins[1], true),
+    '공개 임베드에서 용산구 사무실 주소·핀과 3개 전화 용도를 구분 표시해야 합니다.');
+
+$eumseongCard = $extractCard($embedDefault, 'YL-A1558B5A508C52');
+$assert($eumseongCard !== '' && str_contains($eumseongCard, '무극로292번길 22, 1층')
+    && str_contains($eumseongCard, 'data-map-office="43"') && !str_contains($eumseongCard, 'tel:')
+    && !str_contains($eumseongCard, '길찾기') && !str_contains($eumseongCard, 'data-map-visit-confirmed')
+    && !str_contains($eumseongCard, 'data-map-show-location') && !in_array('YL-A1558B5A508C52', $embedPins[1], true),
+    '공개 임베드에서 음성은 새 사무실 주소만 노출하고 전화·핀·길찾기·방문 확인을 제외해야 합니다.');
+
+$ulsanCard = $extractCard($embedDefault, 'YL-905CCBB0722454');
+$assert($ulsanCard !== '' && str_contains($ulsanCard, 'tel:0522837971')
+    && !str_contains($ulsanCard, '삼산중로 144') && !str_contains($ulsanCard, 'data-map-office=')
+    && !str_contains($ulsanCard, '길찾기') && !str_contains($ulsanCard, 'data-map-visit-confirmed')
+    && !str_contains($ulsanCard, 'data-map-show-location') && !in_array('YL-905CCBB0722454', $embedPins[1], true),
+    '공개 임베드에서 울산 남구는 상담 전화·안내만 유지하고 만료된 주소·핀·방문 확인을 제외해야 합니다.');
+
+$yeojuCard = $extractCard($embedDefault, 'HB-260000-17');
+$assert($yeojuCard !== '' && str_contains($yeojuCard, '여주시노동권익센터')
+    && substr_count($embedDefault, '<span class="map-result-name">여주시노동권익센터</span>') === 1
+    && !str_contains($embedDefault, 'HB-240306-44'),
+    '공개 임베드에서 여주시노동권익센터는 2026년 ID 1건만 노출되어야 합니다.');
+$assert(!str_contains($embedDefault, 'HB-260000-18') && !str_contains($embedDefault, '삼산중로 144')
+    && preg_match('/(?<!\d)01[016789][\s.-]*\d{3,4}[\s.-]*\d{4}(?!\d)/', $embedDefault) === 0
+    && preg_match('/비공개|자택|개인\s*주소/u', $embedDefault) === 0,
+    '공개 임베드에는 프로그램 접수처 18행·이전 주소·개인정보가 노출되지 않아야 합니다.');
+
+$embed = $renderEmbed(['region' => '41', 'topic' => 'wages', 'view' => 'list', 'key' => 'unpublished-key',
+    'search' => 'unpublished-search', 'location' => 'unpublished-location']);
 preg_match_all('~href="([^"]+)" data-map-full-link~', $embed, $links);
 $assert(count($links[1]) === 2, '임베드에 전체 지도 열기와 위치로 찾기 링크가 있어야 합니다.');
 foreach ($links[1] as $link) {
@@ -142,7 +210,6 @@ foreach ($links[1] as $link) {
 $assert(!str_contains($embed, 'unpublished-'), '키와 사용자 검색·위치는 임베드에 포함하지 않습니다.');
 $assert(!str_contains($embed, 'map/google') && !str_contains($embed, 'mock-browser-key')
     && !str_contains($embed, 'data-map-google'), '키가 있는 서버에서도 공개 임베드는 Google 프레임을 만들 수 없습니다.');
-$assert(!str_contains($embed, 'data-map-office='), '공개 임베드는 기존 상담·신고 목록을 사용합니다.');
 $assert(preg_match('~<section class="map-national"[^>]*>.*data-entry="YL-ABF5B432CB2854"(?:(?!>).)*>~s', $embed) === 1,
     '전국 상담 창구는 지역 필터가 있는 첫 응답에도 별도 표시해야 합니다.');
-echo "노동인권 지도 공개 목록 검증 통과 (" . count($catalog) . "곳, 좌표 " . $coordinates . "곳)\n";
+echo "노동인권 지도 공개 목록 검증 통과 (" . count($catalog) . "곳, 공개 좌표 " . count($embedPins[1]) . "곳)\n";
