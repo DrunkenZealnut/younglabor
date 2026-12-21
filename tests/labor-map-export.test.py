@@ -182,6 +182,19 @@ class ReviewedOfficeTest(unittest.TestCase):
             checked = exporter.export_offices(path, catalog, [], Counter(), addresses=[confirmed])["blank"]
             self.assertEqual(checked["visit"], "consult")
             self.assertEqual(checked["visitSource"], supplemental["source_url"])
+            event = "https://www.seosan.go.kr/www/selectBbsNttView.do?key=4774&nttNo=341621&bbsNo=3046"
+            ended = {**confirmed, "source_url": event}
+            stats = Counter()
+            checked = exporter.export_offices(path, catalog, [], stats, addresses=[ended],
+                                               coordinates=[supplemental_point])["blank"]
+            self.assertNotIn("visit", checked)
+            self.assertNotIn("visitSource", checked)
+            self.assertEqual(checked["source"], event)
+            self.assertEqual(checked["point"]["lat"], 37.57)
+            self.assertEqual(stats["office_expired_visit_sources"], 1)
+            ulsan = "https://www.bukgu.ulsan.kr/lay1/bbs/S1T62C83/A/1/view.do?mode=view&article_seq=315249"
+            self.assertTrue(exporter.ended_visit_source(ulsan))
+            self.assertFalse(exporter.ended_visit_source(ulsan.replace("315249", "313340")))
             pending = {**rows[5], "office_address": supplemental["office_address"], "status": "pending",
                        "place_id": "", "precision": ""}
             checked = exporter.export_offices(path, catalog, [pending], Counter(), addresses=[confirmed],
@@ -190,6 +203,25 @@ class ReviewedOfficeTest(unittest.TestCase):
             self.assertNotIn("point", checked)
             self.assertEqual(exporter.export_offices(path, catalog, [{**rows[5], "status": "excluded"}], Counter(),
                 addresses=[supplemental]), {})
+
+    def test_known_conflicting_point_is_held_without_blocking_a_corrected_point(self):
+        address = "강원특별자치도 강릉시 옥가로19번길 26"
+        point = {"id": "YL-C26209A3BE1D5C", "office_address": address, "precision": "building",
+                 "latitude": "37.752316174006", "longitude": "128.87638627419",
+                 "coordinate_source_url": "https://www.data.go.kr/data/15083033/fileData.do",
+                 "coordinate_license": "이용허락범위 제한 없음"}
+        self.assertIsNone(exporter.office_coordinate(point, address, "building"))
+        self.assertIsNotNone(exporter.office_coordinate({**point, "latitude": "37.75952", "longitude": "128.89696"}, address, "building"))
+        self.assertIsNotNone(exporter.office_coordinate({**point, "id": "other"}, address, "building"))
+
+    def test_seosan_coordinate_requires_the_corrected_office_address_in_the_source_row(self):
+        address = "충청남도 서산시 호수공원1로 22 서산고용복지+센터 6층"
+        point = {"id": "YL-11E746D7E4565F", "office_address": address + " 문화센터", "precision": "building",
+                 "latitude": "36.7718611720382", "longitude": "126.452380311922",
+                 "coordinate_source_url": "https://www.data.go.kr/data/15083033/fileData.do",
+                 "coordinate_license": "이용허락범위 제한 없음"}
+        self.assertIsNone(exporter.office_coordinate(point, address, "building"))
+        self.assertIsNotNone(exporter.office_coordinate({**point, "office_address": address}, address, "building"))
 
 
 if __name__ == "__main__":

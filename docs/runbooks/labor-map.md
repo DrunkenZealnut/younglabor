@@ -108,9 +108,11 @@ LABOR_MAP_GOOGLE_GEOCODING_DIR=/path/outside/site php scripts/review-labor-map-g
 
 검토 CSV 열은 `id,name,office_address,status,source_url,place_id,precision,reason`이다. `verified`는 원본과 기관명·주소가 일치하고 근거인 공개 HTTPS 링크가 있을 때 발행한다. `pending`, `excluded`, 중복 ID와 원본 불일치는 보류한다. `reason`은 조사 기록에만 남긴다. 원본 주소가 달라졌다면 원본 정정과 근거 확인을 먼저 한다.
 
-보완 주소 CSV의 열은 `id,name,office_address,source_url,visit_status,visit_address,note`이다. 원본의 주소 공란 59개 ID 중 공개 주소와 근거가 검증된 항목을 목록에 표시한다. 방문 상담, 사전 신청 대면 상담, 직접 방문 신고가 공개 근거로 확인되고 방문 주소가 사무실 주소와 일치할 때 전체 지도에서 방문 유형과 근거를 함께 표시한다. 이 자료의 후속 검수와 좌표를 받으면 `--additional-office-review` 및 `--additional-office-coordinates`로 추가한다. 좌표 검수 `pending`은 주소 확인 자료를 갖춘 항목에 한해 주소를 표시한다.
+보완 주소 CSV의 열은 `id,name,office_address,source_url,visit_status,visit_address,note`이다. 원본의 주소 공란 59개 ID 중 공개 주소와 근거가 검증된 항목을 목록에 표시한다. 방문 상담, 사전 신청 대면 상담, 직접 방문 신고가 공개 근거로 확인되고 방문 주소가 사무실 주소와 일치할 때 전체 지도에서 방문 유형과 근거를 함께 표시한다. 일정이 끝난 행사 공지는 별도로 명시된 사무실 주소 확인에 쓸 수 있으며, 상시 방문 여부는 현행 안내를 대조한다. 이 자료의 후속 검수와 좌표를 받으면 `--additional-office-review` 및 `--additional-office-coordinates`로 추가한다. 좌표 검수 `pending`은 주소 확인 자료를 갖춘 항목에 한해 주소를 표시한다.
 
 공개 좌표 CSV 열은 `id,office_address,latitude,longitude,coordinate_source_url,coordinate_license,precision`이다. 검수한 ID 및 주소와 정밀도가 맞고 출처에 재사용 조건이 확인된 좌표를 쓴다. 공개 좌표가 없는 곳은 검수한 Google 장소 ID와 `building` 또는 `complex` 정밀도가 있을 때 브라우저 조회 후보가 된다. 검수된 주소는 좌표를 준비하는 동안에도 목록에 표시한다. CSV는 UTF-8로 저장한다.
+
+창원외국인근로자지원센터 좌표는 Overture Buildings의 건물 윤곽에서 내부 대표점을 추출한 값이다. ODbL 1.0과 Qian Shi 외 원자료의 CC BY 4.0을 지도와 상세 목록에 표시한다. [Overture Buildings 출처·라이선스](https://docs.overturemaps.org/attribution/#buildings) · [Qian Shi 외 원자료](https://doi.org/10.5281/zenodo.8174931)
 
 ```sh
 python3 scripts/export-labor-map.py '/경로/전국노동인권단체지도_1차_2026-12-20.sqlite3' \

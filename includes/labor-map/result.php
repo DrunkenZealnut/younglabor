@@ -68,7 +68,12 @@ $externalTarget = $embedded ? ' target="_blank" rel="noopener noreferrer"' : ' r
             <?php endif; ?>
             <?php if ($attribution !== null): ?>
             <br><a href="<?php echo $escape($attribution['source']); ?>"<?php echo $externalTarget; ?>><?php echo $officePoint ? '사무실 좌표 출처' : '건물 좌표 출처'; ?></a>
-            · <?php if (str_starts_with($attribution['license'], 'ODbL')): ?>
+            · <?php if (str_contains($attribution['license'], 'Overture Maps Foundation Buildings')): ?>
+            <a href="https://docs.overturemaps.org/attribution/#buildings"<?php echo $externalTarget; ?>>Overture Maps Foundation Buildings</a>
+            · <a href="https://opendatacommons.org/licenses/odbl/1-0/"<?php echo $externalTarget; ?>>ODbL 1.0</a>
+            · <a href="https://doi.org/10.5281/zenodo.8174931"<?php echo $externalTarget; ?>>Qian Shi et al.</a>
+            · <a href="https://creativecommons.org/licenses/by/4.0/"<?php echo $externalTarget; ?>>CC BY 4.0</a> · 건물 윤곽에서 대표점 추출
+            <?php elseif (str_starts_with($attribution['license'], 'ODbL')): ?>
             <a href="https://www.openstreetmap.org/copyright"<?php echo $externalTarget; ?>><?php echo $escape($attribution['license']); ?></a>
             <?php elseif (str_contains($attribution['license'], 'Overture Maps Foundation')): ?>
             <?php echo $escape($attribution['license']); ?> · <a href="<?php echo $escape(url('assets/licenses/CDLA-Permissive-2.0.txt')); ?>"<?php echo $externalTarget; ?>>CDLA 원문</a>

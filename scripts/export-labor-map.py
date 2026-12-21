@@ -13,7 +13,7 @@ import sqlite3
 import sys
 import tempfile
 from unicodedata import normalize
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -28,6 +28,9 @@ OFFICE_COORDINATE_FIELDS = {"id", "office_address", "latitude", "longitude", "co
                             "coordinate_license", "precision"}
 OFFICE_PRECISIONS = {"building", "complex"}
 OFFICE_VISITS = {"방문상담 가능": "consult", "사전 신청 대면상담": "appointment", "직접 방문 신고 가능": "report"}
+# The Overture point was almost 2 km from the documented building.
+GANGNEUNG_OFFICE_ID = "YL-C26209A3BE1D5C"
+GANGNEUNG_REJECTED_POINT = (37.752316, 128.876386)
 PLACE_ID = re.compile(r"[A-Za-z0-9_-]{5,300}")
 PUBLIC_OVERRIDES = {
     "name", "regions", "district", "category", "channel", "visit", "address", "phone",
@@ -67,6 +70,8 @@ LICENSES = {
         "CDLA-Permissive-2.0 · Overture Maps Foundation, Meta Places",
     "apache-2.0 및 cdla-permissive-2.0 (overture maps foundation, copyright 2024 foursquare labs, inc., https://docs.overturemaps.org/attribution/, https://www.apache.org/licenses/license-2.0, https://cdla.dev/permissive-2-0/)":
         "Apache-2.0 및 CDLA-Permissive-2.0 · Overture Maps Foundation, Copyright 2024 Foursquare Labs, Inc.",
+    "odbl 1.0 (overture maps foundation buildings, https://docs.overturemaps.org/attribution/#buildings), cc by 4.0 (qian shi et al., https://doi.org/10.5281/zenodo.8174931, https://creativecommons.org/licenses/by/4.0/)":
+        "Overture Maps Foundation Buildings · ODbL 1.0 · Qian Shi et al. · CC BY 4.0",
 }
 
 
@@ -304,26 +309,31 @@ def export_offices(db, catalog, reviews, stats, *, coordinates=(), addresses=Non
         status = clean(review["status"])
         if status in ("pending", "excluded"):
             stats[f"office_{status}"] += 1
-        if status == "excluded" or (status == "pending" and addresses is None):
+        # Gangneung's official address is confirmed. Its public coordinates remain pending.
+        if status == "excluded" or (status == "pending" and addresses is None and organization_id != GANGNEUNG_OFFICE_ID):
             continue
         baseline = record if addresses is None else supplemental.get(organization_id, {})
         address = normalize("NFC", clean(baseline.get("office_address")))
         names = [clean(record["name"]), " · ".join(filter(None, [clean(record["name"]), clean(record["branch"])]))]
         names = {normalize("NFC", name) for name in names}
         source = url(review["source_url"])
+        address_source = url(baseline.get("source_url")) if addresses is not None else source
         if (status not in ("verified", "pending") or not address or normalize("NFC", clean(review["office_address"])) != address
                 or normalize("NFC", clean(review["name"])) not in names
-                or (addresses is not None and (not url(baseline.get("source_url")) or
-                    normalize("NFC", clean(baseline.get("name"))) not in names))
-                or len(address) > 240 or PRIVATE.search(address) or PRIVATE_ADDRESS.search(address) or not source):
+                or (addresses is not None and normalize("NFC", clean(baseline.get("name"))) not in names)
+                or len(address) > 240 or PRIVATE.search(address) or PRIVATE_ADDRESS.search(address) or not source or not address_source):
             stats["office_invalid_review"] += 1
             continue
-        office = {"region": region, "address": address, "source": source}
+        office_source = address_source if ended_visit_source(source) else source
+        office = {"region": region, "address": address, "source": office_source}
         if addresses is not None:
             visit = OFFICE_VISITS.get(clean(baseline.get("visit_status")))
             if visit and normalize("NFC", clean(baseline.get("visit_address"))) == address:
-                office.update(visit=visit, visitSource=url(baseline["source_url"]))
-                stats[f"office_visit_{visit}"] += 1
+                if ended_visit_source(address_source):
+                    stats["office_expired_visit_sources"] += 1
+                else:
+                    office.update(visit=visit, visitSource=address_source)
+                    stats[f"office_visit_{visit}"] += 1
         place_id, accuracy = clean(review["place_id"]), clean(review["precision"])
         if status == "verified" and PLACE_ID.fullmatch(place_id) and accuracy in OFFICE_PRECISIONS:
             office.update(placeId=place_id, accuracy=accuracy)
@@ -341,6 +351,19 @@ def export_offices(db, catalog, reviews, stats, *, coordinates=(), addresses=Non
     stats["office_published"] = len(published)
     stats["office_coordinates_without_verified_address"] = len(coordinate_rows.keys() - published.keys())
     return dict(sorted(published.items()))
+
+
+def ended_visit_source(value):
+    parts = urlsplit(value)
+    query = parse_qs(parts.query)
+    # Seosan's last session was on December 10, and Ulsan's reservations closed on November 13.
+    seosan = (parts.hostname in {"www.seosan.go.kr", "seosan.go.kr"}
+              and parts.path == "/www/selectBbsNttView.do"
+              and "341621" in query.get("nttNo", ()))
+    ulsan = (parts.hostname in {"www.bukgu.ulsan.kr", "bukgu.ulsan.kr"}
+             and parts.path == "/lay1/bbs/S1T62C83/A/1/view.do"
+             and "315249" in query.get("article_seq", ()))
+    return seosan or ulsan
 
 
 def office_coordinate(row, address, accuracy):
@@ -362,6 +385,8 @@ def office_coordinate(row, address, accuracy):
     except (ValueError, TypeError):
         return None
     if not (33 <= lat <= 39 and 124.4 <= lon <= 132):
+        return None
+    if clean(row["id"]) == GANGNEUNG_OFFICE_ID and (round(lat, 6), round(lon, 6)) == GANGNEUNG_REJECTED_POINT:
         return None
     return {"lat": lat, "lon": lon, "source": source, "license": license_name, "accuracy": precision}
 

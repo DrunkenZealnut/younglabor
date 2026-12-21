@@ -145,10 +145,8 @@
   },
   "YL-11E746D7E4565F": {
     "region": "44",
-    "address": "충청남도 서산시 호수공원1로 22 서산고용복지+센터 6층 문화센터",
+    "address": "충청남도 서산시 호수공원1로 22 서산고용복지+센터 6층",
     "source": "https://www.seosan.go.kr/www/selectBbsNttView.do?bbsNo=3046&integrDeptCode=&key=4774&nttNo=341621&pageIndex=1&searchCnd=all&searchCtgry=&searchKrwd=",
-    "visit": "consult",
-    "visitSource": "https://www.seosan.go.kr/www/selectBbsNttView.do?bbsNo=3046&integrDeptCode=&key=4774&nttNo=341621&pageIndex=1&searchCnd=all&searchCtgry=&searchKrwd=",
     "point": {
       "lat": 36.7718611720382,
       "lon": 126.452380311922,
@@ -383,9 +381,7 @@
   "YL-3F17884F9EDF57": {
     "region": "31",
     "address": "울산광역시 북구 산업로 1020 오토밸리복지센터 4층",
-    "source": "https://www.bukgu.ulsan.kr/lay1/bbs/S1T62C83/A/1/view.do?article_seq=315249&condition=&cpage=&keyword=&mode=view&rows=",
-    "visit": "appointment",
-    "visitSource": "https://www.bukgu.ulsan.kr/lay1/bbs/S1T62C83/A/1/view.do?article_seq=315249&condition=&cpage=&keyword=&mode=view&rows=",
+    "source": "https://www.ucwc.or.kr/",
     "point": {
       "lat": 35.5843277128314,
       "lon": 129.360396717042,
@@ -399,10 +395,10 @@
     "address": "인천광역시 연수구 갯벌로 36 기업연구관 333호(항공우주산학융합원 내)",
     "source": "https://www.ice.go.kr/jci/na/ntt/selectNttList.do?bbsId=1621&mi=10472",
     "point": {
-      "lat": 37.3844122292758,
-      "lon": 126.656104196091,
-      "source": "https://www.data.go.kr/data/15083033/fileData.do",
-      "license": "이용허락범위 제한 없음",
+      "lat": 37.38414435,
+      "lon": 126.65718201,
+      "source": "https://www.openstreetmap.org/way/1099670287",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
       "accuracy": "building"
     }
   },
@@ -653,10 +649,10 @@
     "address": "경남 창원시 마산합포구 3.15대로 203, 1층",
     "source": "https://www.mfwc.or.kr/2023/sub01/sub01_01.php",
     "point": {
-      "lat": 35.19624241587,
-      "lon": 128.56699112147,
+      "lat": 35.19622645,
+      "lon": 128.5667476,
       "source": "https://stac.overturemaps.org/2026-12-16.0/collections.parquet",
-      "license": "CDLA-Permissive-2.0 · Overture Maps Foundation, Meta Places",
+      "license": "Overture Maps Foundation Buildings · ODbL 1.0 · Qian Shi et al. · CC BY 4.0",
       "accuracy": "building"
     }
   },
@@ -799,11 +795,11 @@
     "address": "서울 양천로 10길 38 (신마곡벽산블루밍 메트로 오피스텔) 106동 2층",
     "source": "https://www.gangseolabor.org/about/map",
     "point": {
-      "lat": 37.57122125,
-      "lon": 126.80817465968514,
-      "source": "https://www.openstreetmap.org/way/1389282721",
+      "lat": 37.57135295,
+      "lon": 126.80776322,
+      "source": "https://www.openstreetmap.org/way/1460529993",
       "license": "ODbL 1.0 · © OpenStreetMap contributors",
-      "accuracy": "complex"
+      "accuracy": "building"
     }
   },
   "YL-9931A4FFBD4353": {
@@ -935,11 +931,11 @@
     "address": "서울 중랑구 양원역로 92 LH서울양원1단지 104동",
     "source": "https://www.seoullabor.or.kr/portal/cnts/selectContents.do?cntnts_id=A1000032",
     "point": {
-      "lat": 37.60995097,
-      "lon": 127.10719854,
-      "source": "https://stac.overturemaps.org/2026-12-16.0/collections.parquet",
-      "license": "CDLA-Permissive-2.0 · Overture Maps Foundation, Meta Places",
-      "accuracy": "complex"
+      "lat": 37.60948125,
+      "lon": 127.1073935,
+      "source": "https://www.openstreetmap.org/way/1035319423",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "accuracy": "building"
     }
   },
   "YL-AFB822DCF3BC52": {
@@ -995,14 +991,7 @@
   "YL-C26209A3BE1D5C": {
     "region": "42",
     "address": "강원특별자치도 강릉시 옥가로19번길 26",
-    "source": "https://www.gwnu.ac.kr/bbs/kr/1614/152267/download.do#page=19",
-    "point": {
-      "lat": 37.752316174006,
-      "lon": 128.87638627419,
-      "source": "https://stac.overturemaps.org/2026-12-16.0/collections.parquet",
-      "license": "CDLA-Permissive-2.0 · Overture Maps Foundation, Meta Places",
-      "accuracy": "building"
-    }
+    "source": "https://www.gwnu.ac.kr/bbs/kr/1614/152267/download.do#page=19"
   },
   "YL-C342A0A056245E": {
     "region": "41",

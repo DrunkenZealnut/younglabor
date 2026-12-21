@@ -20,10 +20,12 @@ $national = [];
 $initialScope = ($regions[$initial['region']]['name'] ?? '전국') . ' · ' . ($topics[$initial['topic']] ?? '모든 상황');
 $hasOsmPoints = false;
 $hasOverturePoints = false;
+$hasOvertureBuildings = false;
 foreach ($catalog as $entry) {
     $license = $entry['point']['license'] ?? $offices[$entry['id']]['point']['license'] ?? '';
     $hasOsmPoints = $hasOsmPoints || str_starts_with($license, 'ODbL');
     $hasOverturePoints = $hasOverturePoints || str_contains($license, 'Overture Maps Foundation');
+    $hasOvertureBuildings = $hasOvertureBuildings || str_contains($license, 'Overture Maps Foundation Buildings');
     if ($entry['regions'] === []) {
         $national[] = $entry;
         continue;
@@ -186,6 +188,12 @@ foreach ($catalog as $entry) {
             <?php if ($hasOsmPoints || $hasOverturePoints): ?><br>일부 건물 좌표
                 <?php if ($hasOsmPoints): ?><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a><?php endif; ?>
                 <?php if ($hasOverturePoints): ?><a href="https://docs.overturemaps.org/attribution/">Overture Maps Foundation</a><?php endif; ?>
+                <?php if ($hasOvertureBuildings): ?>
+                <br><a href="https://docs.overturemaps.org/attribution/#buildings">Overture Maps Foundation Buildings</a>
+                · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>
+                · <a href="https://doi.org/10.5281/zenodo.8174931">Qian Shi et al.</a>
+                · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+                <?php endif; ?>
             <?php endif; ?>
             </p>
         </div>

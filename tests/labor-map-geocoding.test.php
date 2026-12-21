@@ -63,6 +63,21 @@ $publishedOffices = laborMapOffices($catalog);
 ksort($publishedOffices);
 assertGeocode($publishedOffices === json_decode(file_get_contents(__DIR__ . '/../includes/labor-map/offices.json'), true, 512, JSON_THROW_ON_ERROR),
     'All exported office addresses and public coordinates pass validation.');
+$gangneungOffice = $publishedOffices['YL-C26209A3BE1D5C'];
+assertGeocode($gangneungOffice['address'] === '강원특별자치도 강릉시 옥가로19번길 26'
+    && (!isset($gangneungOffice['point'])
+        || abs($gangneungOffice['point']['lat'] - 37.75952) < 0.0005 && abs($gangneungOffice['point']['lon'] - 128.89696) < 0.0005),
+    'The Gangneung office pin must match the documented building.');
+$seosanOffice = $publishedOffices['YL-11E746D7E4565F'] ?? null;
+assertGeocode($seosanOffice === null || (!isset($seosanOffice['visit']) && !isset($seosanOffice['visitSource'])
+    && $seosanOffice['address'] === '충청남도 서산시 호수공원1로 22 서산고용복지+센터 6층'),
+    'Do not display a completed Seosan event as an available visit or publish the event room as the office.');
+$ulsanOffice = $publishedOffices['YL-3F17884F9EDF57'];
+assertGeocode(!isset($ulsanOffice['visit']) && !isset($ulsanOffice['visitSource'])
+    && isset($ulsanOffice['point']) && $ulsanOffice['source'] === 'https://www.ucwc.or.kr/',
+    'Keep the published Ulsan office while removing visits tied to closed reservations.');
+assertGeocode(str_contains($publishedOffices['YL-80F6C2E4A02B52']['point']['license'] ?? '', 'Qian Shi et al. · CC BY 4.0'),
+    'Keep the attribution and license of the original building data.');
 [$withVisits, $officeOnly] = laborMapWithReviewedVisits($catalog, $publishedOffices);
 $baseById = array_column($catalog, null, 'id');
 $addedVisits = array_filter($withVisits, static fn ($entry) => $entry['visit'] === 'confirmed' && $baseById[$entry['id']]['visit'] === 'check');
