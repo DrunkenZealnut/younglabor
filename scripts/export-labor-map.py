@@ -18,14 +18,32 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "includes/labor-map"
-REGIONS = {region["name"]: key for key, region in json.loads((DATA / "regions.json").read_text()).items()}
+REGION_DATA = json.loads((DATA / "regions.json").read_text())
+REGIONS = {region["name"]: key for key, region in REGION_DATA.items()}
+REGION_NAMES = {**REGIONS, **{region["label"]: key for key, region in REGION_DATA.items()},
+                **{region["label"] + "시": key for key, region in REGION_DATA.items() if region["name"].endswith("시")},
+                "강원도": "42", "전라북도": "45", "제주도": "49"}
 PHONE = re.compile(r"(?:1\d{3}|1\d{3}-\d{4}|0(?:2|[3-6]\d|70)-\d{3,4}-\d{4})")
 PRIVATE = re.compile(r"(?<!\d)01[016789][\s.-]*\d{3,4}[\s.-]*\d{4}(?!\d)|[\w.+-]+@[\w.-]+\.[a-z]{2,}", re.I)
 PRIVATE_ADDRESS = re.compile(r"비공개|자택|개인\s*주소")
+CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 OFFICE_FIELDS = {"id", "name", "office_address", "status", "source_url", "place_id", "precision", "reason"}
 OFFICE_ADDRESS_FIELDS = {"id", "name", "office_address", "source_url", "visit_status", "visit_address", "note"}
 OFFICE_COORDINATE_FIELDS = {"id", "office_address", "latitude", "longitude", "coordinate_source_url",
                             "coordinate_license", "precision"}
+HANBINET_REVIEW_FIELDS = {"row", "id", "name", "office_address", "region", "source_url", "status",
+                          "reason", "visit_status", "public_phone"}
+HANBINET_COORDINATE_FIELDS = (OFFICE_COORDINATE_FIELDS - {"id"}) | {"row", "name", "status", "reason"}
+HANBINET_LAST_ROW = {2024: 71, 2026: 128}
+HANBINET_2026_IDS = {"HB-240306-44": "HB-260000-17"}
+DANGJIN_SUCCESSOR = ("YL-AFBE6693B01358", "당진시 노동권익센터",
+                     "https://www.dangjin.go.kr/welfare/sub04_01.do")
+DANGJIN_PREVIOUS_NAME = "당진시비정규직지원센터"
+EUMSEONG_OFFICE = ("YL-A1558B5A508C52", "음성노동인권센터", "충북 음성군 금왕읍 무극로292번길 22, 1층",
+                   "https://xn--9m1by6x7ve.kr/article/3507")
+YONGSAN_CONTACT = ("YL-730E4743CEAE5C", "02-2199-7226", "02-2199-7220")
+YONGSAN_LABOR_CONSULT_PHONE = "02-2199-7227"
+ULSAN_EXPIRED_OFFICE_ID = "YL-905CCBB0722454"
 OFFICE_PRECISIONS = {"building", "complex"}
 OFFICE_VISITS = {"방문상담 가능": "consult", "사전 신청 대면상담": "appointment", "직접 방문 신고 가능": "report"}
 # The Overture point was almost 2 km from the documented building.
@@ -298,6 +316,10 @@ def export_offices(db, catalog, reviews, stats, *, coordinates=(), addresses=Non
         organization_id = clean(review["id"])
         if counts[organization_id] != 1:
             continue
+        # 남구 복지회관의 2026-10-06 사용허가 만료 이후 입주와 내방 근거가 미확인이다.
+        if organization_id == ULSAN_EXPIRED_OFFICE_ID:
+            stats["office_expired_occupancy"] += 1
+            continue
         record = offices.get(organization_id)
         if not record or organization_id not in eligible:
             stats["office_out_of_scope"] += 1
@@ -391,6 +413,143 @@ def office_coordinate(row, address, accuracy):
     return {"lat": lat, "lon": lon, "source": source, "license": license_name, "accuracy": precision}
 
 
+def hanbinet_snapshot(db):
+    with sqlite3.connect(f"{db.resolve().as_uri()}?mode=ro", uri=True) as connection:
+        connection.row_factory = sqlite3.Row
+        return {row["id"]: row for row in connection.execute(
+            "SELECT id, name, branch, office_address, visit_address FROM organizations"
+        )}
+
+
+def hanbinet_identity(name, address):
+    return place_key(normalize("NFKC", name)), address_key(address)
+
+
+def hanbinet_region(value):
+    value = clean(value)
+    return value if value in REGION_DATA else REGION_NAMES.get(value)
+
+
+def apply_hanbinet(catalog, offices, snapshot, reviews, coordinates, checked, stats, *, year=2026):
+    by_id = {entry["id"]: entry for entry in catalog}
+    identities = {hanbinet_identity(entry["name"], address)
+                  for entry in catalog for address in (entry["address"], offices.get(entry["id"], {}).get("address")) if address}
+    for record in snapshot.values():
+        name = " · ".join(filter(None, [clean(record["name"]), clean(record["branch"])]))
+        identities.update(hanbinet_identity(name, address)
+                          for address in (record["office_address"], record["visit_address"]) if address)
+    review_counts = Counter(clean(row["row"]) for row in reviews)
+    candidates = [row for row in reviews if clean(row["status"]) in {"new", "update", "existing"}]
+    id_counts = Counter(clean(row["id"]) for row in candidates if clean(row["id"]))
+    new_identities = Counter(hanbinet_identity(row["name"], row["office_address"])
+                             for row in candidates if clean(row["status"]) == "new")
+    coordinate_counts = Counter(clean(row["row"]) for row in coordinates)
+    points = {clean(row["row"]): row for row in coordinates if coordinate_counts[clean(row["row"])] == 1}
+    stats["hanbinet_review_rows"] = len(reviews)
+    stats["hanbinet_coordinate_rows"] = len(coordinates)
+    for row in reviews:
+        number, status = clean(row["row"]), clean(row["status"])
+        if (not re.fullmatch(r"[1-9][0-9]{0,2}", number) or not 2 <= int(number) <= HANBINET_LAST_ROW[year]
+                or review_counts[number] != 1):
+            stats["hanbinet_invalid_review_row"] += 1
+            continue
+        if status not in {"new", "update", "existing"}:
+            stats["hanbinet_hold" if status == "hold" else "hanbinet_invalid_status"] += 1
+            continue
+        organization_id, name = clean(row["id"]), normalize("NFC", clean(row["name"]))
+        entry = by_id.get(organization_id)
+        prior = offices.get(organization_id)
+        coordinate = points.get(number)
+        if status == "existing" and (not entry or entry["visit"] != "check" or prior
+                                     or not coordinate or clean(coordinate["status"]) != "verified"):
+            stats["hanbinet_existing"] += 1
+            continue
+        address = normalize("NFC", clean(row["office_address"]))
+        source = url(row["source_url"])
+        region = hanbinet_region(row["region"])
+        if (not name or not address or len(address) > 240
+                or any(PRIVATE.search(value) or PRIVATE_ADDRESS.search(value) or CONTROL.search(value)
+                       for value in (name, address)) or not source or ended_visit_source(source)
+                or not region or REGION_NAMES.get(address.split()[0]) != region):
+            stats["hanbinet_invalid_evidence"] += 1
+            continue
+        if id_counts[organization_id] > 1:
+            stats["hanbinet_duplicate_id"] += 1
+            continue
+        identity = hanbinet_identity(name, address)
+        office = {"region": region, "address": address, "source": source}
+        successor = status == "update" and (organization_id, name, source) == DANGJIN_SUCCESSOR
+        # 이전 완료 근거를 확인한 음성 사무실은 조사 후보의 ID를 이어받는다.
+        candidate_office = (status == "update" and not entry and organization_id in snapshot
+                            and (organization_id, name, address, source) == EUMSEONG_OFFICE)
+        if status == "new":
+            if not organization_id:
+                batch = "260000" if year == 2026 else "240306"
+                organization_id = f"HB-{batch}-{number}"
+            if (not re.fullmatch(r"[A-Za-z0-9-]{2,64}", organization_id) or organization_id in by_id
+                    or organization_id in snapshot or identity in identities or new_identities[identity] > 1):
+                stats["hanbinet_duplicate_or_invalid_new"] += 1
+                continue
+        elif not candidate_office:
+            # 당진시가 공지한 통합 센터는 이전 창구의 ID를 이어받는다.
+            catalog_name = re.sub(r"\s*\(직영\)$", "", name) if status == "existing" else name
+            if (not entry or entry["visit"] != "check" or (not successor and place_key(entry["name"]) != place_key(catalog_name))
+                    or (entry["regions"] and region not in entry["regions"]) or (prior and "visit" in prior)):
+                stats["hanbinet_protected_update"] += 1
+                continue
+            if prior and address_key(prior["address"]) != identity[1]:
+                stats["hanbinet_conflicting_address"] += 1
+                continue
+            if prior:
+                office = prior.copy()
+        if not candidate_office and "point" not in office and coordinate and clean(coordinate["status"]) == "verified":
+            point = None
+            coordinate_identity = hanbinet_identity(coordinate["name"], coordinate["office_address"])
+            previous_identity = hanbinet_identity(DANGJIN_PREVIOUS_NAME, address) if successor else None
+            if coordinate_identity in (identity, previous_identity):
+                point = office_coordinate({**coordinate, "id": organization_id, "office_address": office["address"]},
+                                          office["address"], office.get("accuracy"))
+            if point:
+                office["point"] = point
+                stats["hanbinet_public_coordinates"] += 1
+            else:
+                stats["hanbinet_invalid_coordinate"] += 1
+        if status == "existing" and "point" not in office:
+            continue
+        if status == "new" or candidate_office:
+            entry = {"public": True, "id": organization_id, "name": name, "regions": [region], "category": "노동인권단체",
+                     "channel": "office", "visit": "check", "address": "",
+                     "phone": "" if candidate_office else phone(row["public_phone"])}
+            if not candidate_office:
+                entry["infoUrl"] = source
+            entry.update(sources=[source], checked=checked, topics=[])
+            if candidate_office:
+                entry["sources"].append("https://xn--9m1by6x7ve.kr/article/3486")
+            by_id[organization_id] = entry
+            catalog.append(entry)
+            identities.add(identity)
+        else:
+            if successor:
+                entry.update(name=name, phone=phone(row["public_phone"]), infoUrl=source, sources=[source], checked=checked)
+            elif offices.get(organization_id) == office:
+                stats["hanbinet_current_office_preserved"] += 1
+                continue
+            elif (status == "existing" and (organization_id, entry.get("phone"), phone(row["public_phone"])) == YONGSAN_CONTACT
+                  and source == "https://www.seoullabor.or.kr/portal/cnts/selectContents.do?cntnts_id=A1000053"):
+                entry.update(phoneLabel="심리상담", representativePhone=YONGSAN_CONTACT[2],
+                             laborConsultPhone=YONGSAN_LABOR_CONSULT_PHONE)
+        offices[organization_id] = office
+        stats[f"hanbinet_published_{status}"] += 1
+
+
+def hanbinet_2024_only(reviews_2024, reviews_2026):
+    current_ids = {clean(row["id"]) for row in reviews_2026 if clean(row["id"])}
+    current_names = {(place_key(normalize("NFKC", row["name"])), hanbinet_region(row["region"])) for row in reviews_2026}
+    return [row for row in reviews_2024
+            if clean(row["id"]) not in current_ids and HANBINET_2026_IDS.get(clean(row["id"])) not in current_ids
+            and (place_key(normalize("NFKC", row["name"])), hanbinet_region(row["region"])) not in current_names]
+
+
 def read_office_csv(path, fields):
     with path.open(encoding="utf-8-sig", newline="") as source:
         reader = csv.DictReader(source)
@@ -420,17 +579,29 @@ def main():
     parser.add_argument("--office-addresses", type=Path, help="verified addresses for offices with no address in the snapshot")
     parser.add_argument("--additional-office-review", type=Path, help="optional review of the supplemental addresses")
     parser.add_argument("--additional-office-coordinates", type=Path, help="licensed coordinates for the supplemental addresses")
+    parser.add_argument("--hanbinet-review", type=Path, help="verified 2026 Hanbinet office addresses")
+    parser.add_argument("--hanbinet-coordinates", type=Path, help="licensed coordinates keyed by 2026 Hanbinet sheet row")
+    parser.add_argument("--hanbinet-checked", type=date.fromisoformat, help="date of the Hanbinet public evidence review")
+    parser.add_argument("--hanbinet-2024-review", type=Path, help="2024 review with current public evidence, filtered against 2026")
+    parser.add_argument("--hanbinet-2024-coordinates", type=Path, help="licensed coordinates keyed by 2024 Hanbinet sheet row")
     parser.add_argument("--office-output", type=Path, help="write a separate office JSON file")
     args = parser.parse_args()
     location_path = args.locations or args.sqlite.with_name("verified_locations.csv")
-    if bool(args.office_review or args.office_addresses) != bool(args.office_output):
+    if bool(args.office_review or args.office_addresses or args.hanbinet_review) != bool(args.office_output):
         parser.error("사무실 입력 CSV와 --office-output을 함께 사용해야 합니다")
     if (args.office_coordinates and not args.office_review
             or (args.additional_office_review or args.additional_office_coordinates) and not args.office_addresses):
         parser.error("좌표나 보완 검토 CSV와 해당 주소 자료를 함께 사용해야 합니다")
     inputs = (args.office_review, args.office_coordinates, args.office_addresses,
               args.additional_office_review, args.additional_office_coordinates)
-    paths = [path.resolve() for path in (args.sqlite, location_path, args.output, args.office_output, *inputs) if path]
+    if len([value for value in (args.hanbinet_review, args.hanbinet_coordinates, args.hanbinet_checked) if value]) not in (0, 3):
+        parser.error("한비넷 검토 CSV, 좌표 CSV와 확인일을 함께 지정해야 합니다")
+    if (bool(args.hanbinet_2024_review) != bool(args.hanbinet_2024_coordinates)
+            or args.hanbinet_2024_review and not args.hanbinet_review):
+        parser.error("2024년 단독 확인분의 검토 및 좌표 CSV는 2026년 자료와 함께 지정해야 합니다")
+    paths = [path.resolve() for path in (args.sqlite, location_path, args.output, args.office_output, *inputs,
+                                        args.hanbinet_review, args.hanbinet_coordinates,
+                                        args.hanbinet_2024_review, args.hanbinet_2024_coordinates) if path]
     if len(paths) != len(set(paths)):
         parser.error("원본과 출력 경로는 서로 달라야 합니다")
     extra = json.loads((DATA / "reviewed-overrides.json").read_text(encoding="utf-8"))
@@ -451,6 +622,20 @@ def main():
             offices.update(export_offices(args.sqlite, entries, added_reviews, added_stats,
                                           coordinates=added_coordinates, addresses=addresses))
             stats.update({f"additional_{key}": value for key, value in added_stats.items()})
+        if args.hanbinet_review:
+            snapshot = hanbinet_snapshot(args.sqlite)
+            checked = args.hanbinet_checked.isoformat()
+            hanbinet_reviews = read_office_csv(args.hanbinet_review, HANBINET_REVIEW_FIELDS)
+            hanbinet_coordinates = read_office_csv(args.hanbinet_coordinates, HANBINET_COORDINATE_FIELDS)
+            apply_hanbinet(entries, offices, snapshot, hanbinet_reviews, hanbinet_coordinates, checked, stats)
+            if args.hanbinet_2024_review:
+                legacy_reviews = read_office_csv(args.hanbinet_2024_review, HANBINET_REVIEW_FIELDS)
+                legacy_coordinates = read_office_csv(args.hanbinet_2024_coordinates, HANBINET_COORDINATE_FIELDS)
+                legacy_only = hanbinet_2024_only(legacy_reviews, hanbinet_reviews)
+                stats["hanbinet_2024_overlapping"] = len(legacy_reviews) - len(legacy_only)
+                legacy_stats = Counter()
+                apply_hanbinet(entries, offices, snapshot, legacy_only, legacy_coordinates, checked, legacy_stats, year=2024)
+                stats.update({key.replace("hanbinet_", "hanbinet_2024_", 1): value for key, value in legacy_stats.items()})
         write_json(args.office_output, dict(sorted(offices.items())))
     write_json(args.output, entries)
     print(json.dumps(dict(stats), ensure_ascii=False, sort_keys=True), file=sys.stderr)

@@ -32,7 +32,7 @@ function laborMapUrl($value): bool
 function laborMapPublicOrganization(array $row, array $regions): ?array
 {
     $textFields = ['id', 'name', 'district', 'category', 'channel', 'visit', 'address', 'phone',
-        'audience', 'topicText', 'hours', 'cost', 'reservation', 'checked'];
+        'phoneLabel', 'representativePhone', 'laborConsultPhone', 'audience', 'topicText', 'hours', 'cost', 'reservation', 'checked'];
     if (($row['public'] ?? false) !== true) {
         return null;
     }
@@ -46,12 +46,18 @@ function laborMapPublicOrganization(array $row, array $regions): ?array
     }
     if (!preg_match('/\A[A-Za-z0-9-]{2,64}\z/', $entry['id']) || $entry['name'] === ''
         || !preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $entry['checked'])
-        || !in_array($entry['channel'], ['consult', 'report'], true)
+        || !in_array($entry['channel'], ['consult', 'report', 'office'], true)
         || !in_array($entry['visit'], ['confirmed', 'check'], true)
+        || ($entry['channel'] === 'office' && $entry['visit'] !== 'check')
         || ($entry['visit'] === 'confirmed') !== ($entry['address'] !== '')) {
         return null;
     }
-    if ($entry['phone'] !== '' && !preg_match('/\A(?:1\d{3}|1\d{3}-\d{4}|0(?:2|[3-6]\d|70)-\d{3,4}-\d{4})\z/', $entry['phone'])) {
+    foreach (['phone', 'representativePhone', 'laborConsultPhone'] as $field) {
+        if ($entry[$field] !== '' && !preg_match('/\A(?:1\d{3}|1\d{3}-\d{4}|0(?:2|[3-6]\d|70)-\d{3,4}-\d{4})\z/', $entry[$field])) {
+            return null;
+        }
+    }
+    if (!in_array($entry['phoneLabel'], ['', '심리상담'], true) || ($entry['phoneLabel'] !== '' && $entry['phone'] === '')) {
         return null;
     }
     foreach (['regions' => array_map('strval', array_keys($regions)), 'topics' => array_keys(laborMapTopics())] as $field => $options) {
@@ -65,6 +71,9 @@ function laborMapPublicOrganization(array $row, array $regions): ?array
             }
         }
         $entry[$field] = array_values(array_unique($values));
+    }
+    if ($entry['channel'] === 'office' && (count($entry['regions']) !== 1 || $entry['topics'] !== [])) {
+        return null;
     }
     foreach (['infoUrl', 'visitUrl'] as $field) {
         $value = $row[$field] ?? '';
@@ -137,12 +146,13 @@ function laborMapOffices(array $catalog, ?array $review = null): array
             continue;
         }
         $office = ['region' => $region, 'address' => $row['address'], 'source' => $row['source']];
-        if (is_string($row['placeId'] ?? null) && preg_match('/\A[A-Za-z0-9_-]{5,300}\z/', $row['placeId'])
+        if ($entry['channel'] !== 'office' && is_string($row['placeId'] ?? null)
+            && preg_match('/\A[A-Za-z0-9_-]{5,300}\z/', $row['placeId'])
             && in_array($row['accuracy'] ?? null, ['building', 'complex'], true)) {
             $office['placeId'] = $row['placeId'];
             $office['accuracy'] = $row['accuracy'];
         }
-        if (in_array($row['visit'] ?? null, ['consult', 'appointment', 'report'], true)
+        if ($entry['channel'] !== 'office' && in_array($row['visit'] ?? null, ['consult', 'appointment', 'report'], true)
             && laborMapUrl($row['visitSource'] ?? null)) {
             $office['visit'] = $row['visit'];
             $office['visitSource'] = $row['visitSource'];

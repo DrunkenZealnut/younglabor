@@ -104,6 +104,24 @@ class PublicCoordinatesTest(unittest.TestCase):
 
 
 class ReviewedOfficeTest(unittest.TestCase):
+    def test_expired_ulsan_occupancy_overrides_earlier_office_and_visit_review(self):
+        with TemporaryDirectory() as folder:
+            db = Path(folder) / "survey.sqlite3"
+            organization_id = exporter.ULSAN_EXPIRED_OFFICE_ID
+            with sqlite3.connect(db) as connection:
+                connection.execute("CREATE TABLE organizations (id, name, branch, region, status, office_address)")
+                connection.execute("INSERT INTO organizations VALUES (?, ?, '', '울산광역시', '상담·연락 확인', '')",
+                                   (organization_id, "울산 노동인권센터"))
+            address = "울산광역시 남구 삼산중로 144 노동자종합복지회관 4층"
+            record = {"id": organization_id, "name": "울산 노동인권센터", "office_address": address,
+                      "source_url": "https://www.uic.or.kr/welfare/info/info02.do",
+                      "visit_status": "방문상담 가능", "visit_address": address}
+            catalog = [{"id": organization_id, "visit": "check", "regions": ["31"], "phone": "052-283-7971"}]
+            stats = Counter()
+            self.assertEqual(exporter.export_offices(db, catalog, [], stats, addresses=[record]), {})
+            self.assertEqual(stats["office_expired_occupancy"], 1)
+            self.assertEqual(catalog[0]["phone"], "052-283-7971")
+
     def test_only_matching_verified_offices_are_exported(self):
         with TemporaryDirectory() as folder:
             path = Path(folder) / "survey.sqlite3"
@@ -222,6 +240,168 @@ class ReviewedOfficeTest(unittest.TestCase):
                  "coordinate_license": "이용허락범위 제한 없음"}
         self.assertIsNone(exporter.office_coordinate(point, address, "building"))
         self.assertIsNotNone(exporter.office_coordinate({**point, "office_address": address}, address, "building"))
+
+
+class HanbinetTest(unittest.TestCase):
+    def setUp(self):
+        self.address = "서울특별시 종로구 검증로 12-3"
+        self.review = {"row": "2", "id": "", "name": "검증용 노동단체", "office_address": self.address,
+                       "region": "서울특별시", "source_url": "https://example.org/office", "status": "new",
+                       "reason": "내부 검토 메모", "visit_status": "방문상담 가능", "public_phone": "02-2345-6789"}
+        self.coordinate = {"row": "2", "name": self.review["name"], "office_address": self.address,
+                           "latitude": "37.55", "longitude": "126.98", "precision": "building",
+                           "coordinate_source_url": "https://www.openstreetmap.org/way/1",
+                           "coordinate_license": "ODbL", "status": "verified", "reason": "내부 좌표 메모"}
+        self.catalog = []
+        self.offices = {}
+        self.stats = Counter()
+        self.snapshot = {}
+
+    def apply(self, reviews, coordinates=()):
+        exporter.apply_hanbinet(self.catalog, self.offices, self.snapshot, reviews, coordinates, "2026-12-21", self.stats)
+
+    def test_new_office_has_no_consultation_or_private_fields(self):
+        self.apply([self.review], [self.coordinate])
+        entry, = self.catalog
+        office = self.offices[entry["id"]]
+        self.assertEqual((entry["channel"], entry["visit"], entry["address"], entry["topics"]), ("office", "check", "", []))
+        self.assertEqual(entry["phone"], "02-2345-6789")
+        self.assertEqual(office["address"], self.address)
+        self.assertEqual(office["point"]["accuracy"], "building")
+        self.assertNotIn("visit", office)
+        self.assertNotIn("reason", entry)
+        self.assertNotIn("reason", office)
+        self.apply([self.review], [self.coordinate])
+        self.assertEqual(len(self.catalog), 1)
+
+    def test_pins_require_a_unique_verified_row_with_the_same_name_and_street_number(self):
+        for coordinates in (
+            [{**self.coordinate, "office_address": self.address.replace("12-3", "123")}],
+            [{**self.coordinate, "name": "다른 노동단체"}],
+            [{**self.coordinate, "status": "pending"}],
+            [{**self.coordinate, "coordinate_license": "미확인"}],
+            [self.coordinate, self.coordinate],
+        ):
+            with self.subTest(coordinates=coordinates):
+                self.catalog.clear()
+                self.offices.clear()
+                self.apply([self.review], coordinates)
+                self.assertNotIn("point", self.offices[self.catalog[0]["id"]])
+
+    def test_duplicate_hold_and_private_rows_never_publish(self):
+        self.apply([self.review, self.review, {**self.review, "row": "3", "status": "hold"},
+                    {**self.review, "row": "4", "office_address": "서울특별시 종로구 자택"},
+                    {**self.review, "row": "5", "region": "경기도"}])
+        self.assertEqual(self.catalog, [])
+        self.apply([{**self.review, "public_phone": "010-2345-6789"}])
+        self.assertEqual(self.catalog[0]["phone"], "")
+
+    def test_update_preserves_current_records_and_uses_id_branch_and_current_address(self):
+        target = {"id": "YL-current", "name": self.review["name"] + " · 서울지부", "visit": "check",
+                  "channel": "consult", "regions": ["11"], "address": "", "reservation": "기존 예약 안내"}
+        updated = {**self.review, "status": "update", "id": target["id"], "name": target["name"]}
+        point = {**self.coordinate, "name": target["name"]}
+        self.catalog.append(target.copy())
+        self.offices[target["id"]] = {"address": self.address + " 2층", "region": "11", "source": "https://example.org/latest"}
+        self.apply([updated], [point])
+        self.assertTrue(self.offices[target["id"]]["address"].endswith("2층"))
+        self.offices[target["id"]]["address"] = self.address
+        self.apply([{**updated, "name": self.review["name"]}], [point])
+        self.assertNotIn("point", self.offices[target["id"]])
+        self.offices[target["id"]]["visit"] = "appointment"
+        self.apply([updated], [point])
+        self.assertNotIn("point", self.offices[target["id"]])
+        del self.offices[target["id"]]["visit"]
+        self.offices[target["id"]]["address"] = self.address.replace("종로구 ", "종로구, ")
+        self.apply([updated], [point])
+        self.assertEqual(self.catalog, [target])
+        self.assertEqual(self.offices[target["id"]]["source"], "https://example.org/latest")
+        self.assertIn("point", self.offices[target["id"]])
+
+    def test_dangjin_successor_requires_the_city_source_and_keeps_the_original_id(self):
+        organization_id, name, source = exporter.DANGJIN_SUCCESSOR
+        self.catalog.append({"id": organization_id, "name": "당진 비정규직지원센터", "visit": "check",
+                             "channel": "consult", "regions": ["44"], "address": ""})
+        review = {**self.review, "status": "update", "id": organization_id, "name": name,
+                  "region": "충청남도", "office_address": "충청남도 당진시 검증로 3"}
+        point = {**self.coordinate, "name": exporter.DANGJIN_PREVIOUS_NAME, "office_address": review["office_address"]}
+        self.apply([review])
+        self.assertEqual(self.offices, {})
+        self.apply([{**review, "source_url": source}], [point])
+        entry, = self.catalog
+        self.assertEqual((entry["id"], entry["name"], entry["visit"]), (organization_id, name, "check"))
+        self.assertEqual(entry["infoUrl"], source)
+        self.assertNotIn("visit", self.offices[organization_id])
+        self.assertIn("point", self.offices[organization_id])
+
+    def test_verified_address_can_replace_an_unpublished_snapshot_address(self):
+        organization_id = "YL-unpublished-office"
+        self.catalog.append({"id": organization_id, "name": self.review["name"], "visit": "check",
+                             "regions": ["11"], "address": ""})
+        self.snapshot[organization_id] = {"name": self.review["name"], "branch": "",
+                                          "office_address": self.address + " 2층", "visit_address": ""}
+        self.apply([{**self.review, "status": "update", "id": organization_id}])
+        self.assertEqual(self.offices[organization_id]["address"], self.address)
+
+    def test_existing_organization_with_a_missing_office_gets_only_the_verified_point(self):
+        organization_id = "YL-730E4743CEAE5C"
+        target = {"id": organization_id, "name": "용산구 노동자종합지원센터", "visit": "check",
+                  "channel": "consult", "regions": ["11"], "address": "", "phone": "02-2199-7226"}
+        review = {**self.review, "row": "97", "id": organization_id, "status": "existing",
+                  "name": target["name"] + "(직영)", "public_phone": "02-2199-7220",
+                  "source_url": "https://www.seoullabor.or.kr/portal/cnts/selectContents.do?cntnts_id=A1000053"}
+        point = {**self.coordinate, "row": "97", "name": review["name"]}
+        self.catalog.append(target.copy())
+        self.apply([review], [{**point, "office_address": "서울특별시 종로구 검증로 12"}])
+        self.assertEqual(self.offices, {})
+        self.apply([review], [point])
+        self.assertEqual(len(self.catalog), 1)
+        self.assertEqual(self.offices[organization_id]["address"], self.address)
+        self.assertIn("point", self.offices[organization_id])
+        self.assertNotIn("visit", self.offices[organization_id])
+        self.assertEqual(self.catalog[0]["phone"], target["phone"])
+        self.assertEqual(self.catalog[0]["phoneLabel"], "심리상담")
+        self.assertEqual(self.catalog[0]["representativePhone"], review["public_phone"])
+        self.assertEqual(self.catalog[0]["laborConsultPhone"], "02-2199-7227")
+
+    def test_eumseong_reuses_the_unpublished_candidate_id_for_an_address_only(self):
+        organization_id = "YL-A1558B5A508C52"
+        name = "음성노동인권센터"
+        address = "충북 음성군 금왕읍 무극로292번길 22, 1층"
+        self.snapshot[organization_id] = {"name": name, "branch": "", "office_address": address, "visit_address": ""}
+        review = {**self.review, "row": "47", "id": organization_id, "status": "update", "name": name,
+                  "office_address": address, "region": "충청북도"}
+        point = {**self.coordinate, "row": "47", "name": name, "office_address": address}
+        self.apply([review], [point])
+        self.assertEqual(self.catalog, [])
+        self.apply([{**review, "source_url": "https://xn--9m1by6x7ve.kr/article/3507"}], [point])
+        entry, = self.catalog
+        self.assertEqual((entry["id"], entry["channel"], entry["visit"], entry["phone"]),
+                         (organization_id, "office", "check", ""))
+        self.assertNotIn("infoUrl", entry)
+        self.assertEqual(self.offices[organization_id]["address"], address)
+        self.assertNotIn("point", self.offices[organization_id])
+        self.assertNotIn("visit", self.offices[organization_id])
+
+    def test_2026_precedence_and_separate_row_numbers_for_reverified_2024_entries(self):
+        current = [{**self.review, "row": "120"}, {**self.review, "row": "129", "name": "범위 밖 메모"},
+                   {**self.review, "row": "71", "name": "2026 기관", "office_address": "서울특별시 종로구 검증로 9"}]
+        prior = [{**self.review, "row": "17", "office_address": "서울특별시 종로구 검증로 7"},
+                 {**self.review, "row": "71", "name": "2024 기관", "office_address": "서울특별시 종로구 검증로 8"}]
+        self.apply(current, [{**self.coordinate, "row": "120"}])
+        legacy = exporter.hanbinet_2024_only(prior, current)
+        self.assertEqual(legacy, prior[1:])
+        exporter.apply_hanbinet(self.catalog, self.offices, self.snapshot, legacy, [], "2026-12-21", self.stats, year=2024)
+        self.assertEqual(set(self.offices), {"HB-260000-120", "HB-260000-71", "HB-240306-71"})
+        self.assertIn("point", self.offices["HB-260000-120"])
+        self.assertNotIn("point", self.offices["HB-240306-71"])
+
+    def test_legacy_yeoju_id_is_superseded_even_when_the_reviewed_name_changes(self):
+        current = {**self.review, "row": "17", "id": "HB-260000-17", "name": "여주시노동권익센터",
+                   "office_address": "경기도 여주시 여흥로 164, 1층", "region": "경기도"}
+        old = {**current, "row": "44", "id": "HB-240306-44", "name": "여주노동권익센터"}
+        self.assertEqual(exporter.hanbinet_2024_only([old], [current]), [])
+        self.assertEqual(exporter.hanbinet_2024_only([old], []), [old])
 
 
 if __name__ == "__main__":

@@ -6240,7 +6240,7 @@
   {
     "public": true,
     "id": "YL-AFBE6693B01358",
-    "name": "당진 비정규직지원센터",
+    "name": "당진시 노동권익센터",
     "regions": [
       "44"
     ],
@@ -6249,17 +6249,17 @@
     "channel": "consult",
     "visit": "check",
     "address": "",
-    "phone": "041-356-2200",
+    "phone": "041-357-2600",
     "audience": "당진시",
     "topicText": "노동상담",
     "hours": "",
     "cost": "무료",
     "reservation": "",
-    "infoUrl": "https://nodong.org/consult_info",
+    "infoUrl": "https://www.dangjin.go.kr/welfare/sub04_01.do",
     "sources": [
-      "https://nodong.org/consult_info"
+      "https://www.dangjin.go.kr/welfare/sub04_01.do"
     ],
-    "checked": "2026-12-20",
+    "checked": "2026-12-21",
     "topics": []
   },
   {
@@ -7986,7 +7986,10 @@
       "https://www.seoullabor.or.kr/portal/cnts/selectContents.do?cntnts_id=A1000082"
     ],
     "checked": "2026-12-20",
-    "topics": []
+    "topics": [],
+    "phoneLabel": "심리상담",
+    "representativePhone": "02-2199-7220",
+    "laborConsultPhone": "02-2199-7227"
   },
   {
     "public": true,
@@ -8491,6 +8494,386 @@
       "https://www.gb.go.kr/page/12906/13165.do"
     ],
     "checked": "2026-12-20",
+    "topics": []
+  },
+  {
+    "public": true,
+    "id": "HB-260000-2",
+    "name": "고양시노동권익센터",
+    "regions": [
+      "41"
+    ],
+    "category": "노동인권단체",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "031-968-7656",
+    "infoUrl": "https://www.goyang.go.kr/ilswgu/user/bbs/BD_selectBbs.do?q_bbsCode=1030&q_bbscttSn=20260210142731993",
+    "sources": [
+      "https://www.goyang.go.kr/ilswgu/user/bbs/BD_selectBbs.do?q_bbsCode=1030&q_bbscttSn=20260210142731993"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
+    "id": "HB-260000-3",
+    "name": "고양시여성노동자복지센터",
+    "regions": [
+      "41"
+    ],
+    "category": "노동인권단체",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "031-919-4115",
+    "infoUrl": "https://www.gg.go.kr/contents/contents.do?ciIdx=499&menuId=1867",
+    "sources": [
+      "https://www.gg.go.kr/contents/contents.do?ciIdx=499&menuId=1867"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
+    "id": "HB-260000-4",
+    "name": "공감직업환경의학센터",
+    "regions": [
+      "41"
+    ],
+    "category": "노동인권단체",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "",
+    "infoUrl": "https://www.gong-gam.net/page/sub5_3",
+    "sources": [
+      "https://www.gong-gam.net/page/sub5_3"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
+    "id": "HB-260000-5",
+    "name": "경기북부노동인권센터",
+    "regions": [
+      "41"
+    ],
+    "category": "노동인권단체",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "",
+    "infoUrl": "https://gggongik.or.kr/files/9cf0253701de013f30d979476b7a21ff.pdf#page=1",
+    "sources": [
+      "https://gggongik.or.kr/files/9cf0253701de013f30d979476b7a21ff.pdf#page=1"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
+    "id": "HB-260000-9",
+    "name": "수원시비정규직노동자복지센터",
+    "regions": [
+      "41"
+    ],
+    "category": "노동인권단체",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "031-548-1888",
+    "infoUrl": "https://www.swbjk.kr/",
+    "sources": [
+      "https://www.swbjk.kr/"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
+    "id": "HB-260000-10",
+    "name": "수원시여성노동자복지센터",
+    "regions": [
+      "41"
+    ],
+    "category": "노동인권단체",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "031-246-2070",
+    "infoUrl": "https://www.suwon.go.kr/web/board/BD_board.view.do?bbsCd=1153&seq=20260209171735942",
+    "sources": [
+      "https://www.suwon.go.kr/web/board/BD_board.view.do?bbsCd=1153&seq=20260209171735942"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
+    "id": "HB-260000-11",
+    "name": "시화노동정책연구소",
+    "regions": [
+      "41"
+    ],
+    "category": "노동인권단체",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "",
+    "infoUrl": "https://www.shsdgs.or.kr/community/view?board_article_id=440&listLink=%2Fcommunity%2Fnews",
+    "sources": [
+      "https://www.shsdgs.or.kr/community/view?board_article_id=440&listLink=%2Fcommunity%2Fnews"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
+    "id": "HB-260000-13",
+    "name": "시흥시노동자지원센터",
+    "regions": [
+      "41"
+    ],
+    "category": "노동인권단체",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "",
+    "infoUrl": "https://www.siheung.go.kr/economy/contents.do?mId=0215000000",
+    "sources": [
+      "https://www.siheung.go.kr/economy/contents.do?mId=0215000000"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
+    "id": "HB-260000-15",
+    "name": "안산시여성노동자복지센터",
+    "regions": [
+      "41"
+    ],
+    "category": "노동인권단체",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "031-495-6844",
+    "infoUrl": "https://www.gg.go.kr/contents/contents.do?ciIdx=499&menuId=1867",
+    "sources": [
+      "https://www.gg.go.kr/contents/contents.do?ciIdx=499&menuId=1867"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
+    "id": "HB-260000-17",
+    "name": "여주시노동권익센터",
+    "regions": [
+      "41"
+    ],
+    "category": "노동인권단체",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "031-886-2119",
+    "infoUrl": "https://yjlcc.kr/",
+    "sources": [
+      "https://yjlcc.kr/"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
+    "id": "HB-260000-22",
+    "name": "파주시 노동권익센터",
+    "regions": [
+      "41"
+    ],
+    "category": "노동인권단체",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "031-946-7945",
+    "infoUrl": "https://www.paju.go.kr/user/plan_news/board/BD_board.view.do?bbsCd=2001&q_ctgCd=1012&seq=20250421094349045",
+    "sources": [
+      "https://www.paju.go.kr/user/plan_news/board/BD_board.view.do?bbsCd=2001&q_ctgCd=1012&seq=20250421094349045"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
+    "id": "HB-260000-29",
+    "name": "정읍시비정규직노동자지원센터",
+    "regions": [
+      "45"
+    ],
+    "category": "노동인권단체",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "063-533-2700",
+    "infoUrl": "https://iamworker.kr/theway",
+    "sources": [
+      "https://iamworker.kr/theway"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
+    "id": "YL-A1558B5A508C52",
+    "name": "음성노동인권센터",
+    "regions": [
+      "43"
+    ],
+    "category": "노동인권단체",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "",
+    "sources": [
+      "https://xn--9m1by6x7ve.kr/article/3507",
+      "https://xn--9m1by6x7ve.kr/article/3486"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
+    "id": "HB-260000-54",
+    "name": "차별없는노동사회네트워크",
+    "regions": [
+      "45"
+    ],
+    "category": "노동인권단체",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "",
+    "infoUrl": "https://www.labornet.kr/",
+    "sources": [
+      "https://www.labornet.kr/"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
+    "id": "HB-260000-56",
+    "name": "서울동부비정규노동센터",
+    "regions": [
+      "11"
+    ],
+    "category": "노동인권단체",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "02-463-2475",
+    "infoUrl": "https://www.sdlabor.or.kr/page/sub01",
+    "sources": [
+      "https://www.sdlabor.or.kr/page/sub01"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
+    "id": "HB-260000-58",
+    "name": "한국비정규노동센터",
+    "regions": [
+      "11"
+    ],
+    "category": "노동인권단체",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "02-312-7488",
+    "infoUrl": "https://workingvoice.net/",
+    "sources": [
+      "https://workingvoice.net/"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
+    "id": "HB-260000-61",
+    "name": "강서양천민중의집",
+    "regions": [
+      "11"
+    ],
+    "category": "노동인권단체",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "",
+    "infoUrl": "https://together.kakao.com/fundraisings/teams/5556",
+    "sources": [
+      "https://together.kakao.com/fundraisings/teams/5556"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
+    "id": "HB-260000-63",
+    "name": "사단법인 희망씨",
+    "regions": [
+      "11"
+    ],
+    "category": "노동인권단체",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "02-2236-1105",
+    "infoUrl": "https://cmsagree3.npas.co.kr/pg/ftdQJYUoyMVR",
+    "sources": [
+      "https://cmsagree3.npas.co.kr/pg/ftdQJYUoyMVR"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
+    "id": "HB-260000-98",
+    "name": "서울노동권익센터 영등포 사무소",
+    "regions": [
+      "11"
+    ],
+    "category": "노동인권단체",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "02-6925-4349",
+    "infoUrl": "https://www.labors.or.kr/content/02center/05_01.php",
+    "sources": [
+      "https://www.labors.or.kr/content/02center/05_01.php"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
+    "id": "HB-240306-59",
+    "name": "전태일재단",
+    "regions": [
+      "11"
+    ],
+    "category": "노동인권단체",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "02-3672-4138",
+    "infoUrl": "https://chuntaeil.org/content/about_06",
+    "sources": [
+      "https://chuntaeil.org/content/about_06"
+    ],
+    "checked": "2026-12-21",
     "topics": []
   }
 ]
