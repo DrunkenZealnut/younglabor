@@ -125,7 +125,14 @@
   "HB-260000-54": {
     "region": "45",
     "address": "전북특별자치도 전주시 완산구 전주객사4길 46, 901호",
-    "source": "https://www.labornet.kr/"
+    "source": "https://www.labornet.kr/",
+    "point": {
+      "lat": 35.8200102583305,
+      "lon": 127.143701064045,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
   },
   "HB-260000-56": {
     "region": "11",
@@ -166,7 +173,14 @@
   "HB-260000-63": {
     "region": "11",
     "address": "서울특별시 종로구 성균관로 12, 5층",
-    "source": "https://cmsagree3.npas.co.kr/pg/ftdQJYUoyMVR"
+    "source": "https://cmsagree3.npas.co.kr/pg/ftdQJYUoyMVR",
+    "point": {
+      "lat": 37.5839810553336,
+      "lon": 126.998154570384,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
   },
   "HB-260000-9": {
     "region": "41",
