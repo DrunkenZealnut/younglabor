@@ -30,7 +30,7 @@ try {
         }
         $result = laborMapGeocodingCheckAddress($directory, $entry, $areas[$region], $retry !== null);
         echo $id, ' ', $result['status'], isset($result['accuracy']) ? ' ' . $result['accuracy'] : '', "\n";
-        if (in_array($result['status'], ['quota', 'auth', 'unavailable', 'disabled'], true)) exit(3);
+        if (in_array($result['status'], ['quota', 'throttled', 'auth', 'unavailable', 'disabled'], true)) exit(3);
         $review[$id] = $result + ['addressHash' => $addressHash, 'checked' => gmdate('Y-m-d')];
         $temporary = tempnam($directory, 'registry-');
         $json = json_encode($review, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR) . "\n";

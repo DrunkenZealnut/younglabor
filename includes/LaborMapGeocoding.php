@@ -106,19 +106,42 @@ function laborMapGeocodingResult(array $answer, array $address, array $area): ar
     return ['status' => 'matched', 'placeId' => $placeId, 'accuracy' => $accuracy, 'lat' => $lat, 'lng' => $lon];
 }
 
-function laborMapGeocodingReserve(string $directory): bool
+function laborMapGeocodingThrottle(string $directory, ?int $until = null): ?int
 {
-    $day = (new DateTimeImmutable('now', new DateTimeZone('Asia/Seoul')))->format('Y-m-d');
-    $handle = fopen($directory . '/geocoding-' . $day . '.count', 'c+');
-    if (!$handle) return false;
+    $handle = fopen($directory . '/geocoding-throttle.until', 'c+');
+    if (!$handle) return null;
     try {
-        if (!flock($handle, LOCK_EX)) return false;
+        if (!flock($handle, $until === null ? LOCK_SH : LOCK_EX)) return null;
         $raw = stream_get_contents($handle);
-        if ($raw === false || ($raw !== '' && !ctype_digit($raw))) return false;
-        $count = (int) $raw;
-        if ($count >= 50) return false;
+        if ($raw === false || ($raw !== '' && !ctype_digit($raw))) return null;
+        $previous = (int) $raw;
+        if ($until === null || $previous >= $until) return $previous;
         rewind($handle);
-        return ftruncate($handle, 0) && fwrite($handle, (string) ($count + 1)) !== false && fflush($handle);
+        $value = (string) $until;
+        return ftruncate($handle, 0) && fwrite($handle, $value) === strlen($value) && fflush($handle) ? $until : null;
+    } finally {
+        fclose($handle);
+    }
+}
+
+function laborMapGeocodingReserve(string $directory): array
+{
+    $today = new DateTimeImmutable('now', new DateTimeZone('Asia/Seoul'));
+    $handle = fopen($directory . '/geocoding-' . $today->format('Y-m-d') . '.count', 'c+');
+    if (!$handle) return ['status' => 'unavailable'];
+    try {
+        if (!flock($handle, LOCK_EX)) return ['status' => 'unavailable'];
+        $raw = stream_get_contents($handle);
+        if ($raw === false || ($raw !== '' && !ctype_digit($raw))) return ['status' => 'unavailable'];
+        $count = (int) $raw;
+        if ($count >= 50) return ['status' => 'quota', 'retryAt' => $today->modify('tomorrow')->getTimestamp()];
+        $throttle = laborMapGeocodingThrottle($directory);
+        if ($throttle === null) return ['status' => 'unavailable'];
+        if ($throttle > time()) return ['status' => 'throttled', 'retryAt' => $throttle];
+        rewind($handle);
+        $value = (string) ($count + 1);
+        $saved = ftruncate($handle, 0) && fwrite($handle, $value) === strlen($value) && fflush($handle);
+        return ['status' => $saved ? 'ok' : 'unavailable'];
     } finally {
         fclose($handle);
     }
@@ -130,20 +153,32 @@ function laborMapGeocodingRequest(string $directory, string $path, string $field
     if (!is_file($keyFile) || (fileperms($keyFile) & 0077) !== 0) return ['status' => 'disabled'];
     $key = trim((string) file_get_contents($keyFile));
     if (!preg_match('/\A[A-Za-z0-9_-]{10,128}\z/', $key)) return ['status' => 'disabled'];
-    if (!laborMapGeocodingReserve($directory)) return ['status' => 'quota'];
+    $reservation = laborMapGeocodingReserve($directory);
+    if ($reservation['status'] !== 'ok') return $reservation;
     $query = http_build_query(['languageCode' => 'ko', 'regionCode' => 'KR'], '', '&', PHP_QUERY_RFC3986);
     $connection = curl_init('https://geocode.googleapis.com/v4/geocode/' . $path . '?' . $query);
+    $retryAfter = '';
     curl_setopt_array($connection, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_CONNECTTIMEOUT => 4, CURLOPT_TIMEOUT => 8,
         CURLOPT_HTTPHEADER => ['X-Goog-Api-Key: ' . $key, 'X-Goog-FieldMask: ' . $fields],
+        CURLOPT_HEADERFUNCTION => static function ($connection, string $header) use (&$retryAfter): int {
+            if (strncasecmp($header, 'Retry-After:', 12) === 0) $retryAfter = trim(substr($header, 12));
+            return strlen($header);
+        },
         CURLOPT_NOPROXY => '*',
     ]);
     $body = curl_exec($connection);
     $status = curl_getinfo($connection, CURLINFO_RESPONSE_CODE);
+    if ($status === 429) {
+        $now = time();
+        $hint = ctype_digit($retryAfter) ? $now + (int) $retryAfter : strtotime($retryAfter);
+        $retryAt = $hint > $now ? (int) $hint : $now + 30;
+        return ['status' => 'throttled', 'retryAt' => laborMapGeocodingThrottle($directory, $retryAt) ?? $retryAt];
+    }
     if ($status !== 200 || !is_string($body)) {
         return ['status' => match ($status) {
-            429 => 'quota', 401, 403 => 'auth', 404 => 'no-result', 400 => 'invalid', default => 'unavailable'
+            401, 403 => 'auth', 404 => 'no-result', 400 => 'invalid', default => 'unavailable'
         }];
     }
     $data = json_decode($body, true);
@@ -197,21 +232,34 @@ function laborMapGeocodingApproved(?string $directory, array $catalog): array
     return $approved;
 }
 
-function laborMapGeocodingLookupRegion(string $directory, string $region, array $areas, array $catalog): array
+function laborMapGeocodingLookupRegion(string $directory, string $region, array $areas, array $catalog, ?array $ids = null): array
 {
     $approved = laborMapGeocodingApproved($directory, $catalog);
+    $targets = array_filter(laborMapGeocodingCandidates($catalog),
+        static fn ($entry, $id) => $entry['regions'][0] === $region && isset($approved[$id]), ARRAY_FILTER_USE_BOTH);
+    if ($ids !== null && array_diff($ids, array_keys($targets))) return ['status' => 'invalid'];
+    $ids = $ids ?? array_keys($targets);
     $points = [];
-    foreach (laborMapGeocodingCandidates($catalog) as $id => $entry) {
-        if ($entry['regions'][0] !== $region || !isset($approved[$id])) continue;
+    $excluded = [];
+    $interruption = ['status' => 'complete'];
+    $remaining = [];
+    foreach ($ids as $index => $id) {
+        $entry = $targets[$id];
         $lookup = laborMapGeocodingRequest($directory, 'places/' . rawurlencode($approved[$id]['placeId']), LABOR_MAP_GEOCODING_FIELDS);
-        if (in_array($lookup['status'], ['quota', 'auth', 'unavailable', 'disabled'], true)) break;
-        if ($lookup['status'] !== 'ok') continue;
+        if (in_array($lookup['status'], ['quota', 'throttled', 'auth', 'unavailable', 'disabled'], true)) {
+            $interruption = $lookup;
+            $remaining = array_slice($ids, $index);
+            break;
+        }
         $address = laborMapGeocodingRoadAddress($entry);
-        if (!$address) continue;
-        $result = laborMapGeocodingResult($lookup['data'], $address, $areas[$region]);
-        if ($result['status'] !== 'matched' || $result['placeId'] !== $approved[$id]['placeId']) continue;
+        $result = $lookup['status'] === 'ok' && $address
+            ? laborMapGeocodingResult($lookup['data'], $address, $areas[$region]) : ['status' => 'unmatched'];
+        if ($result['status'] !== 'matched' || $result['placeId'] !== $approved[$id]['placeId']) {
+            $excluded[] = $id;
+            continue;
+        }
         $points[$id] = ['lat' => $result['lat'], 'lng' => $result['lng'],
-            'accuracy' => laborMapGeocodingAccuracy($entry, $result['accuracy'])];
+            'accuracy' => $approved[$id]['accuracy'] === 'complex' ? 'complex' : laborMapGeocodingAccuracy($entry, $result['accuracy'])];
     }
-    return $points;
+    return $interruption + ['points' => (object) $points, 'remaining' => $remaining, 'excluded' => $excluded];
 }

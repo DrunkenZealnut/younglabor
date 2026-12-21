@@ -14,11 +14,22 @@ if ($directory === null || laborMapGoogleKey() === null || ($_SERVER['REQUEST_ME
     http_response_code(404);
     exit;
 }
-$query = json_decode(file_get_contents('php://input', false, null, 0, 80), true);
+$body = file_get_contents('php://input', false, null, 0, 2049);
+$query = is_string($body) && strlen($body) <= 2048 ? json_decode($body, true) : null;
 $region = $query['region'] ?? null;
+$ids = $query['ids'] ?? null;
 $areas = array_map('laborMapRegionBounds', laborMapRegions());
-if (!is_array($query) || array_keys($query) !== ['region'] || !is_string($region) || !isset($areas[$region])) {
+if (!is_array($query) || array_diff(array_keys($query), ['region', 'ids']) || !is_string($region) || !isset($areas[$region])
+    || (array_key_exists('ids', $query) && (!is_array($ids) || !array_is_list($ids) || !$ids || count($ids) > 50))) {
     http_response_code(400);
     exit;
 }
-echo json_encode((object) laborMapGeocodingLookupRegion($directory, $region, $areas, laborMapOrganizations()), JSON_THROW_ON_ERROR);
+foreach ($ids ?? [] as $id) {
+    if (!is_string($id) || !preg_match('/\A[A-Za-z0-9-]{2,64}\z/', $id)) {
+        http_response_code(400);
+        exit;
+    }
+}
+$result = laborMapGeocodingLookupRegion($directory, $region, $areas, laborMapOrganizations(), $ids === null ? null : array_values(array_unique($ids)));
+if ($result['status'] === 'invalid') http_response_code(400);
+echo json_encode($result, JSON_THROW_ON_ERROR);

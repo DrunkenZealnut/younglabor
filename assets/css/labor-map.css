@@ -136,6 +136,7 @@
 .map-google-disclosure { padding-top: .35rem; }
 .map-google-disclosure a { color: inherit; }
 .map-google-status { background: white; padding-top: .5rem; }
+.map-google-status [data-map-geocoding-message] { margin: 0; }
 .map-geography { display: block; width: 100%; height: auto; max-height: 550px; min-height: 270px; margin-inline: auto; overscroll-behavior: contain; touch-action: pan-y pinch-zoom; }
 .map-geography[data-zoomed] { cursor: grab; touch-action: none; }
 .map-geography[data-panning] { cursor: grabbing; }

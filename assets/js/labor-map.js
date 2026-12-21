@@ -71,6 +71,8 @@
     const refit = find('[data-map-refit]');
     const googleLayer = find('[data-map-google-src]');
     const provider = find('[data-map-provider]');
+    const geocodingStatus = find('[data-map-geocoding-status]');
+    const geocodingRetry = find('[data-map-geocoding-retry]');
     const nativeLayer = find('[data-map-native]');
     const pinChoices = find('[data-map-pin-choices]');
     const pinOptions = find('[data-map-pin-options]');
@@ -96,7 +98,9 @@
     let useNative = false;
     const googleChannel = 'younglabor-regional-map';
     const googleAccuracy = new Map();
-    const requestedRegions = new Set();
+    const googleLookups = new Map();
+    let googleCooldown;
+    let googleRetryTimer;
 
     function updateFullMapLinks() {
         if (!fullMapLinks.length) return;
@@ -189,6 +193,7 @@
         const summary = find('[data-map-pin-summary]');
         summary.hidden = !region;
         const googleActive = googleLayer?.classList.contains('is-active');
+        const lookup = googleActive ? googleLookups.get(region) : null;
         const googleCount = googleActive ? filtered.filter(entry => googleAccuracy.has(entry.id)).length : 0;
         const count = visiblePins.length + googleCount;
         const missing = filtered.length - count;
@@ -198,9 +203,13 @@
         for (const entry of filtered) {
             if (!entry.googlePin) continue;
             const accuracy = googleActive ? googleAccuracy.get(entry.id) : null;
-            entry.element.querySelector('[data-map-google-accuracy]').textContent = accuracy
-                ? (accuracy === 'complex' ? 'Google 주소 · 단지 위치' : 'Google 주소 · 건물 위치')
-                : '지도는 지역 단위';
+            let label = '지도는 지역 단위';
+            if (accuracy) label = accuracy === 'complex' ? 'Google 주소 · 단지 위치' : 'Google 주소 · 건물 위치';
+            else if (lookup?.excluded.includes(entry.id)) label = 'Google 위치 미확인';
+            else if (lookup?.status && lookup.status !== 'complete' && (lookup.remaining?.includes(entry.id) ?? true)) {
+                label = 'Google 위치 조회 대기';
+            }
+            entry.element.querySelector('[data-map-google-accuracy]').textContent = label;
             entry.element.querySelector('[data-map-show-location]').hidden = !accuracy;
         }
     }
@@ -236,6 +245,7 @@
         } else {
             changeFilters(camera);
         }
+        if (code && !entry) loadGoogleCoordinates(true);
         if (entry) {
             entry.element.open = true;
             focusMapTitle();
@@ -514,6 +524,7 @@
         const note = find('[data-map-google-status]');
         if (googleState === 'error') {
             note.hidden = !show;
+            renderGeocodingStatus();
             return;
         }
         if (show && !googleFrame) {
@@ -533,6 +544,7 @@
         googleLayer.inert = !active;
         nativeLayer.classList.toggle('is-covered', active);
         if (active !== wasActive) updatePinSummary();
+        renderGeocodingStatus();
         googleFrame?.setAttribute('tabindex', active ? '0' : '-1');
         note.hidden = !show || googleState === 'ready';
         note.textContent = note.hidden ? '' : 'Google 지도를 불러오는 동안 자체 지도를 표시해요.';
@@ -556,27 +568,91 @@
         if (active) loadGoogleCoordinates();
     }
 
-    async function loadGoogleCoordinates() {
-        const endpoint = googleLayer.dataset.mapGoogleLookup;
+    function remainingGoogleCount(lookup) {
+        return filtered.filter(entry => entry.googlePin && (lookup?.remaining?.includes(entry.id) ?? true)).length;
+    }
+
+    function canRetryGoogle(status) {
+        return ['quota', 'throttled', 'unavailable'].includes(status);
+    }
+
+    function renderGeocodingStatus() {
+        if (!geocodingStatus) return;
+        clearTimeout(googleRetryTimer);
+        const lookup = googleLookups.get(region);
+        const block = googleCooldown?.retryAt > Date.now() ? googleCooldown : null;
+        const status = block?.status ?? lookup?.status;
+        const remaining = remainingGoogleCount(lookup);
+        const excluded = filtered.filter(entry => lookup?.excluded.includes(entry.id)).length;
+        let message = '';
+        if (googleLayer.classList.contains('is-active')) {
+            if (remaining && lookup?.loading) {
+                message = '추가 위치를 확인하고 있어요.';
+            } else if (remaining && status && status !== 'complete') {
+                const detail = block?.status === 'quota' ? '오늘 주소 조회 한도에 도달했어요.'
+                    : block ? 'Google 주소 조회가 일시적으로 제한됐어요.'
+                    : canRetryGoogle(status) ? '추가 위치를 다시 조회할 수 있어요.'
+                    : 'Google 주소 조회를 사용할 수 없어요.';
+                message = detail + ' 아직 확인하지 못한 ' + remaining + '곳의 공개 방문 주소는 목록에서 볼 수 있어요.';
+            }
+            if (excluded) message += (message ? ' ' : '') + '위치를 확정하지 못한 ' + excluded + '곳은 목록에서 확인하세요.';
+        }
+        const text = find('[data-map-geocoding-message]');
+        if (text.textContent !== message) text.textContent = message;
+        geocodingStatus.hidden = !message;
+        geocodingRetry.hidden = !message || !remaining || !canRetryGoogle(status);
+        geocodingRetry.disabled = Boolean(block || lookup?.loading);
+        if (message && block) {
+            googleRetryTimer = setTimeout(renderGeocodingStatus, Math.min(2147483647, block.retryAt - Date.now() + 1));
+        }
+    }
+
+    async function loadGoogleCoordinates(retry = false) {
+        const endpoint = googleLayer?.dataset.mapGoogleLookup;
         const code = region;
-        if (!endpoint || requestedRegions.has(code) || !filtered.some(entry => entry.googlePin)) return;
-        requestedRegions.add(code);
+        const previous = googleLookups.get(code);
+        if (!endpoint || !googleLayer.classList.contains('is-active') || !remainingGoogleCount(previous)
+            || previous?.loading || (previous && (!retry || !canRetryGoogle(previous.status)))) return;
+        if (googleCooldown?.retryAt > Date.now()) {
+            if (!previous) googleLookups.set(code, { status: googleCooldown.status, remaining: null, excluded: [] });
+            updatePinSummary();
+            renderGeocodingStatus();
+            return;
+        }
+        const payload = previous?.remaining ? { region: code, ids: previous.remaining } : { region: code };
+        const lookup = { status: previous?.status, remaining: previous?.remaining ?? null,
+            excluded: previous?.excluded ?? [], loading: true };
+        googleLookups.set(code, lookup);
+        renderGeocodingStatus();
         try {
-            // Only an approved public region code leaves the page. Coordinates are passed straight to the Google frame.
+            // The request contains public region and record IDs. Only the Google frame keeps the coordinates.
             const response = await fetch(endpoint, { method: 'POST', cache: 'no-store',
-                headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ region: code }) });
-            if (!response.ok || googleState !== 'ready') return;
-            const points = await response.json();
+                headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            if (!response.ok) throw new Error('Geocoding response unavailable');
+            const { status, points, remaining, excluded, retryAt } = await response.json();
+            if (!['complete', 'quota', 'throttled', 'unavailable', 'auth', 'disabled'].includes(status)
+                || !points || !Array.isArray(remaining) || !Array.isArray(excluded)) throw new Error('Invalid geocoding response');
+            lookup.status = status;
+            lookup.remaining = remaining;
+            lookup.excluded = [...new Set([...lookup.excluded, ...excluded])];
+            if (['quota', 'throttled'].includes(status) && Number.isInteger(retryAt)
+                && retryAt * 1000 > (googleCooldown?.retryAt ?? 0)) {
+                googleCooldown = { status, retryAt: retryAt * 1000 };
+            }
+            if (googleState !== 'ready') return;
             for (const [id, point] of Object.entries(points)) {
                 const entry = entriesById.get(id);
                 if (entry?.googlePin && entry.regions.includes(code)
                     && ['building', 'complex'].includes(point.accuracy)) googleAccuracy.set(id, point.accuracy);
             }
             googleFrame.contentWindow.postMessage({ channel: googleChannel, type: 'points', region: code, points }, '*');
-            updatePinSummary();
-            scheduleGoogleExpiry(code, Object.keys(points));
+            if (Object.keys(points).length) scheduleGoogleExpiry(code, Object.keys(points));
         } catch {
-            // The independent map and the public address list remain available.
+            lookup.status = 'unavailable';
+        } finally {
+            lookup.loading = false;
+            updatePinSummary();
+            renderGeocodingStatus();
         }
     }
 
@@ -584,7 +660,7 @@
         setTimeout(() => {
             for (const id of ids) googleAccuracy.delete(id);
             if (googleState === 'ready') googleFrame.contentWindow.postMessage({
-                channel: googleChannel, type: 'points', region: code, points: {},
+                channel: googleChannel, type: 'points', region: code, points: {}, remove: ids,
             }, '*');
             updatePinSummary();
         }, 24 * 60 * 60 * 1000);
@@ -605,6 +681,7 @@
     }
 
     if (googleLayer) {
+        geocodingRetry?.addEventListener('click', () => loadGoogleCoordinates(true));
         provider?.addEventListener('click', () => {
             useNative = !useNative;
             provider.textContent = useNative ? 'Google 지도 보기' : '자체 지도 보기';

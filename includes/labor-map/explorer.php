@@ -80,6 +80,12 @@ foreach ($catalog as $entry) {
             <?php if ($googleAvailable): ?>
             <p class="map-selection-help map-google-disclosure" data-map-control>지역을 열면 Google 지도에 연결돼요.<?php if ($geocoding): ?> 확인된 기관의 공개 방문 주소로 건물 위치를 조회해요.<?php endif; ?> <a href="<?php echo $escape(url('privacy') . '#labor-map-google'); ?>">청쎈 개인정보 안내</a> · <a href="https://www.google.com/intl/ko/policies/privacy/" rel="noreferrer">Google 개인정보처리방침</a> · <a href="https://www.google.com/intl/ko/help/terms_maps/" rel="noreferrer">지도 이용약관</a></p>
             <p class="map-selection-help map-google-status" role="status" data-map-google-status hidden></p>
+            <?php if ($geocoding): ?>
+            <div class="map-selection-help map-google-status" data-map-geocoding-status hidden>
+                <p role="status" data-map-geocoding-message></p>
+                <button class="map-text-button" type="button" data-map-geocoding-retry hidden>누락된 위치 다시 조회</button>
+            </div>
+            <?php endif; ?>
             <?php endif; ?>
             <div class="map-canvas">
                 <div data-map-native>

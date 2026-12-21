@@ -62,10 +62,24 @@ try {
     $day = (new DateTimeImmutable('now', new DateTimeZone('Asia/Seoul')))->format('Y-m-d');
     $counter = $directory . '/geocoding-' . $day . '.count';
     file_put_contents($counter, '49');
-    assertGeocode(laborMapGeocodingReserve($directory) && !laborMapGeocodingReserve($directory), 'The daily cap is enforced.');
+    $throttleUntil = time() + 60;
+    assertGeocode(laborMapGeocodingThrottle($directory, $throttleUntil) === $throttleUntil, 'Record the upstream cooldown.');
+    assertGeocode(laborMapGeocodingReserve($directory) === ['status' => 'throttled', 'retryAt' => $throttleUntil]
+        && file_get_contents($counter) === '49', 'A cooldown neither reserves nor consumes a request.');
+    file_put_contents($directory . '/geocoding-throttle.until', (string) (time() - 1));
+    assertGeocode(laborMapGeocodingReserve($directory)['status'] === 'ok', 'Allow a request after the cooldown.');
+    $limited = laborMapGeocodingReserve($directory);
+    assertGeocode($limited['status'] === 'quota' && $limited['retryAt'] > time()
+        && file_get_contents($counter) === '50', 'The local daily cap includes a reset time.');
+    $pending = laborMapGeocodingLookupRegion($directory, '26', ['26' => $area], $catalog);
+    assertGeocode($pending['status'] === 'disabled' && $pending['remaining'] === [$busan['id']]
+        && $pending['excluded'] === [] && (array) $pending['points'] === [], 'A blocked request leaves the public office pending.');
+    assertGeocode(laborMapGeocodingLookupRegion($directory, '31', ['31' => $area], $catalog, [$busan['id']]) === ['status' => 'invalid'],
+        'A retry can only name approved offices in the selected region.');
 } finally {
     if (isset($counter) && is_file($counter)) unlink($counter);
     if (is_file($directory . '/review.json')) unlink($directory . '/review.json');
+    if (is_file($directory . '/geocoding-throttle.until')) unlink($directory . '/geocoding-throttle.until');
     rmdir($directory);
     putenv($old === false ? 'LABOR_MAP_GOOGLE_GEOCODING_DIR' : 'LABOR_MAP_GOOGLE_GEOCODING_DIR=' . $old);
 }

@@ -16,6 +16,14 @@
     let lastView;
     let lastRegion;
     let failed = false;
+    let cameraChosen = false;
+
+    const keepCamera = () => { cameraChosen = true; };
+    container.addEventListener('pointerdown', keepCamera, true);
+    container.addEventListener('wheel', keepCamera, { capture: true, passive: true });
+    container.addEventListener('keydown', event => {
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', '+', '-', '=', 'Enter', ' '].includes(event.key)) keepCamera();
+    }, true);
 
     function fail() {
         failed = true;
@@ -64,11 +72,11 @@
     });
     report('init');
 
-    function applyGoogleCoordinates({ region, points }) {
+    function applyGoogleCoordinates({ region, points, remove = [] }) {
         const area = areas[region];
-        if (!area || !points || typeof points !== 'object') return;
-        for (const id of Object.keys(candidates)) {
-            if (candidates[id].region === region) delete pins[id];
+        if (!area || !points || typeof points !== 'object' || !Array.isArray(remove)) return;
+        for (const id of remove) {
+            if (candidates[id]?.region === region) delete pins[id];
         }
         for (const [id, value] of Object.entries(points)) {
             if (!Object.hasOwn(candidates, id) || candidates[id].region !== region || !value) continue;
@@ -78,11 +86,11 @@
             pins[id] = { ...candidates[id], lat, lng, accuracy };
         }
         if (api && state.region === region) {
-            try { updateMap(); } catch { fail(); }
+            try { updateMap(true); } catch { fail(); }
         }
     }
 
-    function updateMap() {
+    function updateMap(pointsChanged = false) {
         if (failed || (!map && !state.region)) return;
         if (!map) {
             const { north, south, east, west } = areas[state.region];
@@ -101,7 +109,9 @@
         if (state.camera === 'pin' && selectedPin) {
             if (state.region !== lastRegion) map.setZoom(14);
             map.setCenter(selectedPin);
-        } else if (state.region && (view !== lastView || state.camera === 'region')) {
+            cameraChosen = true;
+        } else if (state.region && (view !== lastView || state.camera === 'region') && (!pointsChanged || !cameraChosen)) {
+            cameraChosen = false;
             if (pointIds.length === 1) {
                 map.setCenter(pins[pointIds[0]]);
                 map.setZoom(14);
@@ -110,8 +120,9 @@
                 for (const id of pointIds) bounds.extend(pins[id]);
                 map.fitBounds(bounds, 42);
             }
-        } else if (selectedPin && state.selected !== overlay.selected) {
+        } else if (!pointsChanged && selectedPin && state.selected !== overlay.selected) {
             map.panTo(selectedPin);
+            cameraChosen = true;
         }
         lastView = view;
         lastRegion = state.region;
