@@ -24,11 +24,13 @@ $initialScope = ($regions[$initial['region']]['name'] ?? '전국') . ' · ' . ($
 $hasOsmPoints = false;
 $hasOverturePoints = false;
 $hasOvertureBuildings = false;
+$hasFoursquarePoints = false;
 foreach ($catalog as $entry) {
     $license = $entry['point']['license'] ?? $offices[$entry['id']]['point']['license'] ?? '';
     $hasOsmPoints = $hasOsmPoints || str_starts_with($license, 'ODbL');
     $hasOverturePoints = $hasOverturePoints || str_contains($license, 'Overture Maps Foundation');
     $hasOvertureBuildings = $hasOvertureBuildings || str_contains($license, 'Overture Maps Foundation Buildings');
+    $hasFoursquarePoints = $hasFoursquarePoints || str_contains($license, 'Foursquare');
     if ($entry['regions'] === []) {
         $national[] = $entry;
         continue;
@@ -187,8 +189,9 @@ foreach ($catalog as $entry) {
             </div>
             <p class="map-attribution">시·도 경계 <a href="<?php echo $escape(LABOR_MAP_SOURCE); ?>"<?php echo $externalTarget; ?>>geoBoundaries / Natural Earth</a> · <a href="https://www.naturalearthdata.com/about/terms-of-use/"<?php echo $externalTarget; ?>>공개 도메인</a>
             <?php if ($hasOsmPoints || $hasOverturePoints): ?><br>일부 건물 좌표
-                <?php if ($hasOsmPoints): ?><a href="https://www.openstreetmap.org/copyright"<?php echo $externalTarget; ?>>© OpenStreetMap contributors</a><?php endif; ?>
-                <?php if ($hasOverturePoints): ?><a href="https://docs.overturemaps.org/attribution/"<?php echo $externalTarget; ?>>Overture Maps Foundation</a><?php endif; ?>
+                <?php if ($hasOsmPoints): ?><a href="https://www.openstreetmap.org/copyright"<?php echo $externalTarget; ?>>© OpenStreetMap contributors</a> (<a href="https://opendatacommons.org/licenses/odbl/1-0/"<?php echo $externalTarget; ?>>ODbL 1.0</a>)<?php endif; ?>
+                <?php if ($hasOverturePoints): ?><?php if ($hasOsmPoints): ?> · <?php endif; ?><a href="https://docs.overturemaps.org/attribution/"<?php echo $externalTarget; ?>>Overture Maps Foundation</a> (<a href="<?php echo $escape(url('assets/licenses/CDLA-Permissive-2.0.txt')); ?>"<?php echo $externalTarget; ?>>CDLA-Permissive-2.0</a>)<?php endif; ?>
+                <?php if ($hasFoursquarePoints): ?> · <a href="https://opensource.foursquare.com/places-notice-txt/"<?php echo $externalTarget; ?>>Foursquare Labs, Inc.</a> (<a href="<?php echo $escape(url('assets/licenses/Apache-2.0.txt')); ?>"<?php echo $externalTarget; ?>>Apache-2.0</a> · <a href="<?php echo $escape(url('assets/licenses/Foursquare-OS-Places-NOTICE.txt')); ?>"<?php echo $externalTarget; ?>>NOTICE</a>)<?php endif; ?>
                 <?php if ($hasOvertureBuildings): ?>
                 <br><a href="https://docs.overturemaps.org/attribution/#buildings"<?php echo $externalTarget; ?>>Overture Maps Foundation Buildings</a>
                 · <a href="https://opendatacommons.org/licenses/odbl/1-0/"<?php echo $externalTarget; ?>>ODbL 1.0</a>

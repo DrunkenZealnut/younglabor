@@ -86,8 +86,12 @@ LICENSES = {
     "이용허락범위 제한 없음 (전국무료와이파이표준데이터)": "이용허락범위 제한 없음 (전국무료와이파이표준데이터)",
     "cdla-permissive-2.0 (overture maps foundation, meta places 공개 데이터, https://docs.overturemaps.org/attribution/, https://cdla.dev/permissive-2-0/)":
         "CDLA-Permissive-2.0 · Overture Maps Foundation, Meta Places",
+    "cdla-permissive-2.0 (overture maps foundation, meta places, https://docs.overturemaps.org/attribution/, https://cdla.dev/permissive-2-0/)":
+        "CDLA-Permissive-2.0 · Overture Maps Foundation, Meta Places",
     "apache-2.0 및 cdla-permissive-2.0 (overture maps foundation, copyright 2024 foursquare labs, inc., https://docs.overturemaps.org/attribution/, https://www.apache.org/licenses/license-2.0, https://cdla.dev/permissive-2-0/)":
         "Apache-2.0 및 CDLA-Permissive-2.0 · Overture Maps Foundation, Copyright 2024 Foursquare Labs, Inc.",
+    "apache-2.0 (foursquare, https://opensource.foursquare.com/places-notice-txt/), cdla-permissive-2.0 (overture maps foundation, https://docs.overturemaps.org/attribution/)":
+        "Apache-2.0 및 CDLA-Permissive-2.0 · Overture Maps Foundation, © 2026 Foursquare Labs, Inc.",
     "odbl 1.0 (overture maps foundation buildings, https://docs.overturemaps.org/attribution/#buildings), cc by 4.0 (qian shi et al., https://doi.org/10.5281/zenodo.8174931, https://creativecommons.org/licenses/by/4.0/)":
         "Overture Maps Foundation Buildings · ODbL 1.0 · Qian Shi et al. · CC BY 4.0",
 }
@@ -460,12 +464,16 @@ def apply_hanbinet(catalog, offices, snapshot, reviews, coordinates, checked, st
         entry = by_id.get(organization_id)
         prior = offices.get(organization_id)
         coordinate = points.get(number)
+        source = url(row["source_url"])
         if status == "existing" and (not entry or entry["visit"] != "check" or prior
                                      or not coordinate or clean(coordinate["status"]) != "verified"):
+            if (entry and prior and (organization_id, entry.get("phone"), phone(row["public_phone"])) == YONGSAN_CONTACT
+                    and source == "https://www.seoullabor.or.kr/portal/cnts/selectContents.do?cntnts_id=A1000053"):
+                entry.update(phoneLabel="심리상담", representativePhone=YONGSAN_CONTACT[2],
+                             laborConsultPhone=YONGSAN_LABOR_CONSULT_PHONE)
             stats["hanbinet_existing"] += 1
             continue
         address = normalize("NFC", clean(row["office_address"]))
-        source = url(row["source_url"])
         region = hanbinet_region(row["region"])
         if (not name or not address or len(address) > 240
                 or any(PRIVATE.search(value) or PRIVATE_ADDRESS.search(value) or CONTROL.search(value)

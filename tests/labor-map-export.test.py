@@ -241,6 +241,26 @@ class ReviewedOfficeTest(unittest.TestCase):
         self.assertIsNone(exporter.office_coordinate(point, address, "building"))
         self.assertIsNotNone(exporter.office_coordinate({**point, "office_address": address}, address, "building"))
 
+    def test_accepts_reviewed_overture_meta_places_and_foursquare_notice_licenses(self):
+        address = "전남 나주시 남고문로 65 1층"
+        foursquare = {
+            "id": "YL-656135F2991B5E", "office_address": address, "precision": "building",
+            "latitude": "35.028946", "longitude": "126.718025",
+            "coordinate_source_url": "https://stac.overturemaps.org/2026-12-16.0/collections.parquet",
+            "coordinate_license": "Apache-2.0 (Foursquare, https://opensource.foursquare.com/places-notice-txt/), CDLA-Permissive-2.0 (Overture Maps Foundation, https://docs.overturemaps.org/attribution/#places)",
+        }
+        point = exporter.office_coordinate(foursquare, address, "building")
+        self.assertIsNotNone(point)
+        self.assertIn("Apache-2.0", point["license"])
+        self.assertIn("Foursquare", point["license"])
+        meta = {
+            **foursquare, "id": "YL-55AD28167C355A", "office_address": "경북 영주시 영봉로 83",
+            "coordinate_license": "CDLA-Permissive-2.0 (Overture Maps Foundation, Meta Places, https://docs.overturemaps.org/attribution/#places, https://cdla.dev/permissive-2-0/)",
+        }
+        meta_point = exporter.office_coordinate(meta, meta["office_address"], "building")
+        self.assertIsNotNone(meta_point)
+        self.assertEqual(meta_point["license"], "CDLA-Permissive-2.0 · Overture Maps Foundation, Meta Places")
+
 
 class HanbinetTest(unittest.TestCase):
     def setUp(self):
@@ -362,6 +382,24 @@ class HanbinetTest(unittest.TestCase):
         self.assertEqual(self.catalog[0]["phone"], target["phone"])
         self.assertEqual(self.catalog[0]["phoneLabel"], "심리상담")
         self.assertEqual(self.catalog[0]["representativePhone"], review["public_phone"])
+        self.assertEqual(self.catalog[0]["laborConsultPhone"], "02-2199-7227")
+
+    def test_yongsan_phone_breakdown_is_preserved_when_office98_already_supplies_the_pin(self):
+        organization_id = "YL-730E4743CEAE5C"
+        target = {"id": organization_id, "name": "용산구 노동자종합지원센터", "visit": "check",
+                  "channel": "consult", "regions": ["11"], "address": "", "phone": "02-2199-7226"}
+        review = {**self.review, "row": "97", "id": organization_id, "status": "existing",
+                  "name": target["name"] + "(직영)", "public_phone": "02-2199-7220",
+                  "source_url": "https://www.seoullabor.or.kr/portal/cnts/selectContents.do?cntnts_id=A1000053"}
+        point = {**self.coordinate, "row": "97", "name": review["name"]}
+        self.catalog.append(target.copy())
+        self.offices[organization_id] = {"region": "11", "address": self.address, "source": review["source_url"],
+                                         "point": {"lat": 37.5421297, "lon": 126.96900501,
+                                                   "source": "https://www.openstreetmap.org/way/815793677",
+                                                   "license": "ODbL 1.0 · © OpenStreetMap contributors", "accuracy": "building"}}
+        self.apply([review], [point])
+        self.assertEqual(self.catalog[0]["phoneLabel"], "심리상담")
+        self.assertEqual(self.catalog[0]["representativePhone"], "02-2199-7220")
         self.assertEqual(self.catalog[0]["laborConsultPhone"], "02-2199-7227")
 
     def test_eumseong_reuses_the_unpublished_candidate_id_for_an_address_only(self):

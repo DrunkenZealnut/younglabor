@@ -14,7 +14,14 @@
   "HB-260000-10": {
     "region": "41",
     "address": "경기도 수원시 권선구 곡반정로194번길 19, 수원시홍재복지타운 4층 407호",
-    "source": "https://www.suwon.go.kr/web/board/BD_board.view.do?bbsCd=1153&seq=20260209171735942"
+    "source": "https://www.suwon.go.kr/web/board/BD_board.view.do?bbsCd=1153&seq=20260209171735942",
+    "point": {
+      "lat": 37.24470945,
+      "lon": 127.0374867798,
+      "source": "https://stac.overturemaps.org/2026-12-16.0/collections.parquet",
+      "license": "Overture Maps Foundation Buildings · ODbL 1.0 · Qian Shi et al. · CC BY 4.0",
+      "accuracy": "building"
+    }
   },
   "HB-260000-11": {
     "region": "41",
@@ -276,7 +283,14 @@
   "YL-084A2425A27359": {
     "region": "48",
     "address": "경상남도 창원시 성산구 중앙대로 241 경상남도교육청 제1청사 별관 3층",
-    "source": "https://jinhak.gne.go.kr/hi-job/contents.do?MID=010300"
+    "source": "https://jinhak.gne.go.kr/hi-job/contents.do?MID=010300",
+    "point": {
+      "lat": 35.23455785,
+      "lon": 128.6880206572,
+      "source": "https://www.openstreetmap.org/way/472033918",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "accuracy": "complex"
+    }
   },
   "YL-0BAF64F2FD2D57": {
     "region": "50",
@@ -583,7 +597,14 @@
   "YL-3E2CE9129C2A53": {
     "region": "47",
     "address": "경상북도 경주시 황성로64번길 26, 1층",
-    "source": "https://gjwwa.kr/01/02.html"
+    "source": "https://gjwwa.kr/01/02.html",
+    "point": {
+      "lat": 35.8668329,
+      "lon": 129.2199666147,
+      "source": "https://stac.overturemaps.org/2026-12-16.0/collections.parquet",
+      "license": "Overture Maps Foundation Buildings · ODbL 1.0 · Qian Shi et al. · CC BY 4.0",
+      "accuracy": "building"
+    }
   },
   "YL-3F17884F9EDF57": {
     "region": "31",
@@ -626,7 +647,14 @@
     "address": "부산광역시 기장군 정관읍 구연로 36, 2층",
     "source": "https://www.busan.go.kr/depart/work05",
     "visit": "consult",
-    "visitSource": "https://www.busan.go.kr/depart/work05"
+    "visitSource": "https://www.busan.go.kr/depart/work05",
+    "point": {
+      "lat": 35.3211694,
+      "lon": 129.1831048205,
+      "source": "https://stac.overturemaps.org/2026-12-16.0/collections.parquet",
+      "license": "Overture Maps Foundation Buildings · ODbL 1.0 · Qian Shi et al. · CC BY 4.0",
+      "accuracy": "building"
+    }
   },
   "YL-451BEB0DCC9E54": {
     "region": "47",
@@ -654,7 +682,7 @@
   },
   "YL-50823FC66C1853": {
     "region": "11",
-    "address": "서울특별시 구로구 디지털로 242, 한화비즈메트로 1차 213호",
+    "address": "서울 구로구 디지털로 242, 한화비즈메트로 1차 213호",
     "source": "https://www.seoullabor.or.kr/portal/cnts/selectContents.do?cntnts_id=A1000053",
     "point": {
       "lat": 37.4808577992768,
@@ -685,6 +713,18 @@
       "lon": 126.95258099123218,
       "source": "https://stac.overturemaps.org/2026-12-16.0/collections.parquet",
       "license": "Apache-2.0 및 CDLA-Permissive-2.0 · Overture Maps Foundation, Copyright 2024 Foursquare Labs, Inc.",
+      "accuracy": "building"
+    }
+  },
+  "YL-55AD28167C355A": {
+    "region": "47",
+    "address": "경북 영주시 영봉로 83",
+    "source": "https://www.gb.go.kr/page/12906/13165.do",
+    "point": {
+      "lat": 36.81726674,
+      "lon": 128.64687311,
+      "source": "https://stac.overturemaps.org/2026-12-16.0/collections.parquet",
+      "license": "CDLA-Permissive-2.0 · Overture Maps Foundation, Meta Places",
       "accuracy": "building"
     }
   },
@@ -774,6 +814,18 @@
       "accuracy": "building"
     }
   },
+  "YL-656135F2991B5E": {
+    "region": "46",
+    "address": "전남 나주시 남고문로 65 1층",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 35.028946,
+      "lon": 126.718025,
+      "source": "https://stac.overturemaps.org/2026-12-16.0/collections.parquet",
+      "license": "Apache-2.0 및 CDLA-Permissive-2.0 · Overture Maps Foundation, © 2026 Foursquare Labs, Inc.",
+      "accuracy": "building"
+    }
+  },
   "YL-673A5ADD471E58": {
     "region": "29",
     "address": "광주 광산구 풍영로145번길 82",
@@ -783,6 +835,42 @@
       "lon": 126.809834784177,
       "source": "https://www.data.go.kr/data/15083033/fileData.do",
       "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-6748344D04085F": {
+    "region": "49",
+    "address": "제주특별자치도 제주시 중앙로 56, 3층",
+    "source": "https://jmpc.co.kr/Corporation2",
+    "point": {
+      "lat": 33.5134335,
+      "lon": 126.5242700794,
+      "source": "https://www.openstreetmap.org/way/375324386",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "accuracy": "building"
+    }
+  },
+  "YL-67B85820D46C55": {
+    "region": "42",
+    "address": "강원 동해시 동굴로 2(천곡동) 근로자복지회관 2층",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 37.51502669,
+      "lon": 129.10499189,
+      "source": "https://stac.overturemaps.org/2026-12-16.0/collections.parquet",
+      "license": "CDLA-Permissive-2.0 · Overture Maps Foundation, Meta Places",
+      "accuracy": "building"
+    }
+  },
+  "YL-6A1EECF2E97654": {
+    "region": "11",
+    "address": "서울 성동구 무학로6길 47-1",
+    "source": "https://global.seoul.go.kr/hmpg/ainf/ctrs/frct/east/intr/contPageDetail.do?conts_no=EC52022A1FE24C36B95F1B25BA4D2DD1",
+    "point": {
+      "lat": 37.5649093,
+      "lon": 127.0355356755,
+      "source": "https://www.openstreetmap.org/way/1051298486",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
       "accuracy": "building"
     }
   },
@@ -825,7 +913,14 @@
   "YL-77267F04443553": {
     "region": "27",
     "address": "대구광역시 서구 국채보상로38길 35",
-    "source": "https://www.kwwnet.org/81"
+    "source": "https://www.kwwnet.org/81",
+    "point": {
+      "lat": 35.8667534,
+      "lon": 128.5529305678,
+      "source": "https://stac.overturemaps.org/2026-12-16.0/collections.parquet",
+      "license": "Overture Maps Foundation Buildings · ODbL 1.0 · Qian Shi et al. · CC BY 4.0",
+      "accuracy": "building"
+    }
   },
   "YL-788AF7ED03DF53": {
     "region": "47",
@@ -942,6 +1037,18 @@
     "point": {
       "lat": 35.9913072831367,
       "lon": 128.399512811714,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-8C13AF3869845B": {
+    "region": "11",
+    "address": "서울특별시 중구 정동길 12-11 카리스타워 302호",
+    "source": "https://www.union-center.org/info",
+    "point": {
+      "lat": 37.5672095287,
+      "lon": 126.9691440923,
       "source": "https://www.data.go.kr/data/15083033/fileData.do",
       "license": "이용허락범위 제한 없음",
       "accuracy": "building"
@@ -1096,6 +1203,18 @@
       "accuracy": "complex"
     }
   },
+  "YL-A93584842F3155": {
+    "region": "42",
+    "address": "강원특별자치도 영월군 영월읍 단종로 8",
+    "source": "https://www.moel.go.kr/local/yeongwol/introduce/direction/list.do",
+    "point": {
+      "lat": 37.18418485,
+      "lon": 128.4685378256,
+      "source": "https://stac.overturemaps.org/2026-12-16.0/collections.parquet",
+      "license": "Overture Maps Foundation Buildings · ODbL 1.0 · Qian Shi et al. · CC BY 4.0",
+      "accuracy": "building"
+    }
+  },
   "YL-AA7838CAECAC59": {
     "region": "41",
     "address": "경기도 안산시 단원구 고잔로 27, 상하수도사업소 5층",
@@ -1117,6 +1236,18 @@
       "lon": 126.800562380791,
       "source": "https://www.data.go.kr/data/15083033/fileData.do",
       "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-AB7F3028A7B658": {
+    "region": "46",
+    "address": "전남 여수시 무선로 171 근로자복지회관 3층",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 34.7758096,
+      "lon": 127.6531315096,
+      "source": "https://www.openstreetmap.org/way/1353097046",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
       "accuracy": "building"
     }
   },
@@ -1566,6 +1697,18 @@
     "point": {
       "lat": 36.1001811789531,
       "lon": 128.384974209657,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-FEE3DAA3A04A53": {
+    "region": "46",
+    "address": "전남 화순군 화순읍 광덕로 167 유창2차 상가동 2층",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 35.0597442129,
+      "lon": 126.9922496569,
       "source": "https://www.data.go.kr/data/15083033/fileData.do",
       "license": "이용허락범위 제한 없음",
       "accuracy": "building"

@@ -84,7 +84,7 @@ $externalTarget = $embedded ? ' target="_blank" rel="noopener noreferrer"' : ' r
             <a href="https://www.openstreetmap.org/copyright"<?php echo $externalTarget; ?>><?php echo $escape($attribution['license']); ?></a>
             <?php elseif (str_contains($attribution['license'], 'Overture Maps Foundation')): ?>
             <?php echo $escape($attribution['license']); ?> · <a href="<?php echo $escape(url('assets/licenses/CDLA-Permissive-2.0.txt')); ?>"<?php echo $externalTarget; ?>>CDLA 원문</a>
-            <?php if (str_starts_with($attribution['license'], 'Apache-2.0')): ?> · <a href="<?php echo $escape(url('assets/licenses/Apache-2.0.txt')); ?>"<?php echo $externalTarget; ?>>Apache 2.0 원문</a><?php endif; ?>
+            <?php if (str_starts_with($attribution['license'], 'Apache-2.0')): ?> · <a href="<?php echo $escape(url('assets/licenses/Apache-2.0.txt')); ?>"<?php echo $externalTarget; ?>>Apache 2.0 원문</a> · <a href="<?php echo $escape(url('assets/licenses/Foursquare-OS-Places-NOTICE.txt')); ?>"<?php echo $externalTarget; ?>>Foursquare NOTICE</a><?php endif; ?>
             <?php else: ?><?php echo $escape($attribution['license']); ?><?php endif; ?>
             <?php if (isset($attribution['checked'])): ?> · 확인 <?php echo $escape($attribution['checked']); ?><?php endif; ?>
             <?php endif; ?>
