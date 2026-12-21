@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { validateGeocoderResults } = require('../assets/js/labor-map-geocoder.js');
+const { validateGeocoderResults, createBrowserMapGeocoder } = require('../assets/js/labor-map-geocoder.js');
 
 const candidate = { placeId: 'SyntheticReviewedPlace', accuracy: 'building', provinces: ['경기도', '경기'],
     address: { district: '부천시 오정구', optionalDistrict: '오정구', road: '삼작로', number: '22' } };
@@ -46,4 +46,89 @@ test('allows the documented district omission and parcel alias', () => {
     const pyeongtaek = { ...candidate, address: { district: '평택시', road: '고덕중앙5길', number: '72', lot: '고덕동 1907-5' } };
     assert.ok(validateGeocoderResults([parcel], pyeongtaek, area));
     assert.equal(validateGeocoderResults([{ ...parcel, formatted_address: parcel.formatted_address + '2' }], pyeongtaek, area), null);
+    const parcelOffice = { ...candidate, office: true, address: { district: '평택시', lot: '고덕동 1907-5' } };
+    assert.ok(validateGeocoderResults([{ ...parcel, formatted_address: parcel.formatted_address + '번지' }], parcelOffice, area));
+    assert.equal(validateGeocoderResults([{ ...parcel, formatted_address: parcel.formatted_address + '-1' }], parcelOffice, area), null);
+});
+
+test('office precision cannot be weaker than the reviewed building and cannot promote a complex', () => {
+    const office = { ...candidate, office: true };
+    const center = { ...rooftop, types: ['premise'], geometry: { ...rooftop.geometry, location_type: 'GEOMETRIC_CENTER' } };
+    assert.equal(validateGeocoderResults([center], office, area), null);
+    assert.equal(validateGeocoderResults([rooftop], { ...office, accuracy: 'complex' }, area).accuracy, 'complex');
+});
+
+test('shares an exact Place ID, pauses across regions and resumes pending requests on demand', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 0 });
+    const requests = [];
+    let reply;
+    globalThis.google = { maps: { importLibrary: async () => ({ Geocoder: class {
+        geocode(payload, callback) {
+            requests.push(payload);
+            reply = callback;
+        }
+    } }) } };
+    t.after(() => delete globalThis.google);
+    const flush = () => new Promise(resolve => setImmediate(resolve));
+    const tick = async ms => { t.mock.timers.tick(ms); await flush(); };
+    const office = { ...candidate, office: true, region: '41' };
+    const candidates = { first: office, same: office, other: { ...office, region: '11', placeId: 'OtherReviewedPlace' } };
+    const reports = [];
+    const points = [];
+    const lookup = createBrowserMapGeocoder({ candidates, areas: { 41: area, 11: area },
+        report: (_, fields) => reports.push(fields), onPoint: (id, point) => points.push([id, point]) });
+    lookup('41', ['first', 'same', 'other']);
+    await tick(180);
+    assert.deepEqual(requests, [{ placeId: candidate.placeId }]);
+    reply([rooftop], 'OK');
+    await flush();
+    assert.deepEqual(points.map(([id]) => id), ['first', 'same']);
+    lookup('11', ['other']);
+    await tick(180);
+    reply(null, 'OVER_QUERY_LIMIT');
+    await flush();
+    assert.equal(reports.at(-1).status, 'throttled');
+    lookup('11', ['other'], true);
+    await tick(30000);
+    assert.equal(requests.length, 2);
+    lookup('', []);
+    lookup('11', ['other'], true);
+    await tick(180);
+    assert.deepEqual(requests.at(-1), { placeId: 'OtherReviewedPlace' });
+    reply([], 'ZERO_RESULTS');
+    await flush();
+    assert.deepEqual(reports.at(-1).excluded, ['other']);
+    lookup('41', ['first', 'same'], true);
+    await tick(180);
+    assert.equal(requests.length, 3);
+});
+
+test('limits office requests per frame without consuming the visit budget', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 0 });
+    const requests = [];
+    globalThis.google = { maps: { importLibrary: async () => ({ Geocoder: class {
+        geocode({ placeId }, reply) {
+            requests.push(placeId);
+            reply([], 'ZERO_RESULTS');
+        }
+    } }) } };
+    t.after(() => delete globalThis.google);
+    const offices = Array.from({ length: 31 }, (_, i) => ['office-' + i, { ...candidate, region: '41', office: true, placeId: 'Office-' + i }]);
+    const visits = [['visit', { ...candidate, region: '41' }]];
+    const reports = [];
+    const lookup = createBrowserMapGeocoder({ candidates: Object.fromEntries([...offices, ...visits]), areas: { 41: area },
+        report: (_, fields) => reports.push(fields), onPoint: () => assert.fail('No point expected.') });
+    lookup('41', offices.map(([id]) => id));
+    for (let i = 0; i < 31; i++) {
+        t.mock.timers.tick(180);
+        await new Promise(resolve => setImmediate(resolve));
+    }
+    assert.equal(requests.length, 30);
+    assert.equal(reports.at(-1).status, 'limit');
+    lookup('41', ['office-30', 'visit']);
+    t.mock.timers.tick(180);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(requests.length, 31);
+    assert.equal(requests.at(-1), candidate.placeId);
+    assert.deepEqual(reports.at(-1).remaining, ['office-30']);
 });

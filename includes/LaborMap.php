@@ -120,6 +120,70 @@ function laborMapOrganizations(): array
     return array_values($catalog);
 }
 
+function laborMapOffices(array $catalog, ?array $review = null): array
+{
+    $review ??= json_decode(file_get_contents(__DIR__ . '/labor-map/offices.json'), true, 512, JSON_THROW_ON_ERROR);
+    $regions = laborMapRegions();
+    $offices = [];
+    foreach ($catalog as $entry) {
+        $id = $entry['id'];
+        $row = $review[$id] ?? null;
+        $region = $row['region'] ?? null;
+        if (!is_array($row) || $entry['visit'] !== 'check' || $entry['point'] !== null
+            || !is_string($region) || !isset($regions[$region]) || ($entry['regions'] && !in_array($region, $entry['regions'], true))
+            || !is_string($row['address'] ?? null) || trim($row['address']) === ''
+            || preg_match('/[\x00-\x1f\x7f]|비공개|자택|개인\s*주소|(?<!\d)01[016789][\s.-]*\d{3,4}[\s.-]*\d{4}(?!\d)|[\w.+-]+@[\w.-]+\.[a-z]{2,}/iu', $row['address'])
+            || !laborMapUrl($row['source'] ?? null)) {
+            continue;
+        }
+        $office = ['region' => $region, 'address' => $row['address'], 'source' => $row['source']];
+        if (is_string($row['placeId'] ?? null) && preg_match('/\A[A-Za-z0-9_-]{5,300}\z/', $row['placeId'])
+            && in_array($row['accuracy'] ?? null, ['building', 'complex'], true)) {
+            $office['placeId'] = $row['placeId'];
+            $office['accuracy'] = $row['accuracy'];
+        }
+        if (in_array($row['visit'] ?? null, ['consult', 'appointment', 'report'], true)
+            && laborMapUrl($row['visitSource'] ?? null)) {
+            $office['visit'] = $row['visit'];
+            $office['visitSource'] = $row['visitSource'];
+        }
+        $point = laborMapOfficePoint($row['point'] ?? null);
+        if ($point !== null) $office['point'] = $point;
+        $offices[$id] = $office;
+    }
+    return $offices;
+}
+
+function laborMapOfficePoint($point): ?array
+{
+    if (!is_array($point) || !laborMapUrl($point['source'] ?? null) || !is_string($point['license'] ?? null)
+        || $point['license'] === '' || !in_array($point['accuracy'] ?? null, ['building', 'complex'], true)) return null;
+    $lat = $point['lat'] ?? null;
+    $lon = $point['lon'] ?? null;
+    if ((!is_float($lat) && !is_int($lat)) || (!is_float($lon) && !is_int($lon))
+        || !is_finite($lat) || !is_finite($lon) || $lat < 33 || $lat > 39 || $lon < 124.4 || $lon > 132) return null;
+    return ['lat' => $lat, 'lon' => $lon, 'source' => $point['source'],
+        'license' => $point['license'], 'accuracy' => $point['accuracy']];
+}
+
+function laborMapWithReviewedVisits(array $catalog, array $offices): array
+{
+    foreach ($catalog as $index => $entry) {
+        $id = $entry['id'];
+        $office = $offices[$id] ?? [];
+        if (!isset($office['visit']) || $entry['regions'] !== [$office['region']]) continue;
+        $entry['visit'] = 'confirmed';
+        $entry['address'] = $office['address'];
+        $entry['channel'] = $office['visit'] === 'report' ? 'report' : 'consult';
+        $entry['point'] = $office['point'] ?? null;
+        $entry['visitSource'] = $office['visitSource'];
+        if ($office['visit'] === 'appointment') $entry['reservation'] = '사전 신청 후 대면 상담을 받을 수 있어요.';
+        $catalog[$index] = $entry;
+        unset($offices[$id]);
+    }
+    return [$catalog, $offices];
+}
+
 function laborMapGoogleKey(): ?string
 {
     // 웹 서버 프로세스의 값만 사용하고 공개 페이지에는 키를 포함하지 않습니다.
@@ -144,17 +208,23 @@ function laborMapRegionBounds(array $region): array
     ];
 }
 
-function laborMapGoogleCatalog(array $catalog): array
+function laborMapGoogleCatalog(array $catalog, array $offices = []): array
 {
     $pins = [];
     foreach ($catalog as $entry) {
-        if ($entry['point'] === null) continue;
+        $office = $offices[$entry['id']] ?? [];
+        $point = $entry['point'] ?? $office['point'] ?? null;
+        if ($point === null) continue;
         $pins[$entry['id']] = [
             'name' => $entry['name'],
-            'region' => $entry['regions'][0],
-            'lat' => $entry['point']['lat'],
-            'lng' => $entry['point']['lon'],
+            'region' => $office['region'] ?? $entry['regions'][0],
+            'lat' => $point['lat'],
+            'lng' => $point['lon'],
         ];
+        if (isset($office['point'])) {
+            $pins[$entry['id']]['office'] = true;
+        }
+        if (isset($point['accuracy'])) $pins[$entry['id']]['accuracy'] = $point['accuracy'];
     }
     return $pins;
 }

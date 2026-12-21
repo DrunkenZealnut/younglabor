@@ -41,6 +41,9 @@
     const all = selector => Array.from(explorer.querySelectorAll(selector));
     const search = find('#map-search');
     const regionSelect = find('[data-map-region]');
+    const visitOnly = find('[data-map-visit-only]');
+    const national = find('.map-national');
+    const results = find('.map-results');
     const list = find('[data-map-list]');
     const svg = find('[data-map-svg]');
     const topicButtons = all('[data-map-control] [data-topic]');
@@ -48,14 +51,18 @@
     const svgRegions = Array.from(svg.querySelectorAll('[data-map-region-button]'));
     const boundaries = new Map(all('[data-map-boundary]').map(path => [path.dataset.mapBoundary, path]));
     const pins = new Map(all('[data-map-pin]').map(pin => [pin.dataset.mapPin, pin]));
-    const entries = Array.from(list.querySelectorAll('[data-entry]'), (element, order) => {
+    function readEntry(element, order) {
         const { entry: id, search: searchable, regions, topics, lat, lon } = element.dataset;
         return { id, element, order, name: element.querySelector('.map-result-name').textContent,
             search: searchKey(searchable), regions: regions.split(' ').filter(Boolean),
             topics: topics.split(' ').filter(Boolean), lat: Number(lat), lon: Number(lon),
+            visitConfirmed: element.hasAttribute('data-map-visit-confirmed'),
+            officeRegion: element.dataset.mapOffice,
             googlePin: element.hasAttribute('data-map-google-pin') };
-    });
-    const entriesById = new Map(entries.map(entry => [entry.id, entry]));
+    }
+    const entries = Array.from(list.querySelectorAll('[data-entry]'), readEntry);
+    const nationalOffices = Array.from(national?.querySelectorAll('[data-map-office]') ?? [], readEntry);
+    const entriesById = new Map([...entries, ...nationalOffices].map(entry => [entry.id, entry]));
     const embedded = explorer.hasAttribute('data-embedded');
     const embedShell = explorer.closest('[data-map-embed-shell]');
     const fullMapLinks = embedShell?.querySelectorAll('[data-map-full-link]') ?? [];
@@ -77,12 +84,15 @@
     const nativeLayer = find('[data-map-native]');
     const pinChoices = find('[data-map-pin-choices]');
     const pinOptions = find('[data-map-pin-options]');
+    const officeLegend = find('[data-map-office-legend]');
     const pageSize = embedded ? 5 : 10;
     let region = explorer.dataset.region;
     let topic = explorer.dataset.topic;
     let showing = pageSize;
     let filtered = [];
     let visiblePins = [];
+    let googleEntries = [];
+    let nationalOfficeMatches = [];
     let googleVisibleIds = [];
     let nativeView = '';
     const nativeGroups = new Map();
@@ -117,11 +127,21 @@
 
     function render(camera = null) {
         const tokens = search.value.trim().split(/\s+/).map(searchKey).filter(Boolean);
-        const matchingTopics = entries.filter(entry => matches(entry, tokens, '', topic));
+        const visits = visitOnly?.checked;
+        const matchingTopics = entries.filter(entry => (!visits || entry.visitConfirmed) && matches(entry, tokens, '', topic));
         filtered = region ? matchingTopics.filter(entry => entry.regions.includes(region)) : [...matchingTopics];
         // Keep map grouping stable when the same results are sorted by local distance.
-        visiblePins = filtered.filter(entry => pins.has(entry.id));
-        googleVisibleIds = filtered.filter(entry => pins.has(entry.id) || entry.googlePin).map(entry => entry.id);
+        nationalOfficeMatches = visits ? [] : nationalOffices.filter(entry => matches(entry, tokens, '', topic));
+        const regionalEntries = [...filtered, ...nationalOfficeMatches.filter(entry => entry.officeRegion === region)];
+        visiblePins = regionalEntries.filter(entry => pins.has(entry.id) && (!entry.officeRegion || canShowOfficePin(entry)));
+        googleEntries = regionalEntries.filter(canShowGooglePin);
+        googleVisibleIds = [...visiblePins, ...googleEntries].map(entry => entry.id);
+        if (national) {
+            for (const entry of national.querySelectorAll('[data-entry]')) {
+                entry.hidden = visits && !entry.hasAttribute('data-map-visit-confirmed');
+            }
+            national.hidden = !national.querySelector('[data-entry]:not([hidden])');
+        }
         if (distances) filtered.sort((a, b) => distanceOrder(a, b, distances));
         if (camera === 'pin') revealEntry(selected);
         const visible = new Set(filtered.slice(0, showing).map(entry => entry.id));
@@ -134,7 +154,7 @@
         if (ordered.some((entry, index) => list.children[index] !== entry.element)) {
             list.append(...ordered.map(entry => entry.element));
         }
-        if (selected && !visible.has(selected.id)) selected = null;
+        if (selected && !visible.has(selected.id) && !nationalOfficeMatches.includes(selected)) selected = null;
         for (const entry of entries) {
             entry.element.hidden = !visible.has(entry.id);
             if (entry.element.hidden) entry.element.open = false;
@@ -167,13 +187,14 @@
         find('[data-map-empty]').hidden = filtered.length > 0;
         find('[data-map-pagination]').hidden = showing >= filtered.length;
         const scope = [regionSelect.selectedOptions[0].textContent, topicButtons.find(button => button.dataset.topic === topic).textContent];
-        if (distances) scope.push('위치 확인된 곳부터');
+        if (visits) scope.push('방문 확인');
+        if (distances) scope.push('방문 거리순');
         find('[data-map-scope]').textContent = scope.join(' · ');
         find('[data-map-announcement]').textContent = scope.join(' · ') + ' 지역 상담·신고처 ' + filtered.length + '곳';
         if (distances) {
             reportLocation(filtered.some(entry => distances.has(entry.id))
-                ? '확인된 건물까지의 직선거리로 정렬했어요. 거리 미표시 상담처도 아래에 있어요.'
-                : '이 검색 결과에는 거리 계산에 필요한 건물 좌표가 없어요. 다른 지역이나 상황을 선택해 보세요.');
+                ? '방문이 확인된 건물까지의 직선거리로 정렬했어요. 사무실 주소에는 거리를 표시하지 않아요.'
+                : '이 검색 결과에는 거리를 계산할 수 있는 방문 장소가 없어요. 다른 지역이나 상황을 선택해 보세요.');
         }
         updateFullMapLinks();
         const view = region ? [region, ...visiblePins.map(entry => entry.id)].join('|') : '';
@@ -190,27 +211,45 @@
         }
     }
 
+    function canShowGooglePin(entry) {
+        return entry.googlePin && (!entry.officeRegion || canShowOfficePin(entry));
+    }
+
+    function canShowOfficePin(entry) {
+        return !distances && entry.officeRegion === region;
+    }
+
     function updatePinSummary() {
         const summary = find('[data-map-pin-summary]');
         summary.hidden = !region;
         const googleActive = googleLayer?.classList.contains('is-active');
         const lookup = googleActive ? googleLookups.get(region) : null;
-        const googleCount = googleActive ? filtered.filter(entry => googleAccuracy.has(entry.id)).length : 0;
-        const count = visiblePins.length + googleCount;
-        const missing = filtered.length - count;
-        summary.textContent = region ? '지도에 표시 ' + count + '곳'
-            + (googleCount ? ' · Google 주소 확인 ' + googleCount + '곳' : '')
-            + (missing ? ' · 건물 좌표가 없는 ' + missing + '곳은 목록에서 확인할 수 있어요.' : '') : '';
-        for (const entry of filtered) {
+        const resolved = googleActive ? googleEntries.filter(entry => googleAccuracy.has(entry.id)) : [];
+        const mapped = [...visiblePins, ...resolved];
+        const officeCount = mapped.filter(entry => entry.officeRegion).length;
+        const visitCount = mapped.length - officeCount;
+        const missing = filtered.length - mapped.filter(entry => entry.regions.length).length;
+        if (officeLegend) officeLegend.hidden = !officeCount && !(googleActive && googleEntries.some(entry => entry.officeRegion));
+        summary.textContent = region ? '지도에 표시 · 방문 장소 ' + visitCount + '곳'
+            + (officeCount ? ' · 사무실 주소 ' + officeCount + '곳' : '')
+            + (missing ? ' · ' + missing + '곳은 목록에서 확인할 수 있어요.' : '') : '';
+        for (const entry of [...filtered, ...nationalOffices]) {
+            if (entry.officeRegion && pins.has(entry.id)) {
+                entry.element.querySelector('[data-map-show-location]').hidden =
+                    Boolean(distances) || (!entry.regions.length && !nationalOfficeMatches.includes(entry));
+            }
             if (!entry.googlePin) continue;
-            const accuracy = googleActive ? googleAccuracy.get(entry.id) : null;
+            const eligible = googleActive && googleVisibleIds.includes(entry.id);
+            const accuracy = eligible ? googleAccuracy.get(entry.id) : null;
             let label = '지도는 지역 단위';
             if (accuracy) label = accuracy === 'complex' ? 'Google 주소 · 단지 위치' : 'Google 주소 · 건물 위치';
-            else if (lookup?.excluded.includes(entry.id)) label = 'Google 위치 미확인';
-            else if (lookup?.status && lookup.status !== 'complete' && (lookup.remaining?.includes(entry.id) ?? true)) {
+            else if (eligible && lookup?.excluded.includes(entry.id)) label = 'Google 위치 미확인';
+            else if (eligible && lookup?.status && lookup.status !== 'complete' && (lookup.remaining?.includes(entry.id) ?? true)) {
                 label = 'Google 위치 조회 대기';
             }
-            entry.element.querySelector('[data-map-google-accuracy]').textContent = label;
+            const badge = entry.element.querySelector('[data-map-google-accuracy]');
+            badge.hidden = Boolean(entry.officeRegion) && !eligible;
+            badge.textContent = label;
             entry.element.querySelector('[data-map-show-location]').hidden = !accuracy;
         }
     }
@@ -297,8 +336,12 @@
             pin.querySelector('[data-map-pin-symbol]').setAttribute('transform', 'scale(' + 1 / scale + ')');
             pin.querySelector('.map-pin-count').textContent = group.length > 1 ? group.length : '';
             pin.toggleAttribute('data-group', group.length > 1);
-            pin.setAttribute('aria-label', group.length === 1
-                ? entriesById.get(id).name + ' 방문 장소' : '가까운 방문 장소 ' + group.length + '곳');
+            const { kind, label } = window.describeMapPinGroup(group.map(({ id: member }) => ({
+                name: entriesById.get(member).name, office: Boolean(entriesById.get(member).officeRegion),
+                accuracy: pins.get(member).dataset.pinAccuracy,
+            })));
+            pin.dataset.pinKind = kind;
+            pin.setAttribute('aria-label', label);
             nativeGroups.set(id, group.map(point => point.id));
         }
         for (const [id, pin] of pins) pin.toggleAttribute('hidden', !nativeGroups.has(id));
@@ -340,10 +383,11 @@
             return;
         }
         const buttons = ids.map(id => {
+            const entry = entriesById.get(id);
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'map-action';
-            button.textContent = entriesById.get(id).name;
+            button.textContent = entry.name + (entry.officeRegion ? ' · 사무실 주소' : ' · 방문 장소');
             button.addEventListener('click', () => pickPins([id]));
             return button;
         });
@@ -397,8 +441,10 @@
     for (const [code, boundary] of boundaries) boundary.addEventListener('click', () => { if (!isDragging) setRegion(code); });
     search.addEventListener('input', () => changeFilters());
     regionSelect.addEventListener('change', () => setRegion(regionSelect.value));
+    visitOnly?.addEventListener('change', () => changeFilters());
     for (const button of topicButtons) button.addEventListener('click', () => { topic = button.dataset.topic; changeFilters(); });
     viewToggle.addEventListener('click', () => {
+        pinChoices.hidden = true;
         setView(!layout.hasAttribute('data-list-view'));
         drawNativePins();
     });
@@ -407,6 +453,7 @@
     find('[data-map-clear]').addEventListener('click', () => {
         topic = '';
         search.value = '';
+        if (visitOnly) visitOnly.checked = false;
         setRegion('');
         search.focus();
     });
@@ -416,7 +463,7 @@
         render();
         firstNew?.element.querySelector('summary').focus();
     });
-    list.addEventListener('toggle', event => {
+    results.addEventListener('toggle', event => {
         const entry = entriesById.get(event.target.dataset.entry);
         if (!entry) return;
         if (event.target.open) {
@@ -430,11 +477,11 @@
         }
         highlight();
     }, true);
-    list.addEventListener('click', event => {
+    results.addEventListener('click', event => {
         const button = event.target.closest('[data-map-show-location]');
         if (!button) return;
         const entry = entriesById.get(button.closest('[data-entry]').dataset.entry);
-        setRegion(entry.regions[0], entry);
+        setRegion(entry.officeRegion || entry.regions[0], entry);
     });
     zoomIn.addEventListener('click', () => {
         const pin = selected ? pins.get(selected.id) : null;
@@ -509,7 +556,7 @@
             reportLocation('기기의 위치를 확인하고 있어요.');
             navigator.geolocation.getCurrentPosition(({ coords }) => {
                 nearby.disabled = false;
-                distances = new Map(entries.filter(entry => Number.isFinite(entry.lat) && Number.isFinite(entry.lon))
+                distances = new Map(entries.filter(entry => entry.visitConfirmed && Number.isFinite(entry.lat) && Number.isFinite(entry.lon))
                     .map(entry => [entry.id, distanceKm(coords.latitude, coords.longitude, entry.lat, entry.lon)]));
                 nearby.textContent = '기본 순서로';
                 changeFilters();
@@ -535,7 +582,7 @@
         if (show && !googleFrame) {
             googleState = 'loading';
             googleFrame = document.createElement('iframe');
-            googleFrame.title = 'Google 지도 · 지역별 방문 장소';
+            googleFrame.title = 'Google 지도 · 지역별 노동상담처';
             googleFrame.setAttribute('sandbox', 'allow-scripts');
             googleFrame.setAttribute('allow', "geolocation 'none'");
             googleFrame.src = googleLayer.dataset.mapGoogleSrc;
@@ -575,7 +622,7 @@
     }
 
     function remainingGoogleCount(lookup) {
-        return filtered.filter(entry => entry.googlePin && (lookup?.remaining?.includes(entry.id) ?? true)).length;
+        return googleEntries.filter(entry => lookup?.remaining?.includes(entry.id) ?? true).length;
     }
 
     function canRetryGoogle(status) {
@@ -589,7 +636,7 @@
         const block = googleCooldown?.retryAt > Date.now() ? googleCooldown : null;
         const status = block?.status ?? lookup?.status;
         const remaining = remainingGoogleCount(lookup);
-        const excluded = filtered.filter(entry => lookup?.excluded.includes(entry.id)).length;
+        const excluded = googleEntries.filter(entry => lookup?.excluded.includes(entry.id)).length;
         let message = '';
         if (googleLayer.classList.contains('is-active')) {
             if (remaining && lookup?.loading) {
@@ -600,7 +647,7 @@
                     : block?.status === 'throttled' ? 'Google 주소 조회가 일시적으로 제한됐어요.'
                     : canRetryGoogle(status) ? '추가 위치를 다시 조회할 수 있어요.'
                     : 'Google 주소 조회를 사용할 수 없어요.';
-                message = detail + ' 아직 확인하지 못한 ' + remaining + '곳의 공개 방문 주소는 목록에서 볼 수 있어요.';
+                message = detail + ' 지도에 표시하지 못한 ' + remaining + '곳의 주소는 목록에서 볼 수 있어요.';
             }
             if (excluded) message += (message ? ' ' : '') + '위치를 확정하지 못한 ' + excluded + '곳은 목록에서 확인하세요.';
         }
@@ -694,6 +741,7 @@
             else loadGoogleCoordinates(true);
         });
         provider?.addEventListener('click', () => {
+            pinChoices.hidden = true;
             useNative = !useNative;
             provider.textContent = useNative ? 'Google 지도 보기' : '자체 지도 보기';
             syncGoogle();
@@ -720,15 +768,18 @@
             } else if (browserGeocoding && googleState === 'ready' && data.type === 'lookup') {
                 applyBrowserLookup(data);
             } else if (data.type === 'pick' && googleState === 'ready' && googleLayer.classList.contains('is-active')
-                && Array.isArray(data.ids) && data.ids.length > 0 && data.ids.length <= filtered.length
-                && data.ids.every(id => filtered.some(entry => entry.id === id && (pins.has(id) || googleAccuracy.has(id))))) {
+                && Array.isArray(data.ids) && data.ids.length > 0 && data.ids.length <= googleVisibleIds.length
+                && data.ids.every(id => googleVisibleIds.includes(id) && (pins.has(id) || googleAccuracy.has(id)))) {
                 pickPins([...new Set(data.ids)]);
             }
         });
     }
 
     function applyBrowserLookup({ region: code, remaining, excluded, status, loading, retryAt }) {
-        const isCandidate = id => entriesById.get(id)?.googlePin && entriesById.get(id).regions.includes(code);
+        const isCandidate = id => {
+            const entry = entriesById.get(id);
+            return entry?.googlePin && (entry.officeRegion ? entry.officeRegion === code : entry.regions.includes(code));
+        };
         if (!boundaries.has(code) || !Array.isArray(remaining) || !remaining.every(isCandidate)
             || !Array.isArray(excluded) || !excluded.every(isCandidate)
             || ![null, 'complete', 'throttled', 'unavailable', 'auth', 'limit'].includes(status)) return;

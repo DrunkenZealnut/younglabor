@@ -3,10 +3,14 @@ $locality = implode('·', array_map(static fn ($region) => $regions[$region]['la
 $areaText = implode(' ', array_map(static fn ($region) => $regions[$region]['name'] . ' ' . $regions[$region]['label'], $entry['regions'])) ?: '전국';
 $regionAliases = ['42' => '강원도', '45' => '전라북도', '49' => '제주도'];
 $aliases = array_intersect_key($regionAliases, array_flip($entry['regions']));
-$dataSearch = implode(' ', [$entry['name'], $areaText, $entry['district'], implode(' ', $aliases)]);
 $canVisit = $entry['visit'] === 'confirmed';
+$office = $offices[$entry['id']] ?? null;
+$reviewedAddress = isset($entry['visitSource']) ? $entry['address'] : ($office['address'] ?? '');
+$dataSearch = implode(' ', [$entry['name'], $areaText, $entry['district'], implode(' ', $aliases), $reviewedAddress]);
 $isReport = $entry['channel'] === 'report';
 $point = $entry['point'];
+$officePoint = $office['point'] ?? null;
+$attribution = $point ?? $officePoint;
 $googlePin = isset($geocoding[$entry['id']]);
 $directions = $entry['visitUrl'] ?: ($canVisit ? 'https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode($entry['address']) : '');
 $externalTarget = $embedded ? ' target="_blank" rel="noopener noreferrer"' : ' rel="noreferrer"';
@@ -14,6 +18,8 @@ $externalTarget = $embedded ? ' target="_blank" rel="noopener noreferrer"' : ' r
 <details class="map-result" data-entry="<?php echo $escape($entry['id']); ?>" data-search="<?php echo $escape($dataSearch); ?>"
     data-regions="<?php echo $escape(implode(' ', $entry['regions'])); ?>" data-topics="<?php echo $escape(implode(' ', $entry['topics'])); ?>"
     <?php if ($googlePin): ?>data-map-google-pin<?php endif; ?>
+    <?php if ($canVisit): ?>data-map-visit-confirmed<?php endif; ?>
+    <?php if ($office): ?>data-map-office="<?php echo $escape($office['region']); ?>"<?php endif; ?>
     <?php if ($point !== null): ?>data-lat="<?php echo $point['lat']; ?>" data-lon="<?php echo $point['lon']; ?>"<?php endif; ?>
     <?php if ($entry['regions'] && !laborMapMatchesInitialFilters($entry, $initial)): ?>hidden<?php endif; ?>>
     <summary>
@@ -23,7 +29,10 @@ $externalTarget = $embedded ? ' target="_blank" rel="noopener noreferrer"' : ' r
             <span class="map-visit-tag<?php echo $canVisit ? ' map-visit-tag-confirmed' : ''; ?>"><?php
                 echo $isReport ? ($canVisit ? '신고 · 방문 접수 확인' : '신고 전용') : ($canVisit ? '방문 상담 확인' : '상담·연락 확인');
             ?></span>
-            <?php if ($point !== null): ?><span>건물 위치 확인</span><?php elseif ($entry['regions']): ?><span<?php if ($googlePin): ?> data-map-google-accuracy<?php endif; ?>>지도는 지역 단위</span><?php endif; ?>
+            <?php if ($office): ?><span class="map-visit-tag map-office-tag">사무실 주소 · 방문 전 전화 확인</span><?php endif; ?>
+            <?php if ($point !== null): ?><span><?php echo ($point['accuracy'] ?? '') === 'complex' ? '단지 위치 확인' : '건물 위치 확인'; ?></span>
+            <?php elseif ($officePoint !== null): ?><span><?php echo $officePoint['accuracy'] === 'complex' ? '단지 위치' : '건물 위치'; ?></span>
+            <?php elseif ($googlePin || ($entry['regions'] && !$office)): ?><span<?php if ($googlePin): ?> data-map-google-accuracy<?php endif; ?><?php if ($office): ?> hidden<?php endif; ?>>지도는 지역 단위</span><?php endif; ?>
         </span>
     </summary>
     <div class="map-result-body">
@@ -38,27 +47,39 @@ $externalTarget = $embedded ? ' target="_blank" rel="noopener noreferrer"' : ' r
                 else echo '방문 가능 여부는 상담처에 확인하세요.';
             ?></dd></div>
             <?php if ($canVisit): ?><div><dt>방문 주소</dt><dd><?php echo $escape($entry['address']); ?></dd></div><?php endif; ?>
+            <?php if ($office): ?><div><dt>사무실 주소</dt><dd><?php echo $escape($office['address']); ?>
+                <br>찾아가기 전에 전화로 방문 가능 여부를 확인하세요.
+                <a href="<?php echo $escape($office['source']); ?>"<?php echo $externalTarget; ?>>사무실 주소 출처 ↗</a>
+            </dd></div><?php endif; ?>
         </dl>
         <div class="map-result-actions">
             <?php if ($entry['phone']): ?><a class="map-action map-action-primary" href="tel:<?php echo $escape(str_replace('-', '', $entry['phone'])); ?>"><?php echo $entry['phone'] === '1350' ? '고용노동부 제도 문의' : ($isReport ? '신고 문의' : '전화'); ?> <?php echo $escape($entry['phone']); ?></a><?php endif; ?>
             <?php if ($entry['infoUrl']): ?><a class="map-action" href="<?php echo $escape($entry['infoUrl']); ?>"<?php echo $externalTarget; ?>><?php echo $isReport ? '공식 신고 안내' : '공식 상담 안내'; ?> ↗</a><?php endif; ?>
             <?php if ($directions): ?><a class="map-action" href="<?php echo $escape($directions); ?>"<?php echo $externalTarget; ?>>길찾기 ↗</a><?php endif; ?>
-            <?php if ($point !== null || $googlePin): ?><button class="map-action" type="button" data-map-show-location data-map-control<?php if ($googlePin): ?> hidden<?php endif; ?>>지도에서 보기</button><?php endif; ?>
+            <?php if ($attribution !== null || $googlePin): ?><button class="map-action" type="button" data-map-show-location data-map-control<?php if ($googlePin): ?> hidden<?php endif; ?>>지도에서 보기</button><?php endif; ?>
         </div>
         <p class="map-entry-sources">
             확인 <?php echo $escape($entry['checked']); ?> ·
             <?php foreach ($entry['sources'] as $index => $source): ?>
             <a href="<?php echo $escape($source); ?>"<?php echo $externalTarget; ?>>출처 <?php echo $index + 1; ?><span class="sr-only"> <?php echo $escape(parse_url($source, PHP_URL_HOST)); ?></span></a>
             <?php endforeach; ?>
-            <?php if ($point !== null): ?>
-            <br><a href="<?php echo $escape($point['source']); ?>"<?php echo $externalTarget; ?>>건물 좌표 출처</a>
-            · <?php if (str_starts_with($point['license'], 'ODbL')): ?>
-            <a href="https://www.openstreetmap.org/copyright"<?php echo $externalTarget; ?>><?php echo $escape($point['license']); ?></a>
-            <?php elseif (str_contains($point['license'], 'Overture Maps Foundation')): ?>
-            <?php echo $escape($point['license']); ?> · <a href="<?php echo $escape(url('assets/licenses/CDLA-Permissive-2.0.txt')); ?>"<?php echo $externalTarget; ?>>CDLA 원문</a>
-            <?php if (str_starts_with($point['license'], 'Apache-2.0')): ?> · <a href="<?php echo $escape(url('assets/licenses/Apache-2.0.txt')); ?>"<?php echo $externalTarget; ?>>Apache 2.0 원문</a><?php endif; ?>
-            <?php else: ?><?php echo $escape($point['license']); ?><?php endif; ?>
-            · 확인 <?php echo $escape($point['checked']); ?>
+            <?php if (isset($entry['visitSource'])): ?>
+            <br><a href="<?php echo $escape($entry['visitSource']); ?>"<?php echo $externalTarget; ?>><?php echo $isReport ? '방문 신고 근거' : '방문 상담 근거'; ?> ↗</a>
+            <?php endif; ?>
+            <?php if ($attribution !== null): ?>
+            <br><a href="<?php echo $escape($attribution['source']); ?>"<?php echo $externalTarget; ?>><?php echo $officePoint ? '사무실 좌표 출처' : '건물 좌표 출처'; ?></a>
+            · <?php if (str_contains($attribution['license'], 'Overture Maps Foundation Buildings')): ?>
+            <a href="https://docs.overturemaps.org/attribution/#buildings"<?php echo $externalTarget; ?>>Overture Maps Foundation Buildings</a>
+            · <a href="https://opendatacommons.org/licenses/odbl/1-0/"<?php echo $externalTarget; ?>>ODbL 1.0</a>
+            · <a href="https://doi.org/10.5281/zenodo.8174931"<?php echo $externalTarget; ?>>Qian Shi et al.</a>
+            · <a href="https://creativecommons.org/licenses/by/4.0/"<?php echo $externalTarget; ?>>CC BY 4.0</a> · 건물 윤곽에서 대표점 추출
+            <?php elseif (str_starts_with($attribution['license'], 'ODbL')): ?>
+            <a href="https://www.openstreetmap.org/copyright"<?php echo $externalTarget; ?>><?php echo $escape($attribution['license']); ?></a>
+            <?php elseif (str_contains($attribution['license'], 'Overture Maps Foundation')): ?>
+            <?php echo $escape($attribution['license']); ?> · <a href="<?php echo $escape(url('assets/licenses/CDLA-Permissive-2.0.txt')); ?>"<?php echo $externalTarget; ?>>CDLA 원문</a>
+            <?php if (str_starts_with($attribution['license'], 'Apache-2.0')): ?> · <a href="<?php echo $escape(url('assets/licenses/Apache-2.0.txt')); ?>"<?php echo $externalTarget; ?>>Apache 2.0 원문</a><?php endif; ?>
+            <?php else: ?><?php echo $escape($attribution['license']); ?><?php endif; ?>
+            <?php if (isset($attribution['checked'])): ?> · 확인 <?php echo $escape($attribution['checked']); ?><?php endif; ?>
             <?php endif; ?>
         </p>
         <?php if (!$embedded): ?><a class="map-report-link" href="<?php echo $escape(url() . '#contact'); ?>">이 상담처 정보 정정 요청 ↗</a><?php endif; ?>

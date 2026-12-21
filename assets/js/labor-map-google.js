@@ -19,8 +19,8 @@
     let cameraChosen = false;
 
     const browserLookup = window.createBrowserMapGeocoder?.({ candidates, areas, report, onPoint: (id, point) => {
-        const { name, region } = candidates[id];
-        if (point) pins[id] = { name, region, ...point };
+        const { name, region, office } = candidates[id];
+        if (point) pins[id] = { name, region, office, ...point };
         else delete pins[id];
         if (api && state.region === region) {
             try { updateMap(true); } catch { fail(); }
@@ -176,17 +176,14 @@
                 if (!button) {
                     button = document.createElement('button');
                     button.type = 'button';
-                    button.className = 'visit-pin';
+                    const { kind, label } = window.describeMapPinGroup(ids.map(id => ({ ...pins[id], google: Object.hasOwn(candidates, id) })));
+                    button.className = 'map-place-pin ' + kind + '-pin';
                     const badge = document.createElement('span');
                     badge.setAttribute('aria-hidden', 'true');
                     badge.textContent = group.length > 1 ? group.length : '•';
                     button.append(badge);
                     button.toggleAttribute('data-group', group.length > 1);
-                    const accuracy = pins[anchor.id].accuracy;
-                    button.setAttribute('aria-label', group.length === 1
-                        ? pins[anchor.id].name + ' 방문 장소'
-                            + (accuracy === 'complex' ? ' · Google 주소 단지 위치' : accuracy ? ' · Google 주소 건물 위치' : '')
-                        : '가까운 방문 장소 ' + group.length + '곳');
+                    button.setAttribute('aria-label', label);
                     api.OverlayView.preventMapHitsFrom(button);
                     button.addEventListener('click', event => {
                         event.stopPropagation();

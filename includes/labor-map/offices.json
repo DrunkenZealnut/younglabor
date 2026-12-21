@@ -1,0 +1,1340 @@
+{
+  "YL-001E9FD8C5425D": {
+    "region": "41",
+    "address": "경기도 군포시 봉성로 14 신신빌딩 2층",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 37.3504897433866,
+      "lon": 126.946027972353,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-03D0E4C4731158": {
+    "region": "46",
+    "address": "전남 순천시 장선배기2길 16-1 2층",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 34.9551835314619,
+      "lon": 127.525398099504,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-03FE3B2A3DD85F": {
+    "region": "48",
+    "address": "경상남도 양산시 중앙로 50-1 양산시비정규직센터",
+    "source": "https://nodong.org/index.php?category=7816800&mid=org_area"
+  },
+  "YL-046DCEA3705252": {
+    "region": "48",
+    "address": "경상남도 거제시 탑곡로 75 노동복지회관 1층",
+    "source": "https://www.gjcwc.org/Location",
+    "visit": "consult",
+    "visitSource": "https://www.gjcwc.org/Location",
+    "point": {
+      "lat": 34.86243415,
+      "lon": 128.69109829680667,
+      "source": "https://www.openstreetmap.org/way/467388736",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "accuracy": "building"
+    }
+  },
+  "YL-055BEE4C112558": {
+    "region": "30",
+    "address": "대전시 대덕구 대화로 10 1층 근로자종합복지회관",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 36.3683722123,
+      "lon": 127.4188639566,
+      "source": "https://www.data.go.kr/data/15012892/standard.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-068A39A8AA7256": {
+    "region": "48",
+    "address": "경상남도 사천시 사천읍 무산로 21 사천시 비정규직근로자지원센터",
+    "source": "https://www.eshare.go.kr/UserPortal/Upv/UprResrcFacl/index.do?rsrc_no=BA10A0004005",
+    "point": {
+      "lat": 35.0876666812106,
+      "lon": 128.08770918482,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-084A2425A27359": {
+    "region": "48",
+    "address": "경상남도 창원시 성산구 중앙대로 241 경상남도교육청 제1청사 별관 3층",
+    "source": "https://jinhak.gne.go.kr/hi-job/contents.do?MID=010300"
+  },
+  "YL-0BAF64F2FD2D57": {
+    "region": "50",
+    "address": "세종특별자치시 한누리대로 2154 세종특별자치시교육청 5층 중등교육과",
+    "source": "https://www.sje.go.kr/job/cm/cntnts/cntntsView.do?cntntsId=50437&mi=50437",
+    "point": {
+      "lat": 36.4780873871488,
+      "lon": 127.286364841161,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-0D5D70C9C3375B": {
+    "region": "26",
+    "address": "부산광역시 연제구 연수로 86, 지하 1층",
+    "source": "https://www.busan.go.kr/depart/family0407",
+    "point": {
+      "lat": 35.1750335169752,
+      "lon": 129.080315166472,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-0F413AB26AB652": {
+    "region": "29",
+    "address": "전남광주통합특별시 북구 설죽로315번길 14 광주공업고 실습4동 3층 광주취업지원센터",
+    "source": "https://jpl.jge.go.kr/main/main.php",
+    "point": {
+      "lat": 35.18965953,
+      "lon": 126.8967384,
+      "source": "https://www.data.go.kr/data/15021148/standard.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "complex"
+    }
+  },
+  "YL-0FF35D9C1C895B": {
+    "region": "11",
+    "address": "서울 은평구 통일로 1045",
+    "source": "https://www.seoullabor.or.kr/portal/cnts/selectContents.do?cntnts_id=A1000030",
+    "point": {
+      "lat": 37.6358214383526,
+      "lon": 126.916444833854,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-1004DCF44ED154": {
+    "region": "41",
+    "address": "경기도 부천시 원미구 중동로248번길 86 탑프라자 704호",
+    "source": "https://www.bcilshim.or.kr/main/contents.do?idx=5881",
+    "point": {
+      "lat": 37.5009440688413,
+      "lon": 126.773512717958,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-11CC5368F92451": {
+    "region": "11",
+    "address": "서울 구로구 디지털로33길50, 벽산디지털밸리7차 201호",
+    "source": "https://we.peoplepower21.org/aa4b6490-7079-4b30-ba17-90cf5665a38c",
+    "point": {
+      "lat": 37.487535475489,
+      "lon": 126.894018727873,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-11E746D7E4565F": {
+    "region": "44",
+    "address": "충청남도 서산시 호수공원1로 22 서산고용복지+센터 6층",
+    "source": "https://www.seosan.go.kr/www/selectBbsNttView.do?bbsNo=3046&integrDeptCode=&key=4774&nttNo=341621&pageIndex=1&searchCnd=all&searchCtgry=&searchKrwd=",
+    "point": {
+      "lat": 36.7718611720382,
+      "lon": 126.452380311922,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-12EE28A7307450": {
+    "region": "41",
+    "address": "경기도 의정부시 둔야로 10",
+    "source": "https://web1.gg.go.kr/contents/contents.do?ciIdx=1277&menuId=3052",
+    "point": {
+      "lat": 37.7366726154611,
+      "lon": 127.040081410933,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-1955541001F450": {
+    "region": "11",
+    "address": "서울 관악구 남부순환로234길 37, 3층",
+    "source": "https://www.seoullabor.or.kr/portal/cnts/selectContents.do?cntnts_id=A1000020",
+    "point": {
+      "lat": 37.4777029,
+      "lon": 126.95679565,
+      "source": "https://www.openstreetmap.org/way/1172947450",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "accuracy": "building"
+    }
+  },
+  "YL-1BD716450E9E53": {
+    "region": "11",
+    "address": "서울 노원구 동일로 1530-1, 지하철 7호선 마들역 지하 1층",
+    "source": "https://www.seoullabor.or.kr/portal/cnts/selectContents.do?cntnts_id=A1000023",
+    "point": {
+      "lat": 37.664985,
+      "lon": 127.057701,
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "complex"
+    }
+  },
+  "YL-1DE912BB0D575C": {
+    "region": "45",
+    "address": "전북 전주시 완산구 신촌4길 26-8 전주근로자종합복지관 1층",
+    "source": "https://jbwork.kr/",
+    "point": {
+      "lat": 35.8184001860728,
+      "lon": 127.115691087687,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-218D965F6ADC5C": {
+    "region": "26",
+    "address": "부산시 동구 자성로 141번길 13 근로자종합복지회관 1층",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 35.1384194401906,
+      "lon": 129.065571156769,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-2947C2EC1DA852": {
+    "region": "46",
+    "address": "전남 광양시 불로로 159 2층",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 34.9444602120678,
+      "lon": 127.696798999355,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-2C4C1C106F5F58": {
+    "region": "27",
+    "address": "대구시 달서구 성당로 187 민주노총대구본부 1층",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 35.8497241894,
+      "lon": 128.5698418447,
+      "source": "https://www.data.go.kr/data/15012892/standard.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "complex"
+    }
+  },
+  "YL-2DA5028010FE5C": {
+    "region": "45",
+    "address": "전북특별자치도 군산시 동아로 11 군산근로자종합복지관 1층",
+    "source": "https://www.gslabor.or.kr/about/location",
+    "visit": "consult",
+    "visitSource": "https://www.gslabor.or.kr/about/location",
+    "point": {
+      "lat": 35.96122727,
+      "lon": 126.6755166,
+      "source": "https://stac.overturemaps.org/2026-12-16.0/collections.parquet",
+      "license": "CDLA-Permissive-2.0 · Overture Maps Foundation, Meta Places",
+      "accuracy": "building"
+    }
+  },
+  "YL-2EB22442BF695D": {
+    "region": "41",
+    "address": "경기 부천시 석천로38번길 5 한성빌딩 3층",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 37.490857,
+      "lon": 126.760557,
+      "source": "https://www.data.go.kr/data/15013116/standard.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-3314A4398BC259": {
+    "region": "47",
+    "address": "경북 안동시 옥동1길 19 안동시 근로자종합복지관 4층",
+    "source": "https://www.gb.go.kr/page/12906/13165.do",
+    "point": {
+      "lat": 36.5594253546118,
+      "lon": 128.69938624413,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-35AFE405081253": {
+    "region": "47",
+    "address": "경북 영천시 보목2길 11 근로자복지회관 2층",
+    "source": "https://www.gb.go.kr/page/12906/13165.do",
+    "point": {
+      "lat": 35.9712702654979,
+      "lon": 128.942023737411,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-3746DB81989951": {
+    "region": "30",
+    "address": "대전광역시 대덕구 대전로1033번길 20",
+    "source": "https://daedeok.go.kr/wrk/goContents.do?link=%2Fwrk%2Fwrk04%2FWRK0401&menuId=WRK0401",
+    "point": {
+      "lat": 36.3467801659762,
+      "lon": 127.414715662486,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-38E14C7FF6EF5F": {
+    "region": "43",
+    "address": "충북 제천시 장락로 186 2층",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 37.1581920301574,
+      "lon": 128.227912732985,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-3979E9E89E2A5A": {
+    "region": "45",
+    "address": "전북 전주시 완산구 기린대로 100 유항검관 지하 1층",
+    "source": "https://www.jcatholic.or.kr/theme/gyogu/sub/m4/0101.php?strCate=hm",
+    "point": {
+      "lat": 35.8179822646423,
+      "lon": 127.158182220973,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-39DDAD5E93FD59": {
+    "region": "47",
+    "address": "경상북도 안동시 풍천면 도청대로 511 경상북도교육청 취업지원센터",
+    "source": "https://www.gbe.kr/cheerup/lm/location/locationMapView.do?mi=2956",
+    "point": {
+      "lat": 36.579367,
+      "lon": 128.513077,
+      "source": "https://stac.overturemaps.org/2026-12-16.0/collections.parquet",
+      "license": "CDLA-Permissive-2.0 · Overture Maps Foundation, Meta Places",
+      "accuracy": "complex"
+    }
+  },
+  "YL-3B2FACBCE6B551": {
+    "region": "46",
+    "address": "전남 영암군 삼호읍 방아제로 74 1층",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 34.7511374932348,
+      "lon": 126.470917402398,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-3C1BCD504FA35F": {
+    "region": "41",
+    "address": "경기도 화성시 만세구 향남읍 발안공단로 92-23",
+    "source": "https://www.hscity.go.kr/www/partInfo/femaleFamily/Welfare7/Welfare7_10.jsp",
+    "point": {
+      "lat": 37.0868932,
+      "lon": 126.90718331,
+      "source": "https://stac.overturemaps.org/2026-12-16.0/collections.parquet",
+      "license": "CDLA-Permissive-2.0 · Overture Maps Foundation, Meta Places",
+      "accuracy": "building"
+    }
+  },
+  "YL-3D838E97312B50": {
+    "region": "45",
+    "address": "전북 군산시 동아로 11 근로자종합복지회관 3층",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 35.96122727,
+      "lon": 126.6755166,
+      "source": "https://stac.overturemaps.org/2026-12-16.0/collections.parquet",
+      "license": "CDLA-Permissive-2.0 · Overture Maps Foundation, Meta Places",
+      "accuracy": "building"
+    }
+  },
+  "YL-3E2CE9129C2A53": {
+    "region": "47",
+    "address": "경상북도 경주시 황성로64번길 26, 1층",
+    "source": "https://gjwwa.kr/01/02.html"
+  },
+  "YL-3F17884F9EDF57": {
+    "region": "31",
+    "address": "울산광역시 북구 산업로 1020 오토밸리복지센터 4층",
+    "source": "https://www.ucwc.or.kr/",
+    "point": {
+      "lat": 35.5843277128314,
+      "lon": 129.360396717042,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-3F9A1898D54F58": {
+    "region": "28",
+    "address": "인천광역시 연수구 갯벌로 36 기업연구관 333호(항공우주산학융합원 내)",
+    "source": "https://www.ice.go.kr/jci/na/ntt/selectNttList.do?bbsId=1621&mi=10472",
+    "point": {
+      "lat": 37.38414435,
+      "lon": 126.65718201,
+      "source": "https://www.openstreetmap.org/way/1099670287",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "accuracy": "building"
+    }
+  },
+  "YL-40DC5640FCE351": {
+    "region": "48",
+    "address": "경남 창원시 성산구 마디미서로 64 노동복지회관 301호",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 35.2201068639149,
+      "lon": 128.680244736311,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-44ECF1E232BD53": {
+    "region": "26",
+    "address": "부산광역시 기장군 정관읍 구연로 36, 2층",
+    "source": "https://www.busan.go.kr/depart/work05",
+    "visit": "consult",
+    "visitSource": "https://www.busan.go.kr/depart/work05"
+  },
+  "YL-451BEB0DCC9E54": {
+    "region": "47",
+    "address": "경북 구미시 산호대로 239 근로자복지회관 2층",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 36.1050674033,
+      "lon": 128.3840161477,
+      "source": "https://www.data.go.kr/data/15012892/standard.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-4836629DD3CD58": {
+    "region": "41",
+    "address": "경기 수원시 팔달구 경수대로 566 신용빌딩 2층",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 37.2760996225877,
+      "lon": 127.030781791101,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-509EC580B8155E": {
+    "region": "46",
+    "address": "전남 목포시 연산로 197 2층",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 34.81306,
+      "lon": 126.376549,
+      "source": "https://www.data.go.kr/data/15013116/standard.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-530F72CDBF1E5A": {
+    "region": "41",
+    "address": "경기도 안양시 동안구 시민대로 197, 6층",
+    "source": "https://nodong-inkwon.or.kr/main/contents.do?idx=2598&position=anchor1",
+    "point": {
+      "lat": 37.39202252524458,
+      "lon": 126.95258099123218,
+      "source": "https://stac.overturemaps.org/2026-12-16.0/collections.parquet",
+      "license": "Apache-2.0 및 CDLA-Permissive-2.0 · Overture Maps Foundation, Copyright 2024 Foursquare Labs, Inc.",
+      "accuracy": "building"
+    }
+  },
+  "YL-577E87BE431257": {
+    "region": "41",
+    "address": "경기 의정부시 동일로 458 미림빌딩 3층",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 37.7292402809965,
+      "lon": 127.059770121802,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-5876B47353F45D": {
+    "region": "28",
+    "address": "인천광역시 영종구 영종대로162번길 26 삼성홈큐브오피스텔 209호",
+    "source": "https://iclabor.or.kr/_NBoard/board.php?bo_table=organizations&sca=%EC%A4%91%EA%B5%AC",
+    "visit": "consult",
+    "visitSource": "https://iclabor.or.kr/_NBoard/board.php?bo_table=organizations&sca=%EC%A4%91%EA%B5%AC",
+    "point": {
+      "lat": 37.4919550953598,
+      "lon": 126.495076790324,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-58C1728B4B9653": {
+    "region": "41",
+    "address": "경기 이천시 남천로 31 중리동 행정복지센터 404호",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 37.2782822948435,
+      "lon": 127.441093212655,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-5B7F0BA45A6256": {
+    "region": "41",
+    "address": "경기 고양시 덕양구 은빛로 61 제일플라자 702호",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 37.6379247301351,
+      "lon": 126.83477708299,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-5BDD45F437CC5F": {
+    "region": "43",
+    "address": "충청북도 청주시 서원구 청남로 1929 충청북도교육청 취업지원센터 301호",
+    "source": "https://cutis.cbe.go.kr/job/cm/cntnts/cntntsView.do?cntntsId=35327&mi=10345",
+    "point": {
+      "lat": 36.6067005931089,
+      "lon": 127.479476943782,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-5C22291E58C356": {
+    "region": "29",
+    "address": "전남광주통합특별시 서구 경열로 69-1 문정회관 5층",
+    "source": "https://www.kwwnet.org/81",
+    "point": {
+      "lat": 35.1514839840875,
+      "lon": 126.8935575125,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-64964D2CCB0752": {
+    "region": "11",
+    "address": "서울 서대문구 통일로 484, 공유캠퍼스 331호",
+    "source": "https://www.seoullabor.or.kr/portal/cnts/selectContents.do?cntnts_id=A1000026",
+    "point": {
+      "lat": 37.5915986934433,
+      "lon": 126.942955695997,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-673A5ADD471E58": {
+    "region": "29",
+    "address": "광주 광산구 풍영로145번길 82",
+    "source": "https://www.moel.go.kr/info/publicdata/majorpublish/majorPublishView.do?bbs_seq=20260201254",
+    "point": {
+      "lat": 35.1835058687114,
+      "lon": 126.809834784177,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-6FC8B331A74052": {
+    "region": "47",
+    "address": "경북 김천시 공단3길 120-1 김천시 근로자종합복지관 1층",
+    "source": "https://www.gb.go.kr/page/12906/13165.do",
+    "point": {
+      "lat": 36.15286357,
+      "lon": 128.1249464,
+      "source": "https://www.data.go.kr/data/15012892/standard.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-729EF2B4B5315A": {
+    "region": "42",
+    "address": "강원 강릉시 옥가로 20, 3층",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 37.7579931328609,
+      "lon": 128.899474106818,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-77267F04443553": {
+    "region": "27",
+    "address": "대구광역시 서구 국채보상로38길 35",
+    "source": "https://www.kwwnet.org/81"
+  },
+  "YL-788AF7ED03DF53": {
+    "region": "47",
+    "address": "경북 포항시 남구 뱃머리길 39번길 26 근로자복지관 2층",
+    "source": "https://www.gb.go.kr/page/12906/13165.do",
+    "point": {
+      "lat": 36.0056301301687,
+      "lon": 129.357040151523,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-7B81D36568195B": {
+    "region": "45",
+    "address": "전북특별자치도 전주시 완산구 홍산로 111 전북특별자치도교육청 7층 취업지원센터",
+    "source": "https://www.jbe.go.kr/job/index.jbe?menuCd=DOM_000001402001000000",
+    "point": {
+      "lat": 35.8042711971277,
+      "lon": 127.102692923968,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-7E98DDAABDBF58": {
+    "region": "49",
+    "address": "제주특별자치도 제주시 연사6길 63 제주특별자치도교육청 오라청사 3층 취업지원센터",
+    "source": "https://www.jje.go.kr/board/list.jje?boardId=BBS_0000464&contentsSid=550&cpath=&menuCd=DOM_000000306003000000",
+    "point": {
+      "lat": 33.482216680614,
+      "lon": 126.508887203409,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-803AAFA27E635A": {
+    "region": "47",
+    "address": "경북 포항시 남구 철강로 388 근로자종합복지관 3층",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 35.9773167898988,
+      "lon": 129.380052063008,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-80F6C2E4A02B52": {
+    "region": "48",
+    "address": "경남 창원시 마산합포구 3.15대로 203, 1층",
+    "source": "https://www.mfwc.or.kr/2023/sub01/sub01_01.php",
+    "point": {
+      "lat": 35.19622645,
+      "lon": 128.5667476,
+      "source": "https://stac.overturemaps.org/2026-12-16.0/collections.parquet",
+      "license": "Overture Maps Foundation Buildings · ODbL 1.0 · Qian Shi et al. · CC BY 4.0",
+      "accuracy": "building"
+    }
+  },
+  "YL-817F70373F8B5B": {
+    "region": "27",
+    "address": "대구광역시 동구 대현로 135 대구광역시교육청 취업지원센터",
+    "source": "https://www.dge.go.kr/job/cm/cntnts/cntntsView.do?cntntsId=1334&mi=5210",
+    "point": {
+      "lat": 35.88321267,
+      "lon": 128.6141702,
+      "source": "https://www.data.go.kr/data/15021148/standard.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "complex"
+    }
+  },
+  "YL-88C8BED3264054": {
+    "region": "11",
+    "address": "서울 금천구 디지털로 178(가산동 60-26), 퍼블릭가산 A동 5층(511호, 512호)",
+    "source": "https://geumcheon.go.kr/portal/contents.do?key=4422",
+    "point": {
+      "lat": 37.47646385,
+      "lon": 126.88733676799602,
+      "source": "https://www.openstreetmap.org/way/1413213979",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "accuracy": "building"
+    }
+  },
+  "YL-8B32BF60F9C350": {
+    "region": "43",
+    "address": "충북 청주시 서원구 청남로 2018 무진빌딩 8층",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 36.6123169644289,
+      "lon": 127.48558129745,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-8B8E2AD12CAD53": {
+    "region": "48",
+    "address": "경남 김해시 가락로 81, 6층",
+    "source": "https://www.moel.go.kr/info/publicdata/majorpublish/majorPublishView.do?bbs_seq=20260201254",
+    "point": {
+      "lat": 35.2338391931842,
+      "lon": 128.881258255134,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-8C07D82B5E0C54": {
+    "region": "47",
+    "address": "경북 칠곡군 왜관읍 중앙로 184",
+    "source": "https://www.gb.go.kr/page/12906/13165.do",
+    "point": {
+      "lat": 35.9913072831367,
+      "lon": 128.399512811714,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-8F779A17A79255": {
+    "region": "11",
+    "address": "서울 강북구 한천로139가길 14 초이스빌딩 6층",
+    "source": "https://www.seoullabor.or.kr/portal/cnts/selectContents.do?cntnts_id=A1000057",
+    "point": {
+      "lat": 37.6401279244265,
+      "lon": 127.025606181776,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-8FC241835B235F": {
+    "region": "41",
+    "address": "경기 수원시 장안구 하률로12번길 82 대지빌딩 1층 101호",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 37.3008799338998,
+      "lon": 126.976934282089,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-8FD24DE5B1E150": {
+    "region": "11",
+    "address": "서울 성북구 화랑로 211, 성북벤처창업지원센터 206호",
+    "source": "https://www.seoullabor.or.kr/portal/cnts/selectContents.do?cntnts_id=A1000028",
+    "point": {
+      "lat": 37.6093500778827,
+      "lon": 127.053037307438,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-905CCBB0722454": {
+    "region": "31",
+    "address": "울산광역시 남구 삼산중로 144 노동자종합복지회관 4층",
+    "source": "https://www.uic.or.kr/welfare/info/info02.do",
+    "visit": "consult",
+    "visitSource": "https://www.uic.or.kr/welfare/info/info02.do",
+    "point": {
+      "lat": 35.5461209792904,
+      "lon": 129.336465048766,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-91E396FEC8E159": {
+    "region": "41",
+    "address": "경기도 평택시 원평2로 17, 3층",
+    "source": "https://ptgongik.org/p302/?bmode=view&idx=14256445",
+    "point": {
+      "lat": 36.9899977735334,
+      "lon": 127.081001231444,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-9380B76EF5C45E": {
+    "region": "49",
+    "address": "제주특별자치도 제주시 명신1길 11, 2층",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 33.4996504372657,
+      "lon": 126.501352616417,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-939146E9FDAC56": {
+    "region": "11",
+    "address": "서울 양천로 10길 38 (신마곡벽산블루밍 메트로 오피스텔) 106동 2층",
+    "source": "https://www.gangseolabor.org/about/map",
+    "point": {
+      "lat": 37.57135295,
+      "lon": 126.80776322,
+      "source": "https://www.openstreetmap.org/way/1460529993",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "accuracy": "building"
+    }
+  },
+  "YL-9931A4FFBD4353": {
+    "region": "45",
+    "address": "전북 전주시 덕진구 벛꽃로 57 우성타운 3층",
+    "source": "https://nodong.org/index.php?category=7816944&mid=consult_join",
+    "point": {
+      "lat": 35.82965515,
+      "lon": 127.13583014,
+      "source": "https://stac.overturemaps.org/2026-12-16.0/collections.parquet",
+      "license": "CDLA-Permissive-2.0 · Overture Maps Foundation, Meta Places",
+      "accuracy": "building"
+    }
+  },
+  "YL-9E70CF529C7F55": {
+    "region": "47",
+    "address": "경북 경산시 옥산로 98 3층",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 35.823957300259,
+      "lon": 128.724924989224,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-9FE33B3F62465D": {
+    "region": "11",
+    "address": "서울 영등포구 버드나루로23길 24 3층, 4층",
+    "source": "https://www.seoullabor.or.kr/portal/cnts/selectContents.do?cntnts_id=A1000059",
+    "point": {
+      "lat": 37.5286768944907,
+      "lon": 126.906529608002,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-A14DC436FA3A50": {
+    "region": "11",
+    "address": "서울 도봉구 도봉로 170길 2, 도봉역 하부공간 4, 5호",
+    "source": "https://www.seoullabor.or.kr/portal/cnts/selectContents.do?cntnts_id=A1000024",
+    "point": {
+      "lat": 37.679441,
+      "lon": 127.045521,
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "complex"
+    }
+  },
+  "YL-A17E61F128965C": {
+    "region": "47",
+    "address": "경북 경산시 진량읍 공단7로 126 경산시 근로자종합복지관 1층",
+    "source": "https://www.gb.go.kr/page/12906/13165.do",
+    "point": {
+      "lat": 35.8640684,
+      "lon": 128.8354451,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음 (소상공인시장진흥공단 상가(상권)정보, 2026-09-30)",
+      "accuracy": "building"
+    }
+  },
+  "YL-A6E4E45725B15B": {
+    "region": "44",
+    "address": "충남 아산시 염치읍 은행나무길 223번지 B116호",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 36.79987265,
+      "lon": 127.0117074746316,
+      "source": "https://www.openstreetmap.org/way/475310343",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "accuracy": "complex"
+    }
+  },
+  "YL-AA7838CAECAC59": {
+    "region": "41",
+    "address": "경기도 안산시 단원구 고잔로 27, 상하수도사업소 5층",
+    "source": "https://www.ansan.go.kr/www/common/cntnts/selectContents.do?cntnts_id=www01616",
+    "point": {
+      "lat": 37.3199266,
+      "lon": 126.8292106,
+      "source": "https://www.data.go.kr/data/15012892/standard.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-AAE6FD08382E55": {
+    "region": "29",
+    "address": "전남광주통합특별시 광산구 하남산단4번로 65, 하남혁신지원센터 2층(장덕동)",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 35.1950463063978,
+      "lon": 126.800562380791,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-AB9F0006E4225F": {
+    "region": "28",
+    "address": "인천광역시 연수구 경원대로467번길 26-11, 4층",
+    "source": "https://iclabor.or.kr/data/file/ebook/b09152face154968a8221b3be0db0281_LnNt65ym_3f30051f94d0b6f4a94e2f240fb9c5c71d02c4ad.pdf#page=23",
+    "visit": "consult",
+    "visitSource": "https://iclabor.or.kr/_NBoard/download.php?bo_table=ebook&no=1&wr_id=9#page=21",
+    "point": {
+      "lat": 37.4265221499002,
+      "lon": 126.69764594928,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-AE8EEE6193A05E": {
+    "region": "28",
+    "address": "인천광역시 부평구 부평대로 68 동일빌딩 7층",
+    "source": "https://www.icbp.go.kr/main/bbs/bbsMsgDetail.do?bcd=notice&msg_seq=37384",
+    "visit": "consult",
+    "visitSource": "https://www.icbp.go.kr/main/bbs/bbsMsgDetail.do?bcd=notice&msg_seq=37384",
+    "point": {
+      "lat": 37.497466185015,
+      "lon": 126.722793060651,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-AED153E03BA55D": {
+    "region": "11",
+    "address": "서울 중랑구 양원역로 92 LH서울양원1단지 104동",
+    "source": "https://www.seoullabor.or.kr/portal/cnts/selectContents.do?cntnts_id=A1000032",
+    "point": {
+      "lat": 37.60948125,
+      "lon": 127.1073935,
+      "source": "https://www.openstreetmap.org/way/1035319423",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "accuracy": "building"
+    }
+  },
+  "YL-AFB822DCF3BC52": {
+    "region": "31",
+    "address": "울산광역시 남구 중앙로204번길 49 직업교육복합센터",
+    "source": "https://use.go.kr/jobgo/center/location.jsp",
+    "point": {
+      "lat": 35.54182925,
+      "lon": 129.3159739,
+      "source": "https://www.data.go.kr/data/15021148/standard.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "complex"
+    }
+  },
+  "YL-B50E61EC3AD050": {
+    "region": "49",
+    "address": "제주특별자치도 제주시 명신1길 11",
+    "source": "https://laborright.net/member/?keyword_type=all&page=4&q=YToxOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjt9%3Fsort%3DSTREET",
+    "point": {
+      "lat": 33.4996504372657,
+      "lon": 126.501352616417,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-B9F5578380FE5D": {
+    "region": "28",
+    "address": "인천광역시 남동구 구월남로 75 한국노총근로자복지회관 4층",
+    "source": "https://in.inochong.org/location/",
+    "visit": "consult",
+    "visitSource": "https://in.inochong.org/location/",
+    "point": {
+      "lat": 37.4541205843179,
+      "lon": 126.697817437959,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-BD4E107D1E3E5D": {
+    "region": "28",
+    "address": "인천 남동구 호구포로 220, 11층",
+    "source": "https://www.moel.go.kr/info/publicdata/majorpublish/majorPublishView.do?bbs_seq=20260201254",
+    "point": {
+      "lat": 37.4023796907021,
+      "lon": 126.710347345351,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-C26209A3BE1D5C": {
+    "region": "42",
+    "address": "강원특별자치도 강릉시 옥가로19번길 26",
+    "source": "https://www.gwnu.ac.kr/bbs/kr/1614/152267/download.do#page=19"
+  },
+  "YL-C342A0A056245E": {
+    "region": "41",
+    "address": "경기도 안산시 단원구 고잔2길 16 에머랄드빌딩 3층",
+    "source": "https://hrdkorea.or.kr/1/3/3/4",
+    "point": {
+      "lat": 37.3176315448294,
+      "lon": 126.832874702508,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-CECA310E6E9D59": {
+    "region": "47",
+    "address": "경북 경주시 현곡면 용담로 423-23",
+    "source": "https://www.gb.go.kr/page/12906/13165.do",
+    "point": {
+      "lat": 35.8804527170044,
+      "lon": 129.180187503525,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-CFF49634442F54": {
+    "region": "27",
+    "address": "대구 달성군 다사읍 달구벌대로 863, 8층",
+    "source": "https://www.moel.go.kr/info/publicdata/majorpublish/majorPublishView.do?bbs_seq=20260201254",
+    "point": {
+      "lat": 35.8589548077311,
+      "lon": 128.464444561737,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-D1478899419755": {
+    "region": "41",
+    "address": "경기도 안산시 단원구 산단로 112 1층",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 37.3052549,
+      "lon": 126.7885028,
+      "source": "https://www.data.go.kr/data/15012892/standard.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-D3C96700EBEE5D": {
+    "region": "28",
+    "address": "인천광역시 남동구 남동대로215번길 30 남동근로자종합복지관 3층",
+    "source": "https://iclabor.or.kr/data/file/ebook/b09152face154968a8221b3be0db0281_LnNt65ym_3f30051f94d0b6f4a94e2f240fb9c5c71d02c4ad.pdf#page=23",
+    "visit": "consult",
+    "visitSource": "https://iclabor.or.kr/_NBoard/download.php?bo_table=ebook&no=1&wr_id=9#page=21",
+    "point": {
+      "lat": 37.4051907525424,
+      "lon": 126.69594713145,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-D3F8795FAAF95E": {
+    "region": "11",
+    "address": "서울 광진구 아차산로 212, 더포디엄830 302호(상가동)",
+    "source": "https://www.seoullabor.or.kr/portal/cnts/selectContents.do?cntnts_id=A1000021",
+    "point": {
+      "lat": 37.5408044757248,
+      "lon": 127.06673658719,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-D6FF97458D3D5F": {
+    "region": "47",
+    "address": "경북 안동시 옥동1길 19 근로자종합복지관 1층",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 36.5594253546118,
+      "lon": 128.69938624413,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-D9194188EA7354": {
+    "region": "44",
+    "address": "충남 천안시 서북구 성정공원5로 21, 4층",
+    "source": "https://www.moel.go.kr/info/publicdata/majorpublish/majorPublishView.do?bbs_seq=20260201254",
+    "point": {
+      "lat": 36.8282321255013,
+      "lon": 127.140116432923,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-DA8825C7CF0753": {
+    "region": "11",
+    "address": "서울 성동구 상원6나길 22-11, 성동지역경제혁신센터 2층",
+    "source": "https://www.seoullabor.or.kr/portal/cnts/selectContents.do?cntnts_id=A1000027",
+    "point": {
+      "lat": 37.547687374849,
+      "lon": 127.049994804645,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-DBEBDD90F9FC5F": {
+    "region": "44",
+    "address": "충청남도 홍성군 홍북읍 청사로174번길 25 성원타워 604호",
+    "source": "https://www.cnnodong.net/page/intro",
+    "point": {
+      "lat": 36.660431950784,
+      "lon": 126.680927668813,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-DDD586D7D1D758": {
+    "region": "28",
+    "address": "인천광역시 서해구 가정로 222, 301호",
+    "source": "https://iclabor.or.kr/data/file/ebook/b09152face154968a8221b3be0db0281_LnNt65ym_3f30051f94d0b6f4a94e2f240fb9c5c71d02c4ad.pdf#page=23",
+    "visit": "consult",
+    "visitSource": "https://iclabor.or.kr/_NBoard/download.php?bo_table=ebook&no=1&wr_id=9#page=21",
+    "point": {
+      "lat": 37.504626214268,
+      "lon": 126.672370928417,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-DFC73F906C5F5B": {
+    "region": "48",
+    "address": "경남 양산시 연호로 28",
+    "source": "https://www.moel.go.kr/info/publicdata/majorpublish/majorPublishView.do?bbs_seq=20260201254",
+    "point": {
+      "lat": 35.4167021245014,
+      "lon": 129.173858964452,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-E0476C8998AF5B": {
+    "region": "31",
+    "address": "울산시 남구 삼산중로 136-1",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 35.5455894738208,
+      "lon": 129.336923698777,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-E18DA5B731AA59": {
+    "region": "30",
+    "address": "대전광역시 서구 둔산로 89 대전광역시교육청 취업지원센터",
+    "source": "https://daejeon.go.kr/drh/DrhContentsHtmlView.do?menuSeq=7646",
+    "point": {
+      "lat": 36.35241685981,
+      "lon": 127.383741166024,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-E23E4A6D139655": {
+    "region": "46",
+    "address": "전남 순천시 매안로 145 5층",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 34.9355784808037,
+      "lon": 127.549856830481,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-E5EC398E516F5B": {
+    "region": "41",
+    "address": "경기도 부천시 원미구 석천로38번길 5 한성빌딩 2층",
+    "source": "https://www.bcilshim.or.kr/main/contents.do?idx=5881",
+    "point": {
+      "lat": 37.490857,
+      "lon": 126.760557,
+      "source": "https://www.data.go.kr/data/15013116/standard.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-E7E038665D5C59": {
+    "region": "45",
+    "address": "전북 익산시 부송로 120 도형빌딩 4층",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 35.9622138856761,
+      "lon": 126.99013376841,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-E7EB551AE69B54": {
+    "region": "26",
+    "address": "부산광역시 강서구 녹산산단262로50번길 40, 2층 215호",
+    "source": "https://www.busan.go.kr/depart/work05",
+    "visit": "consult",
+    "visitSource": "https://www.busan.go.kr/depart/work05",
+    "point": {
+      "lat": 35.084808862372,
+      "lon": 128.841922937521,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-E859B9ED10BB5A": {
+    "region": "11",
+    "address": "서울시 금천구 가산동 554-2 가산한화비즈메트로2차 1001호",
+    "source": "https://www.sharps.or.kr/about",
+    "point": {
+      "lat": 37.47240601,
+      "lon": 126.8814933,
+      "source": "https://www.data.go.kr/data/15034153/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-E9F3227DEC2F5A": {
+    "region": "47",
+    "address": "경북 경주시 현곡면 용담로 423-23 근로자종합복지관 2층",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 35.8804527170044,
+      "lon": 129.180187503525,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-EC95C9CA993D55": {
+    "region": "28",
+    "address": "인천시 서구 백범로 622번길 9",
+    "source": "https://iclabor.or.kr/data/file/ebook/b09152face154968a8221b3be0db0281_LnNt65ym_3f30051f94d0b6f4a94e2f240fb9c5c71d02c4ad.pdf#page=23",
+    "point": {
+      "lat": 37.47832374,
+      "lon": 126.6863139,
+      "source": "https://www.data.go.kr/data/15013116/standard.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-EF3B5E61C91E59": {
+    "region": "42",
+    "address": "강원 원주시 우산공단로 24 근로자복지관 신관 1층",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 37.37516092,
+      "lon": 127.94087889,
+      "source": "https://stac.overturemaps.org/2026-12-16.0/collections.parquet",
+      "license": "CDLA-Permissive-2.0 · Overture Maps Foundation, Meta Places",
+      "accuracy": "complex"
+    }
+  },
+  "YL-F56C73CA067E56": {
+    "region": "42",
+    "address": "강원 속초시 청초호반로 201 근로자복지회관 3층",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 38.1976174157572,
+      "lon": 128.580362658831,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-F70994E3BEE85E": {
+    "region": "42",
+    "address": "강원특별자치도 춘천시 영서로 2854 강원특별자치도교육청 중등교육과 취업지원센터",
+    "source": "https://www.gwe.go.kr/main/bbs/list.do?key=bTIzMDcyMTA1NTYxNzE%3D&preContentsAt=Y",
+    "visit": "report",
+    "visitSource": "https://www.gwe.go.kr/main/bbs/list.do?key=bTIzMDcyMTA1NTYxNzE%3D&preContentsAt=Y",
+    "point": {
+      "lat": 37.9072840055222,
+      "lon": 127.726784716919,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "complex"
+    }
+  },
+  "YL-F90C66C5E1BD5F": {
+    "region": "41",
+    "address": "경기 평택시 원평로83번길 38-34 고려빌딩 2층",
+    "source": "https://nodong.org/org_area",
+    "point": {
+      "lat": 36.9895925156218,
+      "lon": 127.080663813285,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-F9821344D29050": {
+    "region": "29",
+    "address": "전남광주통합특별시 광산구 하남산단3번로 133-8 하남근로자종합복지관 3층",
+    "source": "https://www.youtube.com/channel/UCrHEnwdeDt3cFqD_3ufmrRA",
+    "point": {
+      "lat": 35.1902667,
+      "lon": 126.8091078,
+      "source": "https://stac.overturemaps.org/2026-12-16.0/collections.parquet",
+      "license": "CDLA-Permissive-2.0 · Overture Maps Foundation, Meta Places",
+      "accuracy": "building"
+    }
+  },
+  "YL-FD080135EBDF54": {
+    "region": "45",
+    "address": "전북 전주시 완산구 홍산로 276, 6층",
+    "source": "https://www.moel.go.kr/info/publicdata/majorpublish/majorPublishView.do?bbs_seq=20260201254",
+    "point": {
+      "lat": 35.8182284717167,
+      "lon": 127.106451066839,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "YL-FE59EA94A30451": {
+    "region": "47",
+    "address": "경북 구미시 산호대로 185",
+    "source": "https://www.gb.go.kr/page/12906/13165.do",
+    "point": {
+      "lat": 36.1001811789531,
+      "lon": 128.384974209657,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  }
+}
