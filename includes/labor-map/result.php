@@ -5,7 +5,8 @@ $regionAliases = ['42' => '강원도', '45' => '전라북도', '49' => '제주�
 $aliases = array_intersect_key($regionAliases, array_flip($entry['regions']));
 $canVisit = $entry['visit'] === 'confirmed';
 $office = $offices[$entry['id']] ?? null;
-$dataSearch = implode(' ', [$entry['name'], $areaText, $entry['district'], implode(' ', $aliases), $office['address'] ?? '']);
+$reviewedAddress = isset($entry['visitSource']) ? $entry['address'] : ($office['address'] ?? '');
+$dataSearch = implode(' ', [$entry['name'], $areaText, $entry['district'], implode(' ', $aliases), $reviewedAddress]);
 $isReport = $entry['channel'] === 'report';
 $point = $entry['point'];
 $officePoint = $office['point'] ?? null;
