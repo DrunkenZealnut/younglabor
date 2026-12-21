@@ -56,10 +56,12 @@ python3 scripts/build-labor-map-regions.py /tmp/younglabor-kor-adm1.geojson incl
 
 원본 GeoJSON SHA-256은 `1054a8cbec7ec0827e73ad4f05591a54d08f8b68354785f71574c73fae0aff2b`이다.
 
-## 선택형 Google 지도
+## 지역별 Google 지도
 
-대면 상담처로 이어지는 경로에만 선택형 주변 지도를 연결했다. 사용자가 **Google 지도에서 주변 보기**를 눌러야 Google 스크립트가 격리된 프레임 안에서 로드된다. 프레임은 공개 방문 좌표만 사용한다. API 실패 시 전국 지도와 길찾기 링크는 계속 동작한다.
+전국에서는 자체 지도에 지역별 창구 수를 표시한다. Google을 켠 전체 페이지에서 지역을 선택하면 해당 지역의 방문 장소를 격리된 Google 프레임에 표시한다. 전체 페이지의 지역 링크는 지도를 바로 펼치며, 외부 임베드의 초기 목록 지정은 유지한다. 검색과 상담 분야를 바꾸면 확인된 방문 장소의 핀이 갱신되고, 가까운 핀을 묶은 숫자를 누르면 기관별로 선택할 수 있다. 건물 좌표가 없는 창구는 목록에 표시한다.
+
+Google 화면은 해당 페이지에서 한 번에 한 지도 인스턴스를 사용한다. 전국 보기, 지역 이동, 검색과 필터 변경 시 같은 인스턴스를 유지한다. 프레임에는 공개 지역 코드, 공개 기관 ID와 검증 좌표를 사용한다. 현재 위치와 자유 검색어는 전달하지 않는다. 키가 없거나 Google 로드에 실패하면 자체 지도에서 지역 확대 및 방문 장소 선택을 지원한다. 외부 임베드에는 자체 지도를 사용한다.
 
 기본값은 비활성화다. 운영에서 켜기 전에 담당자가 비영리 계정 자격, 프로젝트와 결제 계정, Maps JavaScript API의 요금 조건, 허용 도메인, 약관과 사이트 개인정보 안내를 확인한다. 프로그램 크레딧에는 별도의 Google 승인과 결제 계정이 필요하다. [Google 비영리 지원 자격](https://support.google.com/nonprofits/answer/3215869?co=GENIE.CountryCode%3DKR&hl=ko) · [지도 크레딧 활성화](https://support.google.com/nonprofits/answer/3367237?hl=ko-KR) · [Maps JavaScript API 사용량과 결제](https://developers.google.com/maps/documentation/javascript/usage-and-billing) · [지도 정책](https://developers.google.com/maps/documentation/javascript/policies)
 
-기존 XAMPP 설정인 `/Applications/XAMPP/xamppfiles/etc/httpd.conf` 또는 포함된 `extra/httpd-vhosts.conf`에서 대상 가상 호스트의 웹 서버 환경에 `LABOR_MAP_GOOGLE_ENABLED=1`과 `LABOR_MAP_GOOGLE_BROWSER_KEY`를 설정할 수 있다. PHP 내장 서버는 프로세스 환경을 사용한다. 브라우저 키의 웹사이트 제한은 실제 사용하는 로컬 출처인 `http://127.0.0.1:18764/*` 또는 `http://localhost:8080/*`만 적용하고 API 제한은 Maps JavaScript API로 둔다. 페이지 경로에 의존하지 않는 출처 제한을 사용한다. 실제 설정 파일이나 운영 키는 변경하지 않았다. [Google Maps 키 제한 지침](https://developers.google.com/maps/api-security-best-practices) · [Maps JavaScript API 로더](https://developers.google.com/maps/documentation/javascript/load-maps-js-api)
+기존 XAMPP 설정인 `/Applications/XAMPP/xamppfiles/etc/httpd.conf` 또는 포함된 `extra/httpd-vhosts.conf`에서 대상 가상 호스트의 웹 서버 환경에 `LABOR_MAP_GOOGLE_ENABLED=1`과 `LABOR_MAP_GOOGLE_BROWSER_KEY`를 설정할 수 있다. PHP 내장 서버는 프로세스 환경을 사용한다. 로컬 검증용 키의 웹사이트 제한은 사용 중인 출처인 `http://127.0.0.1:18765/*`에 맞추고, API 제한은 Maps JavaScript API로 둔다. 키가 들어 있는 응답은 같은 출처의 iframe 요청에만 제공한다. [Google Maps 키 제한 지침](https://developers.google.com/maps/api-security-best-practices) · [Maps JavaScript API 로더](https://developers.google.com/maps/documentation/javascript/load-maps-js-api)

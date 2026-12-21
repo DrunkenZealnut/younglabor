@@ -3,6 +3,7 @@ $regions = $regions ?? laborMapRegions();
 $catalog = laborMapOrganizations();
 $topics = laborMapTopics();
 $embedded = $embedded ?? false;
+$googleAvailable = !$embedded && ($googleAvailable ?? false);
 $initial = $initial ?? laborMapInitialFilters($_GET, $regions);
 $escape = 'publicEscape';
 $counts = array_fill_keys(array_keys($regions), 0);
@@ -67,10 +68,16 @@ foreach ($catalog as $entry) {
     <div class="map-layout"<?php if ($initial['view'] === 'list'): ?> data-list-view<?php endif; ?>>
         <div class="map-visual" id="map-visual">
             <div class="map-panel-heading">
-                <h2>전국 지도</h2>
+                <h2 data-map-title tabindex="-1"><?php echo $escape(isset($regions[$initial['region']]) ? $regions[$initial['region']]['label'] . ' 지도' : '전국 지도'); ?></h2>
                 <button class="map-text-button" type="button" data-map-reset data-map-control>전국 보기</button>
             </div>
+            <p class="map-pin-summary" data-map-pin-summary hidden></p>
+            <?php if ($googleAvailable): ?>
+            <p class="map-selection-help map-google-disclosure" data-map-control>지역을 열면 Google 지도에 연결돼요. <a href="https://www.google.com/intl/ko/policies/privacy/" rel="noreferrer">개인정보처리방침</a> · <a href="https://www.google.com/intl/ko/help/terms_maps/" rel="noreferrer">지도 이용약관</a></p>
+            <p class="map-selection-help map-google-status" role="status" data-map-google-status hidden></p>
+            <?php endif; ?>
             <div class="map-canvas">
+                <div data-map-native>
                 <p id="map-keyboard-help" class="sr-only">확대 후 화살표 키로 지도를 이동할 수 있습니다. Tab 키로 지역과 표시된 방문 지점을 선택하세요.</p>
                 <svg class="map-geography" viewBox="0 0 720 645" aria-label="대한민국 시·도와 방문 지점" aria-describedby="map-keyboard-help" data-map-svg<?php if ($initial['region']): ?> data-show-pins<?php endif; ?>>
                     <defs><pattern id="map-grid" width="52" height="52" patternUnits="userSpaceOnUse"><path d="M52 0H0V52" fill="none" stroke="#d7d1e8" stroke-width="1"/></pattern></defs>
@@ -85,7 +92,10 @@ foreach ($catalog as $entry) {
                         [$x, $y] = laborMapProject($entry['point']['lat'], $entry['point']['lon']); ?>
                     <g class="map-pin" transform="translate(<?php echo $x . ' ' . $y; ?>)" data-map-pin="<?php echo $escape($entry['id']); ?>"
                         data-x="<?php echo $x; ?>" data-y="<?php echo $y; ?>" aria-label="<?php echo $escape($entry['name'] . ' 방문 지점'); ?>"<?php if (!laborMapMatchesInitialFilters($entry, $initial)): ?> hidden<?php endif; ?>>
-                        <circle class="map-pin-hit" r="18"/><circle class="map-pin-spot" r="8"/><circle class="map-pin-center" r="2.5"/>
+                        <g data-map-pin-symbol>
+                            <circle class="map-pin-hit" r="21"/><circle class="map-pin-spot" r="10"/><circle class="map-pin-center" r="2.5"/>
+                            <text class="map-pin-count" text-anchor="middle" dy=".35em" aria-hidden="true"></text>
+                        </g>
                     </g>
                     <?php endforeach; ?>
                     <g class="map-region-labels">
@@ -109,6 +119,14 @@ foreach ($catalog as $entry) {
                     <button type="button" aria-label="지도 축소" data-map-zoom="out">−</button>
                 </div>
                 <div class="map-compass" aria-hidden="true"><span>↑</span> N</div>
+                </div>
+                <?php if ($googleAvailable): ?>
+                <div class="map-google-layer" data-map-google-src="<?php echo $escape(url('map/google')); ?>" inert></div>
+                <?php endif; ?>
+            </div>
+            <div class="map-pin-choices" data-map-pin-choices hidden>
+                <p>가까이 있는 방문 장소 중 하나를 선택하세요.</p>
+                <div data-map-pin-options></div>
             </div>
             <div class="map-legend">
                 <div class="map-density-legend" aria-label="지역별 창구 수">
@@ -177,4 +195,5 @@ foreach ($catalog as $entry) {
     </div>
     <p class="sr-only" data-map-announcement role="status"></p>
 </section>
+<script src="<?php echo $escape(assetUrl('assets/js/labor-map-pins.js')); ?>" defer></script>
 <script src="<?php echo $escape(assetUrl('assets/js/labor-map.js')); ?>" defer></script>

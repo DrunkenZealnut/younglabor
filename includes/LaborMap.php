@@ -133,6 +133,32 @@ function laborMapProject(float $lat, float $lon): array
     return [round(38 + ($lon - 124.4) * 86, 1), round(20 + (38.8 - $lat) * 105, 1)];
 }
 
+function laborMapRegionBounds(array $region): array
+{
+    preg_match_all('/([\d.]+),([\d.]+)/', $region['path'], $vertices);
+    return [
+        'west' => 124.4 + (min($vertices[1]) - 38) / 86,
+        'east' => 124.4 + (max($vertices[1]) - 38) / 86,
+        'north' => 38.8 - (min($vertices[2]) - 20) / 105,
+        'south' => 38.8 - (max($vertices[2]) - 20) / 105,
+    ];
+}
+
+function laborMapGoogleCatalog(array $catalog): array
+{
+    $pins = [];
+    foreach ($catalog as $entry) {
+        if ($entry['point'] === null) continue;
+        $pins[$entry['id']] = [
+            'name' => $entry['name'],
+            'region' => $entry['regions'][0],
+            'lat' => $entry['point']['lat'],
+            'lng' => $entry['point']['lon'],
+        ];
+    }
+    return $pins;
+}
+
 function laborMapInitialFilters(array $query, array $regions): array
 {
     $filters = ['region' => '', 'topic' => '', 'view' => 'map'];

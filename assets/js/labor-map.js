@@ -50,7 +50,8 @@
     const pins = new Map(all('[data-map-pin]').map(pin => [pin.dataset.mapPin, pin]));
     const entries = Array.from(list.querySelectorAll('[data-entry]'), (element, order) => {
         const { entry: id, search: searchable, regions, topics, lat, lon } = element.dataset;
-        return { id, element, order, search: searchKey(searchable), regions: regions.split(' ').filter(Boolean),
+        return { id, element, order, name: element.querySelector('.map-result-name').textContent,
+            search: searchKey(searchable), regions: regions.split(' ').filter(Boolean),
             topics: topics.split(' ').filter(Boolean), lat: Number(lat), lon: Number(lon) };
     });
     const entriesById = new Map(entries.map(entry => [entry.id, entry]));
@@ -65,16 +66,29 @@
     const zoomOut = find('[data-map-zoom="out"]');
     const layout = find('.map-layout');
     const viewToggle = find('[data-map-view-toggle]');
+    const mapTitle = find('[data-map-title]');
+    const googleLayer = find('[data-map-google-src]');
+    const nativeLayer = find('[data-map-native]');
+    const pinChoices = find('[data-map-pin-choices]');
+    const pinOptions = find('[data-map-pin-options]');
     const pageSize = embedded ? 5 : 10;
     let region = explorer.dataset.region;
     let topic = explorer.dataset.topic;
     let showing = pageSize;
     let filtered = [];
+    let visiblePins = [];
+    let nativeView = '';
+    const nativeGroups = new Map();
     let selected = null;
     let distances = null;
     let zoom = 1;
     let center = [360, 322.5];
     let isDragging = false;
+    let googleFrame;
+    let googleState = '';
+    let googleSignature;
+    let googleTimer;
+    const googleChannel = 'younglabor-regional-map';
 
     function updateFullMapLinks() {
         if (!fullMapLinks.length) return;
@@ -92,6 +106,8 @@
         const tokens = search.value.trim().split(/\s+/).map(searchKey).filter(Boolean);
         const matchingTopics = entries.filter(entry => matches(entry, tokens, '', topic));
         filtered = region ? matchingTopics.filter(entry => entry.regions.includes(region)) : [...matchingTopics];
+        // Keep map grouping stable when the same results are sorted by local distance.
+        visiblePins = filtered.filter(entry => pins.has(entry.id));
         if (distances) filtered.sort((a, b) => distanceOrder(a, b, distances));
         const visible = new Set(filtered.slice(0, showing).map(entry => entry.id));
         const matching = new Set(filtered.map(entry => entry.id));
@@ -113,8 +129,6 @@
             badge.textContent = km === undefined ? (distances ? '거리 미표시' : '')
                 : '직선 약 ' + new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 1 }).format(km) + ' km';
         }
-        for (const [id, pin] of pins) pin.toggleAttribute('hidden', !matching.has(id));
-        svg.toggleAttribute('data-show-pins', Boolean(region) || zoom > 1);
         for (const button of regionButtons) {
             const code = button.dataset.mapRegionButton;
             const count = counts.get(code) || 0;
@@ -128,6 +142,15 @@
         }
         for (const button of topicButtons) button.setAttribute('aria-pressed', String(button.dataset.topic === topic));
         regionSelect.value = region;
+        mapTitle.textContent = region
+            ? svgRegions.find(button => button.dataset.mapRegionButton === region).dataset.label + ' 지도'
+            : '전국 지도';
+        layout.toggleAttribute('data-regional-view', Boolean(region));
+        const pinSummary = find('[data-map-pin-summary]');
+        pinSummary.hidden = !region;
+        const withoutCoordinates = filtered.length - visiblePins.length;
+        pinSummary.textContent = region ? '지도에 표시 ' + visiblePins.length + '곳'
+            + (withoutCoordinates ? ' · 건물 좌표가 없는 ' + withoutCoordinates + '곳은 목록에서 확인할 수 있어요.' : '') : '';
         find('[data-map-count]').textContent = filtered.length;
         find('[data-map-empty]').hidden = filtered.length > 0;
         find('[data-map-pagination]').hidden = showing >= filtered.length;
@@ -141,33 +164,80 @@
                 : '이 검색 결과에는 거리 계산에 필요한 건물 좌표가 없어요. 다른 지역이나 상황을 선택해 보세요.');
         }
         updateFullMapLinks();
-        highlight();
+        const view = region ? [region, ...visiblePins.map(entry => entry.id)].join('|') : '';
+        if (view !== nativeView) {
+            nativeView = view;
+            fitNativeRegion();
+        } else {
+            drawNativePins();
+        }
     }
 
     function highlight() {
-        for (const [id, pin] of pins) pin.classList.toggle('is-highlighted', selected?.id === id);
+        for (const [id, group] of nativeGroups) {
+            const active = group.includes(selected?.id);
+            const pin = pins.get(id);
+            pin.classList.toggle('is-highlighted', active);
+            pin.setAttribute('aria-pressed', String(active));
+        }
         for (const [code, path] of boundaries) path.classList.toggle('is-highlighted', Boolean(selected?.regions.includes(code)));
+        syncGoogle();
     }
 
     function changeFilters() {
         showing = pageSize;
+        pinChoices.hidden = true;
         render();
-    }
-
-    function chooseRegion(code) {
-        setRegion(region === code ? '' : code);
     }
 
     function setRegion(code) {
         region = code;
-        zoomToRegion();
+        const reveal = code && (layout.hasAttribute('data-list-view') || window.innerWidth < 800);
+        if (!code) setZoom(1);
+        if (code) setView(false);
         changeFilters();
+        if (reveal) mapTitle.scrollIntoView({ block: 'start' });
     }
 
-    function zoomToRegion() {
-        const area = svgRegions.find(button => button.dataset.mapRegionButton === region);
-        if (area) setZoom(2, pointOf(area));
-        else setZoom(1);
+    function fitNativeRegion() {
+        if (!region) {
+            setZoom(1);
+            return;
+        }
+        const points = visiblePins.map(entry => pointOf(pins.get(entry.id)));
+        if (!points.length) {
+            const area = boundaries.get(region).getBBox();
+            points.push([area.x, area.y], [area.x + area.width, area.y + area.height]);
+        }
+        const xs = points.map(([x]) => x);
+        const ys = points.map(([, y]) => y);
+        const left = Math.min(...xs);
+        const right = Math.max(...xs);
+        const top = Math.min(...ys);
+        const bottom = Math.max(...ys);
+        setZoom(Math.min(720 / (right - left + 60), 645 / (bottom - top + 64)),
+            [(left + right) / 2, (top + bottom) / 2]);
+    }
+
+    function drawNativePins() {
+        const scale = svg.getScreenCTM()?.a || 1;
+        const points = region || zoom > 1 ? visiblePins.map(entry => {
+            const [x, y] = pointOf(pins.get(entry.id));
+            return { id: entry.id, x: x * scale, y: y * scale };
+        }) : [];
+        nativeGroups.clear();
+        for (const group of window.groupMapPins(points)) {
+            const [{ id }] = group;
+            const pin = pins.get(id);
+            pin.querySelector('[data-map-pin-symbol]').setAttribute('transform', 'scale(' + 1 / scale + ')');
+            pin.querySelector('.map-pin-count').textContent = group.length > 1 ? group.length : '';
+            pin.toggleAttribute('data-group', group.length > 1);
+            pin.setAttribute('aria-label', group.length === 1
+                ? entriesById.get(id).name + ' 방문 장소' : '가까운 방문 장소 ' + group.length + '곳');
+            nativeGroups.set(id, group.map(point => point.id));
+        }
+        for (const [id, pin] of pins) pin.toggleAttribute('hidden', !nativeGroups.has(id));
+        highlight();
     }
 
     function setView(listOnly) {
@@ -180,6 +250,8 @@
 
     function showEntry(entry) {
         showing = Math.max(showing, Math.ceil((filtered.indexOf(entry) + 1) / pageSize) * pageSize);
+        if (selected && selected !== entry) selected.element.open = false;
+        selected = entry;
         render();
         entry.element.open = true;
         const summary = entry.element.querySelector('summary');
@@ -187,8 +259,28 @@
         summary.scrollIntoView({ block: 'nearest' });
     }
 
+    function pickPins(ids) {
+        if (!ids?.length) return;
+        if (ids.length === 1) {
+            pinChoices.hidden = true;
+            showEntry(entriesById.get(ids[0]));
+            return;
+        }
+        const buttons = ids.map(id => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'map-action';
+            button.textContent = entriesById.get(id).name;
+            button.addEventListener('click', () => pickPins([id]));
+            return button;
+        });
+        pinOptions.replaceChildren(...buttons);
+        pinChoices.hidden = false;
+        buttons[0].focus();
+    }
+
     function setZoom(next, anchor = center) {
-        zoom = Math.max(1, Math.min(5, next));
+        zoom = Math.max(1, Math.min(10, next));
         const halfWidth = 360 / zoom;
         const halfHeight = 322.5 / zoom;
         center = [
@@ -198,8 +290,9 @@
         svg.setAttribute('viewBox', [center[0] - halfWidth, center[1] - halfHeight, halfWidth * 2, halfHeight * 2].join(' '));
         svg.toggleAttribute('data-zoomed', zoom > 1);
         svg.toggleAttribute('data-show-pins', Boolean(region) || zoom > 1);
-        zoomIn.disabled = zoom === 5;
+        zoomIn.disabled = zoom === 10;
         zoomOut.disabled = zoom === 1;
+        drawNativePins();
     }
 
     function pointOf(element) {
@@ -221,21 +314,22 @@
         });
     }
 
-    for (const button of svgRegions) mapButton(button, () => chooseRegion(button.dataset.mapRegionButton));
-    for (const button of all('.map-region-chip')) button.addEventListener('click', () => chooseRegion(button.dataset.mapRegionButton));
-    for (const [id, pin] of pins) mapButton(pin, () => showEntry(entriesById.get(id)));
-    for (const [code, boundary] of boundaries) boundary.addEventListener('click', () => { if (!isDragging) chooseRegion(code); });
+    for (const button of svgRegions) mapButton(button, () => setRegion(button.dataset.mapRegionButton));
+    for (const button of all('.map-region-chip')) button.addEventListener('click', () => setRegion(button.dataset.mapRegionButton));
+    for (const [id, pin] of pins) mapButton(pin, () => pickPins(nativeGroups.get(id)));
+    for (const [code, boundary] of boundaries) boundary.addEventListener('click', () => { if (!isDragging) setRegion(code); });
     search.addEventListener('input', changeFilters);
     regionSelect.addEventListener('change', () => setRegion(regionSelect.value));
     for (const button of topicButtons) button.addEventListener('click', () => { topic = button.dataset.topic; changeFilters(); });
-    viewToggle.addEventListener('click', () => setView(!layout.hasAttribute('data-list-view')));
+    viewToggle.addEventListener('click', () => {
+        setView(!layout.hasAttribute('data-list-view'));
+        drawNativePins();
+    });
     find('[data-map-reset]').addEventListener('click', () => setRegion(''));
     find('[data-map-clear]').addEventListener('click', () => {
-        region = '';
         topic = '';
         search.value = '';
-        setZoom(1);
-        changeFilters();
+        setRegion('');
         search.focus();
     });
     find('[data-map-more]').addEventListener('click', () => {
@@ -250,11 +344,24 @@
         if (event.target.open) {
             if (selected && selected !== entry) selected.element.open = false;
             selected = entry;
+            if (region && pins.has(entry.id)) {
+                const point = pointOf(pins.get(entry.id));
+                if (Math.abs(point[0] - center[0]) > 300 / zoom || Math.abs(point[1] - center[1]) > 270 / zoom) setZoom(zoom, point);
+            }
         } else if (selected === entry) {
             selected = null;
         }
         highlight();
     }, true);
+    list.addEventListener('click', event => {
+        const button = event.target.closest('[data-map-show-location]');
+        if (!button) return;
+        const entry = entriesById.get(button.closest('[data-entry]').dataset.entry);
+        setRegion(entry.regions[0]);
+        showEntry(entry);
+        mapTitle.focus({ preventScroll: true });
+        mapTitle.scrollIntoView({ block: 'start' });
+    });
     zoomIn.addEventListener('click', () => {
         const pin = selected ? pins.get(selected.id) : null;
         const area = svgRegions.find(button => button.dataset.mapRegionButton === region);
@@ -340,50 +447,86 @@
         });
     }
 
-    if (!embedded) {
-        for (const button of all('[data-map-google]')) {
-            let stop = null;
-            const details = button.closest('details');
-            details.addEventListener('toggle', () => { if (!details.open && stop) stop(''); });
-            button.addEventListener('click', () => {
-                if (stop) { stop(''); return; }
-                const wrapper = button.parentElement;
-                const slot = wrapper.querySelector('[data-map-google-frame]');
-                const message = wrapper.querySelector('[data-map-google-status]');
-                const note = value => { message.textContent = value; message.hidden = !value; };
-                const frame = document.createElement('iframe');
-                frame.title = 'Google 지도 · 방문 건물';
-                frame.setAttribute('sandbox', 'allow-scripts');
-                frame.setAttribute('allow', "geolocation 'none'");
-                frame.src = button.dataset.mapGoogle;
-                const onMessage = event => {
-                    if (event.source !== frame.contentWindow || event.origin !== 'null') return;
-                    if (event.data === 'younglabor-google-ready') { clearTimeout(timer); note(''); }
-                    if (event.data === 'younglabor-google-error') failed();
-                };
-                const failed = () => stop('Google 지도를 열 수 없어요. 전국 지도와 길찾기 링크를 계속 사용할 수 있어요.');
-                const timer = setTimeout(failed, 10000);
-                stop = value => {
-                    clearTimeout(timer);
-                    window.removeEventListener('message', onMessage);
-                    frame.remove();
-                    slot.hidden = true;
-                    button.setAttribute('aria-expanded', 'false');
-                    stop = null;
-                    note(value);
-                };
-                window.addEventListener('message', onMessage);
-                frame.addEventListener('error', failed, { once: true });
-                slot.hidden = false;
-                slot.append(frame);
-                button.setAttribute('aria-expanded', 'true');
-                note('Google 지도를 불러오는 중이에요.');
-            });
+    function syncGoogle() {
+        if (!googleLayer) return;
+        const show = Boolean(region) && !layout.hasAttribute('data-list-view');
+        const note = find('[data-map-google-status]');
+        if (googleState === 'error') {
+            note.hidden = !show;
+            return;
+        }
+        if (show && !googleFrame) {
+            googleState = 'loading';
+            googleFrame = document.createElement('iframe');
+            googleFrame.title = 'Google 지도 · 지역별 방문 장소';
+            googleFrame.setAttribute('sandbox', 'allow-scripts');
+            googleFrame.setAttribute('allow', "geolocation 'none'");
+            googleFrame.src = googleLayer.dataset.mapGoogleSrc;
+            googleFrame.addEventListener('error', googleFailed, { once: true });
+            googleLayer.append(googleFrame);
+        }
+        const active = show && googleState === 'ready';
+        googleLayer.classList.toggle('is-active', active);
+        googleLayer.inert = !active;
+        nativeLayer.classList.toggle('is-covered', active);
+        googleFrame?.setAttribute('tabindex', active ? '0' : '-1');
+        note.hidden = !show || googleState === 'ready';
+        note.textContent = note.hidden ? '' : 'Google 지도를 불러오는 동안 자체 지도를 표시해요.';
+        if (note.hidden) {
+            clearTimeout(googleTimer);
+            googleTimer = undefined;
+        } else if (googleTimer === undefined) {
+            googleTimer = setTimeout(googleFailed, 10000);
+        }
+        if (!googleFrame || googleState === 'loading') return;
+        const ids = show ? visiblePins.map(entry => entry.id) : [];
+        const message = { channel: googleChannel, type: 'update', region: show ? region : '', ids,
+            selected: ids.includes(selected?.id) ? selected.id : null };
+        const signature = JSON.stringify(message);
+        if (signature !== googleSignature) {
+            googleSignature = signature;
+            // The frame has an opaque origin and receives public region and organization IDs only.
+            googleFrame.contentWindow.postMessage(message, '*');
         }
     }
 
+    function googleFailed() {
+        clearTimeout(googleTimer);
+        googleState = 'error';
+        googleFrame.remove();
+        googleLayer.classList.remove('is-active');
+        googleLayer.inert = true;
+        nativeLayer.classList.remove('is-covered');
+        const note = find('[data-map-google-status]');
+        note.textContent = 'Google 지도를 열 수 없어 자체 지도를 표시해요.';
+        drawNativePins();
+    }
+
+    if (googleLayer) {
+        window.addEventListener('message', event => {
+            if (!googleFrame || googleState === 'error'
+                || event.source !== googleFrame.contentWindow || event.origin !== 'null') return;
+            const data = event.data;
+            if (data?.channel !== googleChannel) return;
+            if (data.type === 'init' && googleState === 'loading') {
+                googleState = 'waiting';
+                syncGoogle();
+            } else if (data.type === 'ready' && googleState === 'waiting') {
+                clearTimeout(googleTimer);
+                googleState = 'ready';
+                syncGoogle();
+            } else if (data.type === 'error') {
+                googleFailed();
+            } else if (data.type === 'pick' && googleState === 'ready' && googleLayer.classList.contains('is-active')
+                && Array.isArray(data.ids) && data.ids.length > 0 && data.ids.length <= visiblePins.length
+                && data.ids.every(id => visiblePins.some(entry => entry.id === id))) {
+                pickPins([...new Set(data.ids)]);
+            }
+        });
+    }
+
     setView(explorer.dataset.view === 'list');
-    zoomToRegion();
     render();
+    new ResizeObserver(drawNativePins).observe(svg);
     explorer.setAttribute('data-enhanced', '');
 })();

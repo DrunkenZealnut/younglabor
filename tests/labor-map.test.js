@@ -3,6 +3,17 @@ const { test } = require('node:test');
 const { searchKey, matches, distanceKm, distanceOrder, density } = require('../assets/js/labor-map.js');
 const catalog = require('../includes/labor-map/organizations.json');
 
+test('가까운 픽셀에 있는 핀을 묶어도 모든 기관을 선택할 수 있다', () => {
+    const { groupMapPins } = require('../assets/js/labor-map-pins.js');
+    const points = [
+        { id: 'a', x: 0, y: 0 }, { id: 'b', x: 18, y: 10 },
+        { id: 'c', x: 80, y: 5 }, { id: 'd', x: 80, y: 5 },
+    ];
+    assert.deepEqual(groupMapPins(points).map(group => group.map(point => point.id)), [['a', 'b'], ['c', 'd']]);
+    assert.deepEqual(groupMapPins(points.map(point => ({ ...point, x: point.x * 4, y: point.y * 4 })))
+        .map(group => group.map(point => point.id)), [['a'], ['b'], ['c', 'd']]);
+});
+
 test('전국 지도 농도 범례의 경계값을 유지한다', () => {
     assert.deepEqual([0, 1, 9, 10, 19, 20, 40].map(density), [0, 1, 1, 2, 2, 3, 3]);
 });

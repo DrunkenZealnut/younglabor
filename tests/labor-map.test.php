@@ -20,6 +20,23 @@ foreach ($catalog as $entry) {
     $reportOnly += (int) ($entry['channel'] === 'report' && $entry['visit'] === 'check');
 }
 $assert(!array_diff(array_keys($regions), $coverage), '모든 시·도에 확인된 상담 경로가 있어야 합니다.');
+$mapPins = laborMapGoogleCatalog($catalog);
+$assert(count($mapPins) === $coordinates, '상담과 신고·방문 접수의 공개 검증 좌표를 모두 지도에 사용합니다.');
+foreach ($catalog as $entry) {
+    $pin = $mapPins[$entry['id']] ?? null;
+    if ($entry['point'] === null) {
+        $assert($pin === null, '건물 좌표 없는 기관은 핀을 만들지 않습니다.');
+    } else {
+        $assert($pin === ['name' => $entry['name'], 'region' => $entry['regions'][0],
+            'lat' => $entry['point']['lat'], 'lng' => $entry['point']['lon']],
+            '프레임에는 공개 이름, 지역 및 검증 좌표만 보냅니다.');
+    }
+}
+foreach ($regions as $area) {
+    $bounds = laborMapRegionBounds($area);
+    $assert($bounds['south'] >= 33 && $bounds['north'] <= 39 && $bounds['west'] >= 124.4 && $bounds['east'] <= 132
+        && $bounds['south'] < $bounds['north'] && $bounds['west'] < $bounds['east'], '좌표 없는 결과에도 실제 지역 경계를 사용합니다.');
+}
 $assert($coordinates >= 2, '거리순을 비교할 수 있는 실제 공개 건물 좌표가 필요합니다.');
 $assert($reportOnly > 0, '연락만 확인된 신고 전용 창구를 보존해야 합니다.');
 $assert(array_map('laborMapDensity', [0, 1, 9, 10, 19, 20]) === [0, 1, 1, 2, 2, 3],
@@ -69,6 +86,8 @@ foreach ($links[1] as $link) {
     $assert($query === ['region' => '41', 'topic' => 'wages', 'view' => 'list'], '첫 렌더에서 공개 필터만 전달해야 합니다.');
 }
 $assert(!str_contains($embed, 'unpublished-'), '키와 사용자 검색·위치는 임베드에 포함하지 않습니다.');
+$assert(!str_contains($embed, 'map/google') && !str_contains($embed, 'mock-browser-key')
+    && !str_contains($embed, 'data-map-google'), '키가 있는 서버에서도 공개 임베드는 Google 프레임을 만들 수 없습니다.');
 $assert(preg_match('~<section class="map-national"[^>]*>.*data-entry="YL-ABF5B432CB2854"(?:(?!>).)*>~s', $embed) === 1,
     '전국 상담 창구는 지역 필터가 있는 첫 응답에도 별도 표시해야 합니다.');
 echo "노동인권 지도 공개 목록 검증 통과 (" . count($catalog) . "곳, 좌표 " . $coordinates . "곳)\n";
