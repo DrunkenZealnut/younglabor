@@ -42,6 +42,7 @@ RewriteRule ^services/([a-z0-9-]+)/?$ services/view.php?slug=$1 [L,QSA]
 RewriteRule ^map/?$ map/index.php [L]
 RewriteRule ^map/embed/?$ map/embed.php [L]
 RewriteRule ^map/google/?$ map/google.php [L]
+RewriteRule ^map/geocode/?$ map/geocode.php [L]
 
 <IfModule mod_headers.c>
     Header unset X-Frame-Options "expr=%{REQUEST_URI} =~ m#(?:^|/)map/embed(?:\.php|/)?$#"

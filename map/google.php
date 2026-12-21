@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/LaborMap.php';
+require_once __DIR__ . '/../includes/LaborMapGeocoding.php';
 
 $key = laborMapGoogleKey();
 header('Cache-Control: private, no-store');
@@ -18,10 +19,13 @@ $apiSource = 'https://maps.googleapis.com/maps/api/js?' . http_build_query([
     'key' => $key, 'loading' => 'async', 'callback' => 'younglaborGoogleInit', 'v' => 'quarterly',
     'language' => 'ko', 'region' => 'KR', 'auth_referrer_policy' => 'origin',
 ], '', '&', PHP_QUERY_RFC3986);
-$pinData = [
-    'areas' => array_map('laborMapRegionBounds', laborMapRegions()),
-    'pins' => laborMapGoogleCatalog(laborMapOrganizations()),
-];
+$catalog = laborMapOrganizations();
+$approved = laborMapGeocodingApproved(laborMapGeocodingDirectory(), $catalog);
+$pinData = ['areas' => array_map('laborMapRegionBounds', laborMapRegions()),
+    'pins' => laborMapGoogleCatalog($catalog), 'candidates' => []];
+foreach (laborMapGeocodingCandidates($catalog) as $id => $entry) {
+    if (isset($approved[$id])) $pinData['candidates'][$id] = ['name' => $entry['name'], 'region' => $entry['regions'][0]];
+}
 ?>
 <!doctype html>
 <html lang="ko">

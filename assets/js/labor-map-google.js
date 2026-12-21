@@ -2,8 +2,9 @@
     'use strict';
 
     const container = document.getElementById('google-region');
-    const { areas, pins } = JSON.parse(document.getElementById('google-regional-points').textContent);
-    const pinCount = Object.keys(pins).length;
+    const { areas, pins, candidates = {} } = JSON.parse(document.getElementById('google-regional-points').textContent);
+    const locations = { ...pins, ...candidates };
+    const pinCount = Object.keys(locations).length;
     const origin = window.location.origin;
     const channel = 'younglabor-regional-map';
     const report = (type, fields = {}) => window.parent.postMessage({ channel, type, ...fields }, origin);
@@ -34,15 +35,20 @@
     window.addEventListener('message', event => {
         if (event.source !== window.parent || event.origin !== origin) return;
         const message = event.data;
+        if (message?.channel !== channel) return;
+        if (message.type === 'points') {
+            applyGoogleCoordinates(message);
+            return;
+        }
         const camera = message?.camera ?? null;
-        if (message?.channel !== channel || message.type !== 'update'
+        if (message.type !== 'update'
             || (message.region !== '' && !Object.hasOwn(areas, message.region))
             || !Array.isArray(message.ids) || message.ids.length > pinCount
-            || !message.ids.every(id => typeof id === 'string' && pins[id]?.region === message.region)
+            || !message.ids.every(id => typeof id === 'string' && locations[id]?.region === message.region)
             || ![null, 'region', 'pin'].includes(camera)
             || (message.selected !== null && !message.ids.includes(message.selected))) return;
         state = { region: message.region, ids: [...new Set(message.ids)], selected: message.selected,
-            camera: camera ?? (message.region === state.region ? state.camera : null) };
+            camera: camera ?? (message.region === state.region && message.selected === state.selected ? state.camera : null) };
         if (state.region && !scriptStarted) {
             scriptStarted = true;
             const script = document.createElement('script');
@@ -58,6 +64,24 @@
     });
     report('init');
 
+    function applyGoogleCoordinates({ region, points }) {
+        const area = areas[region];
+        if (!area || !points || typeof points !== 'object') return;
+        for (const id of Object.keys(candidates)) {
+            if (candidates[id].region === region) delete pins[id];
+        }
+        for (const [id, value] of Object.entries(points)) {
+            if (!Object.hasOwn(candidates, id) || candidates[id].region !== region || !value) continue;
+            const { lat, lng, accuracy } = value;
+            if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < area.south || lat > area.north
+                || lng < area.west || lng > area.east || !['building', 'complex'].includes(accuracy)) continue;
+            pins[id] = { ...candidates[id], lat, lng, accuracy };
+        }
+        if (api && state.region === region) {
+            try { updateMap(); } catch { fail(); }
+        }
+    }
+
     function updateMap() {
         if (failed || (!map && !state.region)) return;
         if (!map) {
@@ -71,26 +95,28 @@
             overlay.setMap(map);
             google.maps.event.addListenerOnce(map, 'tilesloaded', () => report('ready'));
         }
-        const view = [state.region, ...state.ids].join('|');
-        if (state.camera === 'pin' && state.selected) {
+        const pointIds = state.ids.filter(id => Object.hasOwn(pins, id));
+        const selectedPin = pins[state.selected];
+        const view = [state.region, ...pointIds].join('|');
+        if (state.camera === 'pin' && selectedPin) {
             if (state.region !== lastRegion) map.setZoom(14);
-            map.setCenter(pins[state.selected]);
+            map.setCenter(selectedPin);
         } else if (state.region && (view !== lastView || state.camera === 'region')) {
-            if (state.ids.length === 1) {
-                map.setCenter(pins[state.ids[0]]);
+            if (pointIds.length === 1) {
+                map.setCenter(pins[pointIds[0]]);
                 map.setZoom(14);
             } else {
-                const bounds = state.ids.length ? new google.maps.LatLngBounds() : areas[state.region];
-                for (const id of state.ids) bounds.extend(pins[id]);
+                const bounds = pointIds.length ? new google.maps.LatLngBounds() : areas[state.region];
+                for (const id of pointIds) bounds.extend(pins[id]);
                 map.fitBounds(bounds, 42);
             }
-        } else if (state.selected && state.selected !== overlay.selected) {
-            map.panTo(pins[state.selected]);
+        } else if (selectedPin && state.selected !== overlay.selected) {
+            map.panTo(selectedPin);
         }
         lastView = view;
         lastRegion = state.region;
-        state.camera = null;
-        overlay.selected = state.selected;
+        if (!(state.camera === 'pin' && state.selected && !selectedPin)) state.camera = null;
+        overlay.selected = selectedPin ? state.selected : null;
         overlay.draw();
     }
 
@@ -108,6 +134,7 @@
             const points = [];
             for (const id of state.ids) {
                 const pin = pins[id];
+                if (!pin) continue;
                 const point = projection.fromLatLngToDivPixel(new google.maps.LatLng(pin.lat, pin.lng));
                 if (point) points.push({ id, x: point.x, y: point.y });
             }
@@ -127,8 +154,11 @@
                     badge.textContent = group.length > 1 ? group.length : '•';
                     button.append(badge);
                     button.toggleAttribute('data-group', group.length > 1);
+                    const accuracy = pins[anchor.id].accuracy;
                     button.setAttribute('aria-label', group.length === 1
-                        ? pins[anchor.id].name + ' 방문 장소' : '가까운 방문 장소 ' + group.length + '곳');
+                        ? pins[anchor.id].name + ' 방문 장소'
+                            + (accuracy === 'complex' ? ' · Google 주소 단지 위치' : accuracy ? ' · Google 주소 건물 위치' : '')
+                        : '가까운 방문 장소 ' + group.length + '곳');
                     api.OverlayView.preventMapHitsFrom(button);
                     button.addEventListener('click', event => {
                         event.stopPropagation();

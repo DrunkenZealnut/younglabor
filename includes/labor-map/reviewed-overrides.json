@@ -84,6 +84,12 @@
     "checked": "2026-12-20"
   },
   {
+    "id": "YL-2F6186301D3951",
+    "address": "충청북도 청주시 청원구 오창읍 양청송대길 10 청주미래누리터 5층",
+    "sources": ["https://cbwhc.or.kr/center_intro/way_to_come/", "https://www.data.go.kr/data/15172152/fileData.do", "https://portal.kosha.or.kr/business-apply-search/etc-biz/job-trauma/info", "https://www.kosha.or.kr/kosha/business/musculoskeletalPreventionData_A.do?articleNo=296429&attachNo=166964&mode=download"],
+    "checked": "2026-12-21"
+  },
+  {
     "id": "YL-ABF5B432CB2854",
     "name": "청소년·청년근로권익센터",
     "regions": [],

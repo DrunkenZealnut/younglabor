@@ -4009,7 +4009,7 @@
     "category": "산재·노동안전",
     "channel": "consult",
     "visit": "confirmed",
-    "address": "충북 청주시 오창읍 앙청송대길10 (청주미래누리터5층)",
+    "address": "충청북도 청주시 청원구 오창읍 양청송대길 10 청주미래누리터 5층",
     "phone": "1577-6497",
     "audience": "50인 미만 사업장 노동자 등 / 중대재해 등 직·간접 경험자",
     "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 트라우마 심리상담",
@@ -4018,11 +4018,12 @@
     "reservation": "",
     "infoUrl": "https://www.data.go.kr/data/15172152/fileData.do",
     "sources": [
+      "https://cbwhc.or.kr/center_intro/way_to_come/",
       "https://www.data.go.kr/data/15172152/fileData.do",
       "https://portal.kosha.or.kr/business-apply-search/etc-biz/job-trauma/info",
       "https://www.kosha.or.kr/kosha/business/musculoskeletalPreventionData_A.do?articleNo=296429&attachNo=166964&mode=download"
     ],
-    "checked": "2026-12-20",
+    "checked": "2026-12-21",
     "topics": [
       "injury"
     ]

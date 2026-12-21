@@ -77,3 +77,15 @@ env -u DEBUG -u PWDEBUG NODE_PATH=/path/to/node_modules node tests/support/labor
 ```
 
 기본 실행은 자체 지도 서버에서만 검사한다. 승인된 Google 시험 한도가 남아 있을 때 명령 끝에 `--live`를 붙이면 전용 로컬 서버에서 같은 지도를 한 번 열어 경기 핀 선택, 제주 이동과 전국 복귀를 재현한다. 진단에는 프레임 분류, 예외 유형, 원인 분류 및 허용된 스크립트 이름과 줄·열만 출력한다. 브라우저 네트워크 로그, 추적 파일, 예외 원문, 전체 URL을 저장하지 않는다. 원인 분류가 `unclassified`이거나 소스 위치가 비어 있으면 해당 실행만으로 원인을 특정할 수 없다.
+
+### Google 지도 전용 주소 확인
+
+공개 방문이 확인됐고 독립 자료의 좌표가 없는 기관만 대상이다. 주소 검수 명령에는 시·도 코드를 하나씩 전달한다. 공식 방문 안내에 나온 도로명과 건물 번호를 사용하고, Google 응답의 국가·지역·주소·정밀도가 일치하는 경우만 검수 결과에 남긴다. 평택지청은 공식 안내의 동일 건물 지번을, 부천 근로자건강센터는 공식 안내의 동일 단지 주소를 보완 근거로 둔다. 단지 내 동이 여럿인 경우에는 단지 위치로 표시한다.
+
+```sh
+LABOR_MAP_GOOGLE_GEOCODING_DIR=/path/outside/site php scripts/review-labor-map-geocoding.php 26
+```
+
+주소 검수와 앱은 저장소와 웹 루트 밖의 같은 0700 디렉터리를 사용한다. 여기에 서버 출구 IP 및 Geocoding API로 제한한 키를 `server-key` 파일(0600)로 두고 PHP cURL을 활성화한다. 검수 명령이 만든 `review.json`에는 공개 기관 ID, 원문 주소의 체크섬, 일치 여부, 정밀도, 확인일과 허용되는 Google 장소 ID만 남는다. 원문 주소가 바뀐 행에는 새 검수가 필요하다. 좌표나 Google 주소 응답은 파일에 쓰지 않는다.
+
+승인된 키와 검수 파일이 있을 때 Google 지도의 지역 선택으로 위치를 다시 조회한다. 이후 검색·분야 필터를 조작할 때 같은 페이지의 Google 프레임 메모리에 있는 좌표를 사용한다. 프레임을 닫거나 24시간이 지나면 주소 조회 좌표가 사라진다. **자체 지도 보기**로 전환할 수 있으며 자체 SVG, 거리순 계산, 외부 임베드, 공개 데이터와 DB에는 Google 좌표가 전달되지 않는다. 서버의 Geocoding 요청 상한은 한국 시간 하루 50회이며 Maps JavaScript 로드와 별도로 계산한다. Geocoding 응답과 전용 프레임에서는 저장 금지 응답 헤더를 사용한다. [Google 서비스별 약관 제6조](https://cloud.google.com/maps-platform/terms/maps-service-terms) · [Geocoding 사용 및 표시 정책](https://developers.google.com/maps/documentation/geocoding/policies)

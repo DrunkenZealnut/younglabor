@@ -7,11 +7,13 @@ $dataSearch = implode(' ', [$entry['name'], $areaText, $entry['district'], implo
 $canVisit = $entry['visit'] === 'confirmed';
 $isReport = $entry['channel'] === 'report';
 $point = $entry['point'];
+$googlePin = isset($geocoding[$entry['id']]);
 $directions = $entry['visitUrl'] ?: ($canVisit ? 'https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode($entry['address']) : '');
 $externalTarget = $embedded ? ' target="_blank" rel="noopener noreferrer"' : ' rel="noreferrer"';
 ?>
 <details class="map-result" data-entry="<?php echo $escape($entry['id']); ?>" data-search="<?php echo $escape($dataSearch); ?>"
     data-regions="<?php echo $escape(implode(' ', $entry['regions'])); ?>" data-topics="<?php echo $escape(implode(' ', $entry['topics'])); ?>"
+    <?php if ($googlePin): ?>data-map-google-pin<?php endif; ?>
     <?php if ($point !== null): ?>data-lat="<?php echo $point['lat']; ?>" data-lon="<?php echo $point['lon']; ?>"<?php endif; ?>
     <?php if ($entry['regions'] && !laborMapMatchesInitialFilters($entry, $initial)): ?>hidden<?php endif; ?>>
     <summary>
@@ -21,7 +23,7 @@ $externalTarget = $embedded ? ' target="_blank" rel="noopener noreferrer"' : ' r
             <span class="map-visit-tag<?php echo $canVisit ? ' map-visit-tag-confirmed' : ''; ?>"><?php
                 echo $isReport ? ($canVisit ? '신고 · 방문 접수 확인' : '신고 전용') : ($canVisit ? '방문 상담 확인' : '상담·연락 확인');
             ?></span>
-            <?php if ($point !== null): ?><span>건물 위치 확인</span><?php elseif ($entry['regions']): ?><span>지도는 지역 단위</span><?php endif; ?>
+            <?php if ($point !== null): ?><span>건물 위치 확인</span><?php elseif ($entry['regions']): ?><span<?php if ($googlePin): ?> data-map-google-accuracy<?php endif; ?>>지도는 지역 단위</span><?php endif; ?>
         </span>
     </summary>
     <div class="map-result-body">
@@ -41,7 +43,7 @@ $externalTarget = $embedded ? ' target="_blank" rel="noopener noreferrer"' : ' r
             <?php if ($entry['phone']): ?><a class="map-action map-action-primary" href="tel:<?php echo $escape(str_replace('-', '', $entry['phone'])); ?>"><?php echo $entry['phone'] === '1350' ? '고용노동부 제도 문의' : ($isReport ? '신고 문의' : '전화'); ?> <?php echo $escape($entry['phone']); ?></a><?php endif; ?>
             <?php if ($entry['infoUrl']): ?><a class="map-action" href="<?php echo $escape($entry['infoUrl']); ?>"<?php echo $externalTarget; ?>><?php echo $isReport ? '공식 신고 안내' : '공식 상담 안내'; ?> ↗</a><?php endif; ?>
             <?php if ($directions): ?><a class="map-action" href="<?php echo $escape($directions); ?>"<?php echo $externalTarget; ?>>길찾기 ↗</a><?php endif; ?>
-            <?php if ($point !== null): ?><button class="map-action" type="button" data-map-show-location data-map-control>지도에서 보기</button><?php endif; ?>
+            <?php if ($point !== null || $googlePin): ?><button class="map-action" type="button" data-map-show-location data-map-control<?php if ($googlePin): ?> hidden<?php endif; ?>>지도에서 보기</button><?php endif; ?>
         </div>
         <p class="map-entry-sources">
             확인 <?php echo $escape($entry['checked']); ?> ·
