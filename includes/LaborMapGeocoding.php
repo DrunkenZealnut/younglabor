@@ -48,13 +48,13 @@ function laborMapGeocodingRoadAddress(array $entry): ?array
     // Translate the published administrative name for the query, keeping the official visit address intact.
     $address = str_replace('전남광주통합특별시 목포시', '전라남도 목포시', $address);
     $address = preg_replace('/([\p{Hangul}])\s+(\d+길)(?=\s|\d)/u', '$1$2', $address);
-    if (!preg_match('/^(?<prefix>.*?)(?<road>[\p{Hangul}\d-]+(?:대로|로|길)(?:\s*\d+\s*(?:번길|길))?)\s*(?<number>\d+(?:-\d+)?)(?=\s|$|[\[(,])/u', $address, $match)) {
+    if (!preg_match('/^(?<prefix>.*?)(?<road>[\p{Hangul}\d-]+(?:대로|로|길)(?:\s*\d+\s*(?:번길|길))?)\s*(?<number>\d+(?:-\d+)?)(?=\s|$|[\[(,]|번지(?:\s|$))/u', $address, $match)) {
         return null;
     }
     $road = preg_replace('/\s+/u', '', $match['road']);
     $parsed = ['query' => trim($match['prefix'] . $road . ' ' . $match['number']),
         'road' => $road, 'number' => $match['number'], 'district' => $entry['district'],
-        'locality' => preg_replace('/^\S+\s+/u', '', trim($match['prefix']))];
+        'locality' => preg_replace('/^\S+(?:\s+|$)/u', '', trim($match['prefix']))];
     // MOEL documents this road address and the old parcel as the same agency building.
     if ($entry['id'] === 'YL-02BADD82FD9754' && str_contains($address, '고덕동 1907-5')) {
         $parsed['lot'] = '고덕동 1907-5';
@@ -68,7 +68,7 @@ function laborMapGeocodingRoadAddress(array $entry): ?array
     return $parsed;
 }
 
-function laborMapBrowserGeocodingCandidates(array $catalog): array
+function laborMapBrowserGeocodingCandidates(array $catalog, array $offices = []): array
 {
     $review = json_decode(file_get_contents(__DIR__ . '/labor-map/browser-geocoding.json'), true, 512, JSON_THROW_ON_ERROR);
     $regions = laborMapRegions();
@@ -78,20 +78,57 @@ function laborMapBrowserGeocodingCandidates(array $catalog): array
         $address = laborMapGeocodingRoadAddress($entry);
         if ($address === null || !laborMapGeocodingReviewMatches($row, $entry)) continue;
         $region = $entry['regions'][0];
-        $aliases = match ($region) {
-            '11' => ['서울', '서울시'], '26' => ['부산', '부산시'], '28' => ['인천', '인천시'],
-            '31' => ['울산', '울산시'], '41' => ['경기'], '42' => ['강원', '강원도'],
-            '43' => ['충북'], '44' => ['충남'], '45' => ['전북', '전라북도'],
-            '46' => ['전남', '전남광주통합특별시'], '47' => ['경북'], '48' => ['경남'],
-            '49' => ['제주', '제주도'], default => [],
-        };
         $address['district'] = $address['locality'];
         unset($address['query'], $address['alternate'], $address['locality']);
         $candidates[$id] = ['name' => $entry['name'], 'region' => $region, 'placeId' => $row['placeId'],
             'accuracy' => $row['accuracy'], 'address' => $address,
-            'provinces' => [$regions[$region]['name'], ...$aliases]];
+            'provinces' => laborMapGeocodingProvinces($region, $regions[$region])];
+    }
+    foreach ($catalog as $entry) {
+        $id = $entry['id'];
+        $office = $offices[$id] ?? [];
+        if ($entry['visit'] !== 'check' || !isset($office['placeId']) || isset($office['point'])) continue;
+        $region = $office['region'];
+        $officeAliases = match ($region) {
+            '27' => ['대구시'], '29' => ['광주시', '전남광주통합특별시'], '30' => ['대전시'],
+            '50' => ['세종시'], default => [],
+        };
+        $provinces = array_values(array_unique([
+            ...laborMapGeocodingProvinces($region, $regions[$region]), $regions[$region]['label'], ...$officeAliases,
+        ]));
+        $address = laborMapOfficeGeocodingAddress($entry, $office['address'], $provinces, $region);
+        if ($address === null) continue;
+        $candidates[$id] = ['name' => $entry['name'], 'region' => $region, 'placeId' => $office['placeId'],
+            'accuracy' => $office['accuracy'], 'office' => !isset($office['visit']) || $entry['regions'] !== [$region],
+            'provinces' => $provinces, 'address' => $address];
     }
     return $candidates;
+}
+
+function laborMapOfficeGeocodingAddress(array $entry, string $publicAddress, array $provinces, string $region): ?array
+{
+    $road = laborMapGeocodingRoadAddress(array_replace($entry, ['address' => $publicAddress]));
+    if ($road !== null && in_array(explode(' ', $road['query'], 2)[0], $provinces, true)
+        && ($region === '50' || $road['locality'] !== '')) {
+        return ['road' => $road['road'], 'number' => $road['number'], 'district' => $road['locality']];
+    }
+    if (!preg_match('/^(?<province>\S+)\s+(?<locality>(?:[\p{Hangul}]+[시군구읍면]\s+)+)(?<lot>[\p{Hangul}\d·]+(?:동|리)\s+\d+(?:-\d+)?)(?=\s|$|[\[(,]|번지(?:\s|$))/u',
+        $publicAddress, $parcel) || !in_array($parcel['province'], $provinces, true)) {
+        return null;
+    }
+    return ['lot' => $parcel['lot'], 'district' => trim($parcel['locality'])];
+}
+
+function laborMapGeocodingProvinces(string $region, array $area): array
+{
+    $aliases = match ($region) {
+        '11' => ['서울', '서울시'], '26' => ['부산', '부산시'], '28' => ['인천', '인천시'],
+        '31' => ['울산', '울산시'], '41' => ['경기'], '42' => ['강원', '강원도'],
+        '43' => ['충북'], '44' => ['충남'], '45' => ['전북', '전라북도'],
+        '46' => ['전남', '전남광주통합특별시'], '47' => ['경북'], '48' => ['경남'],
+        '49' => ['제주', '제주도'], default => [],
+    };
+    return [$area['name'], ...$aliases];
 }
 
 function laborMapGeocodingResult(array $answer, array $address, array $area): array

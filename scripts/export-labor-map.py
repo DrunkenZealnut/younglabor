@@ -22,6 +22,13 @@ REGIONS = {region["name"]: key for key, region in json.loads((DATA / "regions.js
 PHONE = re.compile(r"(?:1\d{3}|1\d{3}-\d{4}|0(?:2|[3-6]\d|70)-\d{3,4}-\d{4})")
 PRIVATE = re.compile(r"(?<!\d)01[016789][\s.-]*\d{3,4}[\s.-]*\d{4}(?!\d)|[\w.+-]+@[\w.-]+\.[a-z]{2,}", re.I)
 PRIVATE_ADDRESS = re.compile(r"비공개|자택|개인\s*주소")
+OFFICE_FIELDS = {"id", "name", "office_address", "status", "source_url", "place_id", "precision", "reason"}
+OFFICE_ADDRESS_FIELDS = {"id", "name", "office_address", "source_url", "visit_status", "visit_address", "note"}
+OFFICE_COORDINATE_FIELDS = {"id", "office_address", "latitude", "longitude", "coordinate_source_url",
+                            "coordinate_license", "precision"}
+OFFICE_PRECISIONS = {"building", "complex"}
+OFFICE_VISITS = {"방문상담 가능": "consult", "사전 신청 대면상담": "appointment", "직접 방문 신고 가능": "report"}
+PLACE_ID = re.compile(r"[A-Za-z0-9_-]{5,300}")
 PUBLIC_OVERRIDES = {
     "name", "regions", "district", "category", "channel", "visit", "address", "phone",
     "audience", "topics", "topicText", "hours", "cost", "reservation", "infoUrl",
@@ -47,6 +54,7 @@ LICENSES = {
     "cc0 1.0": "CC0 1.0",
     "public domain": "Public Domain",
     "공공누리 제1유형": "공공누리 제1유형",
+    "이용허락범위 제한 없음": "이용허락범위 제한 없음",
     "이용허락범위 제한 없음 (소상공인시장진흥공단 상가(상권)정보, 2026-09-30)":
         "이용허락범위 제한 없음 (소상공인시장진흥공단 상가(상권)정보, 2026-09-30)",
     "이용허락범위 제한 없음 (공공데이터포털)": "이용허락범위 제한 없음 (공공데이터포털)",
@@ -201,7 +209,7 @@ def export(db, extra, locations):
             # Coordinate sources are displayed with their reuse terms, outside the counseling sources.
             if link and (not recorded or link != url(recorded["coordinate_source_url"])):
                 evidence[organization_id].append(link)
-        # office_address, notes, evidence descriptions and contact names are never queried.
+        # Office addresses and private notes are outside the counseling catalog.
         rows = connection.execute("""
             SELECT id, name, branch, category, region, district, status, in_person,
                    visit_address, main_phone, counsel_phone, audience, topics, hours,
@@ -252,26 +260,174 @@ def export(db, extra, locations):
     return entries, stats
 
 
+def export_offices(db, catalog, reviews, stats, *, coordinates=(), addresses=None):
+    eligible = {row["id"]: row["regions"] for row in catalog if row["visit"] == "check"}
+    with sqlite3.connect(f"{db.resolve().as_uri()}?mode=ro", uri=True) as connection:
+        connection.row_factory = sqlite3.Row
+        offices = {row["id"]: dict(row) for row in connection.execute("""
+            SELECT id, name, branch, region, office_address
+              FROM organizations
+             WHERE status = '상담·연락 확인'
+        """) if bool(clean(row["office_address"])) == (addresses is None)}
+    stats["office_scope"] = len(offices)
+    supplemental = {}
+    if addresses is not None:
+        counts = Counter(clean(row["id"]) for row in addresses)
+        stats["office_duplicate_addresses"] = sum(count > 1 for count in counts.values())
+        for row in addresses:
+            organization_id = clean(row["id"])
+            if counts[organization_id] == 1 and organization_id in offices:
+                supplemental[organization_id] = row
+            elif organization_id not in offices:
+                stats["office_addresses_out_of_scope"] += 1
+        reviewed_ids = {clean(row["id"]) for row in reviews}
+        reviews = [*reviews, *({**row, "status": "verified", "place_id": "", "precision": ""}
+                               for organization_id, row in supplemental.items() if organization_id not in reviewed_ids)]
+    counts = Counter(clean(row["id"]) for row in reviews)
+    stats["office_duplicate_ids"] = sum(count > 1 for count in counts.values())
+    coordinate_counts = Counter(clean(row["id"]) for row in coordinates)
+    stats["office_duplicate_coordinates"] = sum(count > 1 for count in coordinate_counts.values())
+    coordinate_rows = {clean(row["id"]): row for row in coordinates if coordinate_counts[clean(row["id"])] == 1}
+    published = {}
+    for review in reviews:
+        organization_id = clean(review["id"])
+        if counts[organization_id] != 1:
+            continue
+        record = offices.get(organization_id)
+        if not record or organization_id not in eligible:
+            stats["office_out_of_scope"] += 1
+            continue
+        region = REGIONS.get(record["region"])
+        if region is None or (eligible[organization_id] and region not in eligible[organization_id]):
+            stats["office_region_mismatch"] += 1
+            continue
+        status = clean(review["status"])
+        if status in ("pending", "excluded"):
+            stats[f"office_{status}"] += 1
+        if status == "excluded" or (status == "pending" and addresses is None):
+            continue
+        baseline = record if addresses is None else supplemental.get(organization_id, {})
+        address = normalize("NFC", clean(baseline.get("office_address")))
+        names = [clean(record["name"]), " · ".join(filter(None, [clean(record["name"]), clean(record["branch"])]))]
+        names = {normalize("NFC", name) for name in names}
+        source = url(review["source_url"])
+        if (status not in ("verified", "pending") or not address or normalize("NFC", clean(review["office_address"])) != address
+                or normalize("NFC", clean(review["name"])) not in names
+                or (addresses is not None and (not url(baseline.get("source_url")) or
+                    normalize("NFC", clean(baseline.get("name"))) not in names))
+                or len(address) > 240 or PRIVATE.search(address) or PRIVATE_ADDRESS.search(address) or not source):
+            stats["office_invalid_review"] += 1
+            continue
+        office = {"region": region, "address": address, "source": source}
+        if addresses is not None:
+            visit = OFFICE_VISITS.get(clean(baseline.get("visit_status")))
+            if visit and normalize("NFC", clean(baseline.get("visit_address"))) == address:
+                office.update(visit=visit, visitSource=url(baseline["source_url"]))
+                stats[f"office_visit_{visit}"] += 1
+        place_id, accuracy = clean(review["place_id"]), clean(review["precision"])
+        if status == "verified" and PLACE_ID.fullmatch(place_id) and accuracy in OFFICE_PRECISIONS:
+            office.update(placeId=place_id, accuracy=accuracy)
+            stats["office_place_ids"] += 1
+        elif place_id or (accuracy and accuracy not in OFFICE_PRECISIONS):
+            stats["office_invalid_place"] += 1
+        if status == "verified" and organization_id in coordinate_rows:
+            point = office_coordinate(coordinate_rows[organization_id], address, accuracy)
+            if point:
+                office["point"] = point
+                stats["office_public_coordinates"] += 1
+            else:
+                stats["office_invalid_coordinates"] += 1
+        published[organization_id] = office
+    stats["office_published"] = len(published)
+    stats["office_coordinates_without_verified_address"] = len(coordinate_rows.keys() - published.keys())
+    return dict(sorted(published.items()))
+
+
+def office_coordinate(row, address, accuracy):
+    precision = clean(row["precision"])
+    if (precision not in OFFICE_PRECISIONS or (accuracy and precision != accuracy)
+            or normalize("NFC", clean(row["office_address"])) != address):
+        return None
+    source = url(row["coordinate_source_url"])
+    host = urlsplit(source).hostname
+    license_key = clean(row["coordinate_license"]).casefold().replace("/attribution/#places", "/attribution/")
+    license_name = LICENSES.get(license_key, "")
+    if (not license_name
+            or not ((host == "www.data.go.kr" and (license_name.startswith("이용허락범위 제한 없음") or license_name == "공공누리 제1유형"))
+                    or (host == "stac.overturemaps.org" and "Overture Maps Foundation" in license_name)
+                    or (host == "www.openstreetmap.org" and license_name.startswith("ODbL")))):
+        return None
+    try:
+        lat, lon = float(row["latitude"]), float(row["longitude"])
+    except (ValueError, TypeError):
+        return None
+    if not (33 <= lat <= 39 and 124.4 <= lon <= 132):
+        return None
+    return {"lat": lat, "lon": lon, "source": source, "license": license_name, "accuracy": precision}
+
+
+def read_office_csv(path, fields):
+    with path.open(encoding="utf-8-sig", newline="") as source:
+        reader = csv.DictReader(source)
+        if len(reader.fieldnames or []) != len(fields) or set(reader.fieldnames) != fields:
+            raise ValueError(f"사무실 검토 CSV 열이 올바르지 않습니다: {path.name}")
+        rows = list(reader)
+        if any(None in row or None in row.values() for row in rows):
+            raise ValueError(f"사무실 검토 CSV 행의 열 개수가 올바르지 않습니다: {path.name}")
+        return rows
+
+
+def write_json(path, value):
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as output:
+        json.dump(value, output, ensure_ascii=False, indent=2)
+        output.write("\n")
+        os.fchmod(output.fileno(), 0o644)
+    os.replace(output.name, path)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sqlite", type=Path)
     parser.add_argument("--locations", type=Path, help="defaults to adjacent verified_locations.csv if present")
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--office-review", type=Path, help="explicitly opt in to the reviewed office CSV")
+    parser.add_argument("--office-coordinates", type=Path, help="licensed coordinates for offices already in the snapshot")
+    parser.add_argument("--office-addresses", type=Path, help="verified addresses for offices with no address in the snapshot")
+    parser.add_argument("--additional-office-review", type=Path, help="optional review of the supplemental addresses")
+    parser.add_argument("--additional-office-coordinates", type=Path, help="licensed coordinates for the supplemental addresses")
+    parser.add_argument("--office-output", type=Path, help="write a separate office JSON file")
     args = parser.parse_args()
     location_path = args.locations or args.sqlite.with_name("verified_locations.csv")
-    if args.output.resolve() in (args.sqlite.resolve(), location_path.resolve()):
-        parser.error("출력 경로는 조사 SQLite 및 좌표 CSV와 달라야 합니다")
+    if bool(args.office_review or args.office_addresses) != bool(args.office_output):
+        parser.error("사무실 입력 CSV와 --office-output을 함께 사용해야 합니다")
+    if (args.office_coordinates and not args.office_review
+            or (args.additional_office_review or args.additional_office_coordinates) and not args.office_addresses):
+        parser.error("좌표나 보완 검토 CSV와 해당 주소 자료를 함께 사용해야 합니다")
+    inputs = (args.office_review, args.office_coordinates, args.office_addresses,
+              args.additional_office_review, args.additional_office_coordinates)
+    paths = [path.resolve() for path in (args.sqlite, location_path, args.output, args.office_output, *inputs) if path]
+    if len(paths) != len(set(paths)):
+        parser.error("원본과 출력 경로는 서로 달라야 합니다")
     extra = json.loads((DATA / "reviewed-overrides.json").read_text(encoding="utf-8"))
     locations = []
     if args.locations or location_path.is_file():
         with location_path.open(encoding="utf-8-sig", newline="") as source:
             locations = list(csv.DictReader(source))
     entries, stats = export(args.sqlite, extra, locations)
-    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=args.output.parent, delete=False) as output:
-        json.dump(entries, output, ensure_ascii=False, indent=2)
-        output.write("\n")
-        os.fchmod(output.fileno(), 0o644)
-    os.replace(output.name, args.output)
+    if args.office_output:
+        reviews, coordinates, addresses, added_reviews, added_coordinates = (
+            read_office_csv(path, fields) if path else []
+            for path, fields in zip(inputs, (OFFICE_FIELDS, OFFICE_COORDINATE_FIELDS, OFFICE_ADDRESS_FIELDS,
+                                             OFFICE_FIELDS, OFFICE_COORDINATE_FIELDS))
+        )
+        offices = export_offices(args.sqlite, entries, reviews, stats, coordinates=coordinates) if args.office_review else {}
+        if args.office_addresses:
+            added_stats = Counter()
+            offices.update(export_offices(args.sqlite, entries, added_reviews, added_stats,
+                                          coordinates=added_coordinates, addresses=addresses))
+            stats.update({f"additional_{key}": value for key, value in added_stats.items()})
+        write_json(args.office_output, dict(sorted(offices.items())))
+    write_json(args.output, entries)
     print(json.dumps(dict(stats), ensure_ascii=False, sort_keys=True), file=sys.stderr)
 
 

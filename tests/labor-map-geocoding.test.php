@@ -27,6 +27,53 @@ $changed = $busan;
 $changed['address'] .= ' (변경)';
 assertGeocode(laborMapBrowserGeocodingCandidates([$changed]) === [], 'An address change requires a new review.');
 
+$officeEntry = [...$busan, 'id' => 'office-test', 'visit' => 'check', 'address' => '', 'district' => '부산 전역'];
+$officeRow = ['region' => '26', 'address' => '부산광역시 부산진구 예시로 42 (3층)', 'source' => 'https://example.org/office',
+    'placeId' => 'SyntheticOfficePlace', 'accuracy' => 'building', 'lat' => 35.17, 'lng' => 129.06];
+$officeRows = laborMapOffices([$busan, $officeEntry], [$busan['id'] => $officeRow, $officeEntry['id'] => $officeRow]);
+assertGeocode(array_keys($officeRows) === [$officeEntry['id']] && !isset($officeRows[$officeEntry['id']]['lat']),
+    'Accept separate office records for public contact entries without public coordinates.');
+assertGeocode(laborMapOffices([$officeEntry], [$officeEntry['id'] => [...$officeRow, 'address' => '자택']]) === [],
+    'Do not display a private office address.');
+$officeBrowser = laborMapBrowserGeocodingCandidates([$busan, $officeEntry], $officeRows);
+assertGeocode($officeBrowser[$officeEntry['id']]['office'] === true
+    && $officeBrowser[$officeEntry['id']]['address'] === ['road' => '예시로', 'number' => '42', 'district' => '부산진구'],
+    'Validate the published office district independently of the consultation service area.');
+assertGeocode(array_keys(laborMapGeocodingCandidates([$busan, $officeEntry])) === [$busan['id']]
+    && laborMapGoogleCatalog([$officeEntry]) === [], 'Office records cannot extend the server geocoding or reusable points.');
+$wrongProvince = laborMapOffices([$officeEntry], [$officeEntry['id'] => [...$officeRow, 'address' => '울산광역시 동구 예시로 42']]);
+assertGeocode(laborMapBrowserGeocodingCandidates([$officeEntry], $wrongProvince) === [], 'Reject an office outside the recorded province.');
+$addressOnly = laborMapOffices([$officeEntry], [$officeEntry['id'] => [...$officeRow, 'placeId' => '']]);
+assertGeocode(isset($addressOnly[$officeEntry['id']]) && laborMapBrowserGeocodingCandidates([$officeEntry], $addressOnly) === [],
+    'Verified address without a reviewed Place ID remains available only in the list.');
+$nationalOffice = [...$officeEntry, 'regions' => []];
+$parcelOffice = laborMapOffices([$nationalOffice], [$officeEntry['id'] => [
+    ...$officeRow, 'address' => '부산광역시 부산진구 양정동 12-3번지 (3층)',
+]]);
+$parcelCandidate = laborMapBrowserGeocodingCandidates([$nationalOffice], $parcelOffice)[$officeEntry['id']];
+assertGeocode($parcelCandidate['region'] === '26' && $parcelCandidate['address'] === ['lot' => '양정동 12-3', 'district' => '부산진구'],
+    'Use a national contact’s verified office region and exact published parcel.');
+$publicPoint = ['lat' => 35.17, 'lon' => 129.06, 'source' => 'https://www.data.go.kr/data/15083033/fileData.do',
+    'license' => '이용허락범위 제한 없음', 'accuracy' => 'complex'];
+$publicOffice = laborMapOffices([$nationalOffice], [$officeEntry['id'] => [...$officeRow, 'point' => $publicPoint]]);
+assertGeocode(laborMapBrowserGeocodingCandidates([$nationalOffice], $publicOffice) === []
+    && laborMapGoogleCatalog([$nationalOffice], $publicOffice)[$officeEntry['id']]['accuracy'] === 'complex',
+    'Reuse the separately licensed point without a Google lookup.');
+$publishedOffices = laborMapOffices($catalog);
+ksort($publishedOffices);
+assertGeocode($publishedOffices === json_decode(file_get_contents(__DIR__ . '/../includes/labor-map/offices.json'), true, 512, JSON_THROW_ON_ERROR),
+    'All exported office addresses and public coordinates pass validation.');
+[$withVisits, $officeOnly] = laborMapWithReviewedVisits($catalog, $publishedOffices);
+$baseById = array_column($catalog, null, 'id');
+$addedVisits = array_filter($withVisits, static fn ($entry) => $entry['visit'] === 'confirmed' && $baseById[$entry['id']]['visit'] === 'check');
+assertGeocode(count($withVisits) === count($catalog) && count($officeOnly) + count($addedVisits) === count($publishedOffices),
+    'Keep the organization count and retain distinct office and visit displays.');
+foreach ($addedVisits as $entry) {
+    $record = $publishedOffices[$entry['id']];
+    assertGeocode($entry['address'] === $record['address'] && $entry['visitSource'] === $record['visitSource']
+        && $entry['channel'] === ($record['visit'] === 'report' ? 'report' : 'consult'), 'Use the exact verified public visit evidence.');
+}
+
 $settings = ['LABOR_MAP_GOOGLE_ENABLED', 'LABOR_MAP_GOOGLE_BROWSER_KEY',
     'LABOR_MAP_GOOGLE_BROWSER_GEOCODING_ENABLED', 'LABOR_MAP_GOOGLE_BROWSER_GEOCODING_KEY'];
 $previousSettings = array_map('getenv', $settings);

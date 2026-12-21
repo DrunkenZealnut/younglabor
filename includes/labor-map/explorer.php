@@ -1,13 +1,15 @@
 <?php
 $regions = $regions ?? laborMapRegions();
-$catalog = laborMapOrganizations();
+$baseline = laborMapOrganizations();
 $topics = laborMapTopics();
 $embedded = $embedded ?? false;
+$reviewedOffices = $embedded ? [] : laborMapOffices($baseline);
+[$catalog, $offices] = laborMapWithReviewedVisits($baseline, $reviewedOffices);
 $googleAvailable = !$embedded && ($googleAvailable ?? false);
 $geocodingMode = $googleAvailable ? ($geocodingMode ?? null) : null;
 $geocoding = match ($geocodingMode) {
-    'browser' => laborMapBrowserGeocodingCandidates($catalog),
-    'server' => laborMapGeocodingApproved(laborMapGeocodingDirectory(), $catalog),
+    'browser' => laborMapBrowserGeocodingCandidates($baseline, $reviewedOffices),
+    'server' => laborMapGeocodingApproved(laborMapGeocodingDirectory(), $baseline),
     default => [],
 };
 $initial = $initial ?? laborMapInitialFilters($_GET, $regions);
@@ -19,12 +21,13 @@ $initialScope = ($regions[$initial['region']]['name'] ?? '전국') . ' · ' . ($
 $hasOsmPoints = false;
 $hasOverturePoints = false;
 foreach ($catalog as $entry) {
+    $license = $entry['point']['license'] ?? $offices[$entry['id']]['point']['license'] ?? '';
+    $hasOsmPoints = $hasOsmPoints || str_starts_with($license, 'ODbL');
+    $hasOverturePoints = $hasOverturePoints || str_contains($license, 'Overture Maps Foundation');
     if ($entry['regions'] === []) {
         $national[] = $entry;
         continue;
     }
-    $hasOsmPoints = $hasOsmPoints || str_starts_with($entry['point']['license'] ?? '', 'ODbL');
-    $hasOverturePoints = $hasOverturePoints || str_contains($entry['point']['license'] ?? '', 'Overture Maps Foundation');
     if (laborMapMatchesInitialFilters($entry, $initial)) {
         $initialCount++;
     }
@@ -65,6 +68,9 @@ foreach ($catalog as $entry) {
                 <?php endforeach; ?>
             </div>
         </fieldset>
+        <?php if (!$embedded): ?>
+        <label class="map-visit-filter"><input type="checkbox" data-map-visit-only> 방문이 확인된 곳만</label>
+        <?php endif; ?>
     </div>
     <noscript><p class="map-noscript">아래 목록에서 상담처 정보를 펼칠 수 있습니다. 검색, 상황 필터와 지도 조작에는 자바스크립트가 필요합니다.</p></noscript>
     <div class="map-view-actions" data-map-control>
@@ -94,8 +100,8 @@ foreach ($catalog as $entry) {
             <?php endif; ?>
             <div class="map-canvas">
                 <div data-map-native>
-                <p id="map-keyboard-help" class="sr-only">확대 후 화살표 키로 지도를 이동할 수 있습니다. Tab 키로 지역과 표시된 방문 지점을 선택하세요.</p>
-                <svg class="map-geography" viewBox="0 0 720 645" aria-label="대한민국 시·도와 방문 지점" aria-describedby="map-keyboard-help" data-map-svg<?php if ($initial['region']): ?> data-show-pins<?php endif; ?>>
+                <p id="map-keyboard-help" class="sr-only">확대 후 화살표 키로 지도를 이동할 수 있습니다. Tab 키로 지역과 지도에 표시된 장소를 선택하세요.</p>
+                <svg class="map-geography" viewBox="0 0 720 645" aria-label="대한민국 시·도와 표시된 장소" aria-describedby="map-keyboard-help" data-map-svg<?php if ($initial['region']): ?> data-show-pins<?php endif; ?>>
                     <defs><pattern id="map-grid" width="52" height="52" patternUnits="userSpaceOnUse"><path d="M52 0H0V52" fill="none" stroke="#d7d1e8" stroke-width="1"/></pattern></defs>
                     <rect width="720" height="645" fill="url(#map-grid)" aria-hidden="true"/>
                     <g class="map-water-labels" aria-hidden="true">
@@ -104,12 +110,22 @@ foreach ($catalog as $entry) {
                     <?php foreach ($regions as $code => $region): ?>
                     <path class="map-boundary<?php echo (string) $code === $initial['region'] ? ' is-active' : ''; ?>" data-map-boundary="<?php echo $escape((string) $code); ?>" data-density="<?php echo laborMapDensity($counts[$code]); ?>" d="<?php echo $escape($region['path']); ?>" fill-rule="evenodd" aria-hidden="true"/>
                     <?php endforeach; ?>
-                    <?php foreach ($catalog as $entry): if ($entry['point'] === null) continue;
-                        [$x, $y] = laborMapProject($entry['point']['lat'], $entry['point']['lon']); ?>
+                    <?php foreach ($catalog as $entry):
+                        $office = $offices[$entry['id']] ?? null;
+                        $mapPoint = $entry['point'] ?? $office['point'] ?? null;
+                        if ($mapPoint === null) continue;
+                        [$x, $y] = laborMapProject($mapPoint['lat'], $mapPoint['lon']);
+                        $locationEntry = $office ? array_replace($entry, ['regions' => [$office['region']]]) : $entry;
+                        $pinLabel = $entry['name'] . ($office ? ' 사무실 주소 · 방문 전 전화 확인' : ' 방문 지점'); ?>
                     <g class="map-pin" transform="translate(<?php echo $x . ' ' . $y; ?>)" data-map-pin="<?php echo $escape($entry['id']); ?>"
-                        data-x="<?php echo $x; ?>" data-y="<?php echo $y; ?>" aria-label="<?php echo $escape($entry['name'] . ' 방문 지점'); ?>"<?php if (!laborMapMatchesInitialFilters($entry, $initial)): ?> hidden<?php endif; ?>>
+                        data-x="<?php echo $x; ?>" data-y="<?php echo $y; ?>" aria-label="<?php echo $escape($pinLabel); ?>"
+                        <?php if ($office): ?>data-pin-kind="office"<?php endif; ?>
+                        <?php if (isset($mapPoint['accuracy'])): ?>data-pin-accuracy="<?php echo $escape($mapPoint['accuracy']); ?>"<?php endif; ?>
+                        <?php if (!laborMapMatchesInitialFilters($locationEntry, $initial)): ?> hidden<?php endif; ?>>
                         <g data-map-pin-symbol>
-                            <circle class="map-pin-hit" r="21"/><circle class="map-pin-spot" r="10"/><circle class="map-pin-center" r="2.5"/>
+                            <circle class="map-pin-hit" r="22"/><circle class="map-pin-spot" r="10"/>
+                            <rect class="map-pin-square" x="-10" y="-10" width="20" height="20" rx="2"/>
+                            <circle class="map-pin-center" r="2.5"/>
                             <text class="map-pin-count" text-anchor="middle" dy=".35em" aria-hidden="true"></text>
                         </g>
                     </g>
@@ -141,7 +157,7 @@ foreach ($catalog as $entry) {
                 <?php endif; ?>
             </div>
             <div class="map-pin-choices" data-map-pin-choices hidden>
-                <p>가까이 있는 방문 장소 중 하나를 선택하세요.</p>
+                <p>가까이 있는 장소 중 하나를 선택하세요.</p>
                 <div data-map-pin-options></div>
             </div>
             <div class="map-legend">
@@ -152,7 +168,10 @@ foreach ($catalog as $entry) {
                     <span><i data-density="2" aria-hidden="true"></i> 10~19</span>
                     <span><i data-density="3" aria-hidden="true"></i> 20곳 이상</span>
                 </div>
-                <span><i class="map-legend-point" aria-hidden="true"></i> 확인된 건물</span>
+                <span><i class="map-legend-point" aria-hidden="true"></i> <?php echo $embedded ? '확인된 건물' : '방문이 확인된 장소'; ?></span>
+                <?php if ($offices): ?>
+                <span data-map-office-legend hidden><i class="map-legend-office" aria-hidden="true"></i> 사무실 주소 · 방문 전 전화 확인</span>
+                <?php endif; ?>
             </div>
             <p class="map-selection-help" data-map-control>지역을 누르면 확대되어 확인된 건물을 볼 수 있어요.</p>
             <div class="map-region-grid" role="group" aria-label="시·도별 창구 수" data-map-control>
@@ -183,7 +202,7 @@ foreach ($catalog as $entry) {
                 <p class="map-results-scope" data-map-scope><?php echo $escape($initialScope); ?></p>
                 <?php if (!$embedded): ?>
                 <div class="map-location-consent" id="map-location-consent" hidden>
-                    <p>현재 위치로 방문 지점까지의 직선거리를 계산합니다. 위치는 기기에서만 사용하며 이 화면을 닫으면 사라집니다.</p>
+                    <p>현재 위치로 방문이 확인된 건물까지의 직선거리를 계산합니다. 위치는 기기에서만 사용하며 이 화면을 닫으면 사라집니다.</p>
                     <button class="map-action map-action-primary" type="button" data-map-locate>동의하고 거리 계산</button>
                     <button class="map-text-button" type="button" data-map-location-cancel>취소</button>
                 </div>
