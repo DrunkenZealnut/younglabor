@@ -2,6 +2,23 @@
 
 require_once __DIR__ . '/LaborMap.php';
 
+function laborMapBrowserGeocodingKey(): ?string
+{
+    $mapKey = laborMapGoogleKey();
+    $key = getenv('LABOR_MAP_GOOGLE_BROWSER_GEOCODING_KEY');
+    return getenv('LABOR_MAP_GOOGLE_BROWSER_GEOCODING_ENABLED') === '1' && $mapKey !== null
+        && is_string($key) && $key !== $mapKey && preg_match('/\A[A-Za-z0-9_-]{10,128}\z/', $key) ? $key : null;
+}
+
+function laborMapGeocodingMode(): ?string
+{
+    if (laborMapGoogleKey() === null) return null;
+    if (getenv('LABOR_MAP_GOOGLE_BROWSER_GEOCODING_ENABLED') === '1') {
+        return laborMapBrowserGeocodingKey() === null ? null : 'browser';
+    }
+    return 'server';
+}
+
 function laborMapGeocodingDirectory(): ?string
 {
     $path = getenv('LABOR_MAP_GOOGLE_GEOCODING_DIR');
@@ -36,7 +53,8 @@ function laborMapGeocodingRoadAddress(array $entry): ?array
     }
     $road = preg_replace('/\s+/u', '', $match['road']);
     $parsed = ['query' => trim($match['prefix'] . $road . ' ' . $match['number']),
-        'road' => $road, 'number' => $match['number'], 'district' => $entry['district']];
+        'road' => $road, 'number' => $match['number'], 'district' => $entry['district'],
+        'locality' => preg_replace('/^\S+\s+/u', '', trim($match['prefix']))];
     // MOEL documents this road address and the old parcel as the same agency building.
     if ($entry['id'] === 'YL-02BADD82FD9754' && str_contains($address, '고덕동 1907-5')) {
         $parsed['lot'] = '고덕동 1907-5';
@@ -48,6 +66,32 @@ function laborMapGeocodingRoadAddress(array $entry): ?array
         $parsed['alternate'] = '경기도 부천시 삼작로 22';
     }
     return $parsed;
+}
+
+function laborMapBrowserGeocodingCandidates(array $catalog): array
+{
+    $review = json_decode(file_get_contents(__DIR__ . '/labor-map/browser-geocoding.json'), true, 512, JSON_THROW_ON_ERROR);
+    $regions = laborMapRegions();
+    $candidates = [];
+    foreach (laborMapGeocodingCandidates($catalog) as $id => $entry) {
+        $row = $review[$id] ?? [];
+        $address = laborMapGeocodingRoadAddress($entry);
+        if ($address === null || !laborMapGeocodingReviewMatches($row, $entry)) continue;
+        $region = $entry['regions'][0];
+        $aliases = match ($region) {
+            '11' => ['서울', '서울시'], '26' => ['부산', '부산시'], '28' => ['인천', '인천시'],
+            '31' => ['울산', '울산시'], '41' => ['경기'], '42' => ['강원', '강원도'],
+            '43' => ['충북'], '44' => ['충남'], '45' => ['전북', '전라북도'],
+            '46' => ['전남', '전남광주통합특별시'], '47' => ['경북'], '48' => ['경남'],
+            '49' => ['제주', '제주도'], default => [],
+        };
+        $address['district'] = $address['locality'];
+        unset($address['query'], $address['alternate'], $address['locality']);
+        $candidates[$id] = ['name' => $entry['name'], 'region' => $region, 'placeId' => $row['placeId'],
+            'accuracy' => $row['accuracy'], 'address' => $address,
+            'provinces' => [$regions[$region]['name'], ...$aliases]];
+    }
+    return $candidates;
 }
 
 function laborMapGeocodingResult(array $answer, array $address, array $area): array
@@ -223,13 +267,18 @@ function laborMapGeocodingApproved(?string $directory, array $catalog): array
     $approved = [];
     foreach (laborMapGeocodingCandidates($catalog) as $id => $entry) {
         $row = $review[$id] ?? [];
-        if (($row['status'] ?? null) === 'matched' && ($row['addressHash'] ?? null) === hash('sha256', $entry['address'])
-            && is_string($row['placeId'] ?? null) && preg_match('/\A[A-Za-z0-9_-]{5,300}\z/', $row['placeId'])
-            && in_array($row['accuracy'] ?? null, ['building', 'complex'], true)) {
+        if (($row['status'] ?? null) === 'matched' && laborMapGeocodingReviewMatches($row, $entry)) {
             $approved[$id] = $row;
         }
     }
     return $approved;
+}
+
+function laborMapGeocodingReviewMatches(array $row, array $entry): bool
+{
+    return ($row['addressHash'] ?? null) === hash('sha256', $entry['address'])
+        && is_string($row['placeId'] ?? null) && preg_match('/\A[A-Za-z0-9_-]{5,300}\z/', $row['placeId'])
+        && in_array($row['accuracy'] ?? null, ['building', 'complex'], true);
 }
 
 function laborMapGeocodingLookupRegion(string $directory, string $region, array $areas, array $catalog, ?array $ids = null): array

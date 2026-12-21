@@ -6,7 +6,7 @@ require_once __DIR__.'/includes/PublicContent.php';startPublicPage('','개인정
 <p>광고 측정에 동의하면 Google Ads 태그를 불러옵니다. 이 사이트에서 청쎈 공식 유튜브 채널로 바로 가는 링크를 누르면 클릭 여부를 Google Ads에 전송해 광고 성과를 측정합니다. Google은 태그를 요청한 기기의 IP 주소와 브라우저 정보, 측정에 사용하는 페이지 주소와 광고 클릭 식별자 및 관련 쿠키를 광고 성과 측정에 사용할 수 있습니다. 문의·소식 받기 입력값은 광고 측정으로 보내지 않습니다. 맞춤 광고와 리마케팅은 사용하지 않습니다. <a href="https://policies.google.com/technologies/partner-sites?hl=ko">Google의 데이터 사용 안내</a>를 확인할 수 있습니다.</p>
 <p>허용 여부는 이 브라우저에 저장됩니다. 공개 페이지 상단의 <a href="<?php echo publicEscape(url('privacy') . '#ads-measurement'); ?>" rel="noreferrer">광고 측정 설정</a>에서 언제든 변경할 수 있습니다. 허용하지 않아도 사이트를 이용할 수 있습니다.</p>
 <h2 id="labor-map-google">노동인권 지도</h2>
-<p>Google 지도를 켠 페이지에서 지역을 열면 브라우저가 Google에 지도 표시를 요청합니다. 서버는 확인된 상담·신고 기관의 공개 방문 주소 또는 Google 장소 ID로 건물 위치를 조회합니다. 청쎈은 이 요청에 현재 위치, 검색어, 상담 입력값을 포함하지 않습니다. 가까운 순서의 거리 계산에는 기기에서만 위치를 사용합니다. <a href="https://policies.google.com/privacy?hl=ko">Google 개인정보처리방침</a>을 확인할 수 있습니다.</p>
+<p>Google 지도를 켠 페이지에서 지역을 열면 브라우저가 Google에 지도 표시를 요청합니다. 위치 조회를 켠 경우 확인된 상담·신고 기관의 공개 장소 ID로 건물이나 단지 위치를 조회합니다. 브라우저 조회는 선택한 지역과 필터에 표시되는 기관으로 범위를 정합니다. 청쎈은 이 요청에 현재 위치, 검색어, 상담 입력값을 포함하지 않습니다. 가까운 순서의 거리 계산에는 기기에서만 위치를 사용합니다. <a href="https://policies.google.com/privacy?hl=ko">Google 개인정보처리방침</a>을 확인할 수 있습니다.</p>
 <h3 id="labor-map-terms">노동인권 지도 이용 안내</h3>
 <p>지도는 공개된 상담·신고 기관의 방문 위치를 찾는 용도입니다. 건물 또는 단지의 위치를 표시하므로 층과 출입구, 방문 예약은 기관 안내에서 확인해 주세요. 자체 지도와 목록에서도 상담처를 찾을 수 있습니다. Google 지도 기능 이용에는 <a href="https://www.google.com/intl/ko/help/terms_maps/">Google 지도 이용약관</a>이 적용됩니다.</p>
 </div></section>

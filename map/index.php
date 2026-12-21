@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../includes/LaborMap.php';
 require_once __DIR__ . '/../includes/LaborMapGeocoding.php';
 $googleAvailable = laborMapGoogleKey() !== null;
-$geocodingDirectory = $googleAvailable ? laborMapGeocodingDirectory() : null;
+$geocodingMode = laborMapGeocodingMode();
 $regions = laborMapRegions();
 $initial = laborMapInitialFilters($_GET, $regions);
 if ($initial['region'] !== '') $initial['view'] = 'map';
