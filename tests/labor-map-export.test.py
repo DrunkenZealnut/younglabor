@@ -404,6 +404,14 @@ class HanbinetTest(unittest.TestCase):
         self.assertEqual(self.catalog[0]["representativePhone"], "02-2199-7220")
         self.assertEqual(self.catalog[0]["laborConsultPhone"], "02-2199-7227")
 
+    def test_younglabor_links_to_its_home_page_without_a_phone(self):
+        review = {**self.review, "row": "64", "id": "HB-260000-64", "name": "청년노동자인권센터",
+                  "source_url": "https://younglabor.kr/about", "public_phone": ""}
+        self.apply([review], [])
+        entry, = self.catalog
+        self.assertEqual((entry["phone"], entry["infoUrl"], entry["sources"], entry["visit"]),
+                         ("", "https://younglabor.kr/", ["https://younglabor.kr/about"], "check"))
+
     def test_eumseong_reuses_the_unpublished_candidate_id_for_an_address_only(self):
         organization_id = "YL-A1558B5A508C52"
         name = "음성노동인권센터"
