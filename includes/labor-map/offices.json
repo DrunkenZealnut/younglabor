@@ -165,6 +165,18 @@
       "accuracy": "building"
     }
   },
+  "HB-260000-60": {
+    "region": "11",
+    "address": "서울특별시 동대문구 휘경로7길 3, 지하",
+    "source": "https://udong.org/",
+    "point": {
+      "lat": 37.595558967,
+      "lon": 127.06283047,
+      "source": "https://www.openstreetmap.org/way/1126233953",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "accuracy": "building"
+    }
+  },
   "HB-260000-61": {
     "region": "11",
     "address": "서울특별시 강서구 우장산로2길 6, 2층",

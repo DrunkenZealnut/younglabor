@@ -81,10 +81,10 @@ test('공개 좌표로만 직선거리를 계산하고 좌표 없는 항목은 �
     assert.deepEqual([regional, far, near].sort((a, b) => distanceOrder(a, b, distances)), [near, far, regional]);
 });
 
-test('공개 기관 302곳·공개 좌표 228곳·Google 전용 42곳(방문 36 + 사무실 6) 구성을 검증한다', () => {
+test('공개 기관 303곳·공개 좌표 229곳·Google 전용 42곳(방문 36 + 사무실 6) 구성을 검증한다', () => {
     const { describeMapPinGroup } = require('../assets/js/labor-map-pins.js');
-    assert.equal(catalog.length, 302);
-    assert.equal(Object.keys(offices).length, 147);
+    assert.equal(catalog.length, 303);
+    assert.equal(Object.keys(offices).length, 148);
     const publicPinIds = new Set();
     let visitPins = 0;
     let officePins = 0;
@@ -96,9 +96,9 @@ test('공개 기관 302곳·공개 좌표 228곳·Google 전용 42곳(방문 36 
         if (entry.point || office?.visit) visitPins++;
         else officePins++;
     }
-    assert.equal(publicPinIds.size, 228);
+    assert.equal(publicPinIds.size, 229);
     assert.equal(visitPins, 100);
-    assert.equal(officePins, 128);
+    assert.equal(officePins, 129);
     assert.equal(Object.keys(googleOnly).length, 36);
     for (const id of Object.keys(googleOnly)) {
         assert(!publicPinIds.has(id), 'Google 전용 좌표 ID는 공개 핀에 포함되지 않는다: ' + id);
@@ -129,7 +129,7 @@ test('공개 기관 302곳·공개 좌표 228곳·Google 전용 42곳(방문 36 
         ...Object.values(googleOnlyOffices),
     ]);
     assert.equal(allGooglePlaceIds.size, 42);
-    assert.equal(publicPinIds.size + allGooglePlaceIds.size, 270);
+    assert.equal(publicPinIds.size + allGooglePlaceIds.size, 271);
     for (const pendingId of ['YL-CFF1EE2C77D251', 'YL-DEFD80A634DE57', 'HB-260000-13']) {
         assert(!publicPinIds.has(pendingId));
         assert(!offices[pendingId]?.placeId);
@@ -152,7 +152,13 @@ test('공개 기관 302곳·공개 좌표 228곳·Google 전용 42곳(방문 36 
     assert(!publicPinIds.has('YL-C26209A3BE1D5C'));
     assert(!offices['YL-F1871E1B8C125C']);
     const officeEntries = catalog.filter(entry => entry.channel === 'office');
-    assert.equal(officeEntries.length, 20);
+    assert.equal(officeEntries.length, 21);
+    const udong = catalog.find(entry => entry.id === 'HB-260000-60');
+    const udongSearch = searchKey(udong.name + ' ' + offices[udong.id].address);
+    for (const query of ['우리동네노동권찾기', '동대문']) {
+        assert(matches({ ...udong, search: udongSearch }, [searchKey(query)], '11', ''));
+    }
+    assert(publicPinIds.has('HB-260000-60') && !offices['HB-260000-60'].visit);
     assert.equal(catalog.filter(entry => entry.name === '여주시노동권익센터').length, 1);
     const yeoju = catalog.find(entry => entry.id === 'HB-260000-17');
     assert(matches({ ...yeoju, search: searchKey(yeoju.name + ' ' + offices[yeoju.id].address) }, [searchKey('여주')], '41', ''));
@@ -365,7 +371,7 @@ test('실제 PHP가 렌더링한 data-search로 8개 시 별칭 검색 시 지�
         if (!regions.length) continue;
         rendered.push({ id, search: searchKey(rawSearch), regions, topics: [] });
     }
-    assert.equal(rendered.length, 301);
+    assert.equal(rendered.length, 302);
     for (const [code, query] of [
         ['11', '서울시'], ['26', '부산시'], ['27', '대구시'], ['28', '인천시'],
         ['29', '광주시'], ['30', '대전시'], ['31', '울산시'], ['50', '세종시'],
