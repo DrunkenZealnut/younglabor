@@ -19,7 +19,7 @@ BASE_URL_LOCAL=http://127.0.0.1:18764/younglabor \
         style="display:block;width:100%;border:0"></iframe>
 ```
 
-높이 자동 조절 방식은 iframe 바로 뒤에 위젯 스크립트를 붙인다. 생성기에서 복사한 주소 그대로 사용한다. 위젯은 각 iframe을 독립적으로 조절하며, 프레임과 부모는 서로의 창과 출처를 검증해 높이 메시지만 주고받는다. 호스트가 스크립트를 허용하지 않으면 고정 높이 iframe이나 링크 버튼을 쓸 수 있다. **전체 지도 열기**와 **위치로 찾기**는 현재 선택한 시·도, 시·군·구, 주제, 보기만 전체 지도로 전달한다. 전체 지도에서도 위치 권한은 사용자가 따로 요청한다.
+높이 자동 조절 방식은 iframe 바로 뒤에 위젯 스크립트를 붙인다. 생성기에서 복사한 주소 그대로 사용한다. 코드 복사 단추 옆의 **붙이는 방법 매뉴얼 보기**는 `/map/guide`(`map/guide.php`, 인쇄하면 A4 두 쪽)를 새 탭으로 연다. 외부 삽입판에는 이 링크를 넣지 않는다. 위젯은 각 iframe을 독립적으로 조절하며, 프레임과 부모는 서로의 창과 출처를 검증해 높이 메시지만 주고받는다. 호스트가 스크립트를 허용하지 않으면 고정 높이 iframe이나 링크 버튼을 쓸 수 있다. **전체 지도 열기**와 **위치로 찾기**는 현재 선택한 시·도, 시·군·구, 주제, 보기만 전체 지도로 전달한다. 전체 지도에서도 위치 권한은 사용자가 따로 요청한다.
 
 교차 출처 프레임 삽입 허용 범위는 `/map/embed` 응답이다. 삽입 URL은 등록된 시·도 코드(`region`), 주제 ID, `map`·`list` 값만 받는다. `region=41&sigungu=수원시`처럼 `sigungu`를 더할 수 있고, 그 시·도 목록에 기관이 있는 시·군·구 이름이 아니면 무시하고 시·도 전체를 연다. 생성기는 시·도까지만 고른다. 실제 사이트에서 생성하는 코드에는 사이트의 주소가 들어간다.
 
@@ -41,6 +41,7 @@ BASE_URL_LOCAL=http://127.0.0.1:18764/younglabor \
 python3 scripts/export-labor-map.py '/경로/전국노동인권단체지도_1차_2026-12-20.sqlite3' \
   --output includes/labor-map/organizations.json
 php tests/labor-map.test.php
+php tests/labor-map-guide.test.php
 node --test tests/labor-map.test.js
 PYTHONDONTWRITEBYTECODE=1 python3 tests/labor-map-export.test.py
 ```
