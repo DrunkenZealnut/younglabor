@@ -10,7 +10,7 @@
 }
 .labor-map [hidden],
 .map-explorer:not([data-enhanced]) [data-map-control] { display: none !important; }
-.labor-map :is(button, input, select, a, summary, svg[tabindex], g[tabindex]):focus-visible {
+.labor-map :is(button, input, select, a, summary, svg[tabindex]):focus-visible {
     outline: 3px solid var(--map-purple);
     outline-offset: 3px;
 }
@@ -155,9 +155,13 @@
 .map-region-button text { fill: var(--map-ink); font-size: 17px; font-weight: 780; pointer-events: none; }
 .map-region-button tspan { font-size: 15px; }
 .map-region-leader { stroke: #706684; stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none; }
-.map-region-button[tabindex]:focus, .map-pin[tabindex]:focus { outline: none; }
+.labor-map :is(.map-region-button, .map-pin)[tabindex]:is(:focus, :focus-visible) { outline: none; }
 .map-region-button:focus-visible rect { stroke: var(--map-purple); stroke-width: 3; }
 .map-pin-hit { fill: transparent; }
+.map-pin-focus-halo, .map-pin-focus { display: none; fill: none; pointer-events: none; }
+.map-pin:focus-visible .map-pin-focus-halo { display: block; stroke: white; stroke-width: 6; }
+.map-pin:focus-visible .map-pin-focus { display: block; stroke: var(--map-ink); stroke-width: 3; }
+.map-pin[data-group] .map-pin-focus-halo, .map-pin[data-group] .map-pin-focus { r: 21px; }
 .map-pin-spot { fill: var(--map-purple); stroke: white; stroke-width: 2; vector-effect: non-scaling-stroke; }
 .map-pin-square { display: none; fill: #165753; stroke: white; stroke-width: 2; vector-effect: non-scaling-stroke; }
 .map-pin[data-pin-kind="office"] .map-pin-square, .map-pin[data-pin-kind="mixed"] .map-pin-square { display: block; }

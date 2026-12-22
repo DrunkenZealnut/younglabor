@@ -145,7 +145,10 @@ foreach ($catalog as $entry) {
                         <?php if (isset($mapPoint['accuracy'])): ?>data-pin-accuracy="<?php echo $escape($mapPoint['accuracy']); ?>"<?php endif; ?>
                         <?php if (!laborMapMatchesInitialFilters($locationEntry, $initial)): ?> hidden<?php endif; ?>>
                         <g data-map-pin-symbol>
-                            <circle class="map-pin-hit" r="22"/><circle class="map-pin-spot" r="10"/>
+                            <circle class="map-pin-hit" r="22"/>
+                            <circle class="map-pin-focus-halo" r="16"/>
+                            <circle class="map-pin-focus" r="16"/>
+                            <circle class="map-pin-spot" r="10"/>
                             <rect class="map-pin-square" x="-10" y="-10" width="20" height="20" rx="2"/>
                             <circle class="map-pin-center" r="2.5"/>
                             <text class="map-pin-count" text-anchor="middle" dy=".35em" aria-hidden="true"></text>

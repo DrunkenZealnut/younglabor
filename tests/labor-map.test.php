@@ -385,9 +385,13 @@ $assert($labelsPos !== false && $firstPinPos !== false && $labelsPos < $firstPin
 $assert(str_contains($fullMapDefault, 'data-map-region-symbol'),
     '지역 이름표는 확대 역보정용 래퍼(data-map-region-symbol)를 가져야 합니다.');
 
-// H2: SVG 핀 클릭 포커스 시 확대된 기본 outline을 억제해야 한다.
-$assert(str_contains($mapCss, '.map-pin[tabindex]:focus { outline: none; }'),
-    '확대된 SVG 핀 클릭 시 브라우저 기본 포커스 링이 확대되지 않도록 억제해야 합니다.');
+// H2/M2: SVG 핀 포커스 시 확대되는 기본 outline을 끄고 역보정되는 핀 기호 안의 별도 포커스 고리를 그려야 한다.
+$assert(!str_contains($mapCss, ', g[tabindex]'),
+    '확대 배율을 따라 커지는 g[tabindex]:focus-visible outline 규칙을 SVG 핀에 적용하지 않아야 합니다.');
+$assert(str_contains($mapCss, '.labor-map :is(.map-region-button, .map-pin)[tabindex]:is(:focus, :focus-visible) { outline: none; }')
+    && str_contains($mapCss, '.map-pin:focus-visible .map-pin-focus')
+    && str_contains($fullMapDefault, 'class="map-pin-focus"'),
+    'SVG 핀의 기본 outline은 끄고 역보정되는 기호 안의 별도 포커스 고리(map-pin-focus)를 제공해야 합니다.');
 $assert(str_contains($mapCss, '.map-geography[data-zoomed][data-multi-touch] { touch-action: none; }'),
     '두 손가락 터치 중에는 브라우저 세로 스크롤이 지도 이동을 가로채지 않아야 합니다.');
 

@@ -30,7 +30,7 @@
         return count >= 20 ? 3 : count >= 10 ? 2 : count > 0 ? 1 : 0;
     }
 
-    function resolveDisplayedEntries(filtered, nationalOfficeMatches, activeClusterIds, showing) {
+    function resolveDisplayedEntries(filtered, nationalOfficeMatches, activeClusterIds, showing, distances = null) {
         if (!Array.isArray(activeClusterIds) || !activeClusterIds.length) {
             return {
                 clusterActive: false,
@@ -59,6 +59,7 @@
                 hasMore: showing < filtered.length,
             };
         }
+        if (distances) items.sort((a, b) => distanceOrder(a, b, distances));
         return {
             clusterActive: true,
             items,
@@ -67,8 +68,20 @@
         };
     }
 
+    function planPinchCamera(pinch, pair, maxZoom = 200) {
+        const nextZoom = Math.max(1, Math.min(maxZoom, pinch.zoom * (pair.dist / pinch.dist)));
+        const nextScale = pinch.scale * (nextZoom / pinch.zoom);
+        return {
+            zoom: nextZoom,
+            center: [
+                pinch.anchor[0] - (pair.midX - pinch.svgCenter[0]) / nextScale,
+                pinch.anchor[1] - (pair.midY - pinch.svgCenter[1]) / nextScale,
+            ],
+        };
+    }
+
     if (typeof module === 'object' && module.exports) {
-        module.exports = { searchKey, matches, distanceKm, distanceOrder, density, resolveDisplayedEntries };
+        module.exports = { searchKey, matches, distanceKm, distanceOrder, density, resolveDisplayedEntries, planPinchCamera };
         return;
     }
 
@@ -198,7 +211,7 @@
             if (activeClusterIds && selected && !activeClusterIds.includes(selected.id)) activeClusterIds = null;
             revealEntry(selected);
         }
-        const displayed = resolveDisplayedEntries(filtered, regionalNationalOffices, activeClusterIds, showing);
+        const displayed = resolveDisplayedEntries(filtered, regionalNationalOffices, activeClusterIds, showing, distances);
         if (!displayed.clusterActive && activeClusterIds) activeClusterIds = null;
         const visible = new Set(displayed.visibleItems.map(entry => entry.id));
         const displayedSet = new Set(displayed.items.map(entry => entry.id));
@@ -618,6 +631,7 @@
             action();
         });
         element.addEventListener('focus', () => {
+            if (!element.matches(':focus-visible')) return;
             const point = pointOf(element);
             if (Math.abs(center[0] - point[0]) > 300 / zoom || Math.abs(center[1] - point[1]) > 270 / zoom) setZoom(zoom, point);
         });
@@ -726,7 +740,17 @@
             touchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
             if (touchPointers.size === 2) {
                 drag = null;
-                pinch = { ...touchPair(), zoom, scale: svg.getScreenCTM()?.a || 1, center: [...center] };
+                const pair = touchPair();
+                const ctm = svg.getScreenCTM();
+                const scale = Number.isFinite(ctm?.a) && ctm.a > 0 ? ctm.a : 1;
+                const svgCenter = ctm
+                    ? [ctm.a * center[0] + ctm.e, ctm.d * center[1] + ctm.f]
+                    : [pair.midX, pair.midY];
+                const anchor = [
+                    center[0] + (pair.midX - svgCenter[0]) / scale,
+                    center[1] + (pair.midY - svgCenter[1]) / scale,
+                ];
+                pinch = { ...pair, zoom, scale, svgCenter, anchor };
                 isDragging = true;
                 svg.setAttribute('data-panning', '');
             } else if (touchPointers.size === 1) {
@@ -743,12 +767,8 @@
         if (event.pointerType === 'touch' && touchPointers.has(event.pointerId)) {
             touchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
             if (touchPointers.size === 2 && pinch) {
-                const pair = touchPair();
-                const nextZoom = Math.max(1, Math.min(MAX_NATIVE_ZOOM, pinch.zoom * (pair.dist / pinch.dist)));
-                setZoom(nextZoom, [
-                    pinch.center[0] - (pair.midX - pinch.midX) / pinch.scale,
-                    pinch.center[1] - (pair.midY - pinch.midY) / pinch.scale,
-                ]);
+                const next = planPinchCamera(pinch, touchPair(), MAX_NATIVE_ZOOM);
+                setZoom(next.zoom, next.center);
                 return;
             }
         }
