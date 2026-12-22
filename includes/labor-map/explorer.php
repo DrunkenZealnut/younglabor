@@ -176,6 +176,7 @@ foreach ($catalog as $entry) {
                     <button type="button" aria-label="지도 축소" data-map-zoom="out">−</button>
                 </div>
                 <div class="map-compass" aria-hidden="true"><span>↑</span> N</div>
+                <div class="map-pin-tooltip" data-map-tooltip aria-hidden="true" hidden></div>
                 </div>
                 <?php if ($googleAvailable): ?>
                 <div class="map-google-layer" data-map-google-src="<?php echo $escape(url('map/google')); ?>"<?php if ($geocoding && $geocodingMode === 'server'): ?> data-map-google-lookup="<?php echo $escape(url('map/geocode')); ?>"<?php elseif ($geocoding): ?> data-map-browser-geocoding<?php endif; ?> inert></div>

@@ -206,6 +206,35 @@
 .map-zoom button:disabled { cursor: default; opacity: .5; background: white; }
 .map-compass { position: absolute; left: 1rem; top: .9rem; font-size: .82rem; font-weight: 750; line-height: 1.4; letter-spacing: .03em; }
 .map-compass span { font-size: 1.2rem; }
+.map-pin-tooltip {
+    position: absolute;
+    z-index: 4;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(16.5rem, calc(100% - 16px));
+    padding: .42rem .62rem;
+    border: 1px solid var(--map-ink);
+    border-inline-start: 3px solid var(--map-lime);
+    outline: 1px solid rgba(255, 255, 255, .85);
+    background: var(--map-ink);
+    color: var(--map-paper);
+    font-size: .8125rem;
+    font-weight: 650;
+    line-height: 1.38;
+    letter-spacing: -.015em;
+    pointer-events: none;
+    user-select: none;
+    overflow-wrap: anywhere;
+    word-break: keep-all;
+}
+.map-pin-tooltip-line + .map-pin-tooltip-line { margin-top: .18rem; }
+.map-pin-tooltip-more {
+    margin-top: .28rem;
+    padding-top: .24rem;
+    border-top: 1px solid rgba(255, 255, 255, .28);
+    font-size: .75rem;
+    font-weight: 750;
+}
 .map-legend { display: flex; flex-wrap: wrap; gap: .35rem 1rem; border-top: var(--map-line); padding: .65rem 1rem .35rem; font-size: .83rem; font-weight: 700; }
 .map-legend span { display: inline-flex; align-items: center; gap: .42rem; }
 .map-legend-point { width: 12px; height: 12px; border-radius: 50%; background: var(--map-purple); }

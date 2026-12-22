@@ -448,5 +448,12 @@ foreach (['전체 지도' => $fullMapDefault, '공개 임베드' => $embedDefaul
     $assert(str_contains($html, 'data-map-cluster-banner') && str_contains($html, 'data-map-cluster-dock')
         && str_contains($html, 'data-map-cluster-clear'),
         "$surface 에 묶음 우선 표시 배너·모바일 안내 바·복귀 버튼이 있어야 합니다.");
+    $assert(str_contains($html, 'class="map-pin-tooltip" data-map-tooltip aria-hidden="true" hidden'),
+        "$surface 에 화면용 핀 툴팁 요소가 있어야 합니다.");
+    $assert(preg_match('~<g class="map-pin"[^>]*\btitle=~', $html) === 0,
+        "$surface SVG 핀에 브라우저 기본 title 속성이 없어야 합니다.");
 }
+$assert(str_contains($mapCss, '.map-pin-tooltip') && str_contains($mapCss, 'pointer-events: none')
+    && str_contains($mapCss, 'overflow-wrap: anywhere'),
+    '지도 툴팁 CSS는 클릭/드래그 방해 금지(pointer-events: none)와 긴 이름 줄바꿈을 지켜야 합니다.');
 echo "노동인권 지도 공개 목록 검증 통과 (" . count($catalog) . "곳, 공개 좌표 " . count($embedPins[1]) . "곳)\n";

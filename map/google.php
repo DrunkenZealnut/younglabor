@@ -39,7 +39,10 @@ if ($geocodingMode === 'browser') $pinData['candidates'] = laborMapBrowserGeocod
     <meta name="robots" content="noindex">
     <title>지역별 노동인권 기관 Google 지도</title>
     <style>
-        html, body, main { height: 100%; margin: 0; }
+        html, body { height: 100%; margin: 0; }
+        body { position: relative; overflow: hidden; }
+        main { height: 100%; }
+        [hidden] { display: none !important; }
         .map-place-pin { position: absolute; transform: translate(-50%, -50%); min-width: 44px; height: 44px;
             padding: 0; border: 0; background: transparent; cursor: pointer; font: 700 14px system-ui, sans-serif; }
         .map-place-pin span { display: grid; place-items: center; box-sizing: border-box; min-width: 22px; width: max-content;
@@ -51,10 +54,38 @@ if ($geocodingMode === 'browser') $pinData['candidates'] = laborMapBrowserGeocod
         .map-place-pin[aria-pressed="true"] { z-index: 1; }
         .map-place-pin[aria-pressed="true"] span, .map-place-pin:hover span { color: #111; background: #cee84f; }
         .map-place-pin:focus-visible { outline: 2px solid #430086; outline-offset: -3px; border-radius: 50%; }
+        .map-pin-tooltip {
+            position: absolute;
+            z-index: 20;
+            box-sizing: border-box;
+            width: max-content;
+            max-width: min(16.5rem, calc(100% - 16px));
+            padding: .42rem .62rem;
+            border: 1px solid #111;
+            border-inline-start: 3px solid #cee84f;
+            outline: 1px solid rgba(255, 255, 255, .85);
+            background: #111;
+            color: #fff;
+            font: 650 .8125rem/1.38 Pretendard, system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+            letter-spacing: -.015em;
+            pointer-events: none;
+            user-select: none;
+            overflow-wrap: anywhere;
+            word-break: keep-all;
+        }
+        .map-pin-tooltip-line + .map-pin-tooltip-line { margin-top: .18rem; }
+        .map-pin-tooltip-more {
+            margin-top: .28rem;
+            padding-top: .24rem;
+            border-top: 1px solid rgba(255, 255, 255, .28);
+            font-size: .75rem;
+            font-weight: 750;
+        }
     </style>
 </head>
 <body>
 <main id="google-region" data-map-source="<?php echo publicEscape($apiSource); ?>" aria-label="지역별 노동인권 기관 Google 지도"></main>
+<div class="map-pin-tooltip" id="google-pin-tooltip" aria-hidden="true" hidden></div>
 <script type="application/json" id="google-regional-points"><?php
     echo json_encode($pinData, JSON_HEX_TAG | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 ?></script>

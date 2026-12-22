@@ -2,6 +2,15 @@
     'use strict';
 
     const container = document.getElementById('google-region');
+    let tooltip = document.getElementById('google-pin-tooltip');
+    if (!tooltip && document.body) {
+        tooltip = document.createElement('div');
+        tooltip.id = 'google-pin-tooltip';
+        tooltip.className = 'map-pin-tooltip';
+        tooltip.setAttribute('aria-hidden', 'true');
+        tooltip.hidden = true;
+        document.body.append(tooltip);
+    }
     const { areas, pins, candidates = {} } = JSON.parse(document.getElementById('google-regional-points').textContent);
     const locations = { ...pins, ...candidates };
     const pinCount = Object.keys(locations).length;
@@ -20,6 +29,99 @@
     let cameraChosen = false;
     let cancelPendingZoom = null;
     let focusAfterZoomId = null;
+    let tooltipKey = null;
+    let escapedKey = null;
+    let suppressFocusTooltip = false;
+    let lastMousePoint = null;
+    let isPointerDown = false;
+    let isMapDragging = false;
+    const buttonMeta = new WeakMap();
+
+    function rememberMouse(event) {
+        if (event?.pointerType !== 'mouse') return;
+        if (event.type !== 'pointerdown' && (event.buttons ?? 0) === 0) {
+            isPointerDown = false;
+            isMapDragging = false;
+        }
+        if (Number.isFinite(event.clientX) && Number.isFinite(event.clientY)) {
+            lastMousePoint = { x: event.clientX, y: event.clientY };
+        }
+    }
+
+    function hideTooltip() {
+        tooltipKey = null;
+        if (!tooltip) return;
+        tooltip.hidden = true;
+        tooltip.removeAttribute('data-placement');
+    }
+
+    function dismissByEscape() {
+        if (tooltipKey) escapedKey = tooltipKey;
+        hideTooltip();
+    }
+
+    function syncTooltipAfterDraw(buttons) {
+        if (!tooltip || isPointerDown || isMapDragging) {
+            hideTooltip();
+            return;
+        }
+        const active = document.activeElement;
+        const activeMeta = active?.classList?.contains('map-place-pin') ? buttonMeta.get(active) : null;
+        if (lastMousePoint && typeof document.elementFromPoint === 'function') {
+            const hitBtn = document.elementFromPoint(lastMousePoint.x, lastMousePoint.y)?.closest?.('.map-place-pin');
+            const meta = hitBtn ? buttonMeta.get(hitBtn) : null;
+            if (meta && buttons.get(meta.key) === hitBtn) {
+                if (escapedKey === meta.key) hideTooltip();
+                else showTooltip(meta.key, meta.ids, hitBtn);
+                return;
+            }
+            if (escapedKey && escapedKey !== activeMeta?.key) escapedKey = null;
+        } else if (tooltipKey && typeof document.elementFromPoint !== 'function') {
+            const existing = buttons.get(tooltipKey);
+            const meta = existing ? buttonMeta.get(existing) : null;
+            if (meta && escapedKey !== tooltipKey) {
+                showTooltip(meta.key, meta.ids, existing);
+                return;
+            }
+        }
+        if (!suppressFocusTooltip && activeMeta && active.matches?.(':focus-visible')
+            && buttons.get(activeMeta.key) === active && escapedKey !== activeMeta.key) {
+            showTooltip(activeMeta.key, activeMeta.ids, active);
+            return;
+        }
+        hideTooltip();
+    }
+
+    function showTooltip(key, ids, button) {
+        if (!tooltip || !button) return;
+        const names = ids.map(id => pins[id]?.name).filter(Boolean);
+        const rendered = window.fillMapPinTooltip(tooltip, names);
+        if (!rendered.total) {
+            hideTooltip();
+            return;
+        }
+        tooltipKey = key;
+        tooltip.style.left = '0px';
+        tooltip.style.top = '0px';
+        tooltip.hidden = false;
+        const hostRect = container.getBoundingClientRect?.();
+        const btnRect = button.getBoundingClientRect?.();
+        if (hostRect && btnRect && hostRect.width > 0 && hostRect.height > 0) {
+            const anchor = {
+                x: (btnRect.left + btnRect.right) / 2 - hostRect.left,
+                y: (btnRect.top + btnRect.bottom) / 2 - hostRect.top,
+                offset: ids.length > 1 ? 20 : 16,
+            };
+            const pos = window.positionMapPinTooltip(
+                anchor,
+                { width: tooltip.offsetWidth || 0, height: tooltip.offsetHeight || 0 },
+                { width: hostRect.width, height: hostRect.height }
+            );
+            tooltip.style.left = pos.left + 'px';
+            tooltip.style.top = pos.top + 'px';
+            tooltip.dataset.placement = pos.placement;
+        }
+    }
 
     const browserLookup = window.createBrowserMapGeocoder?.({ candidates, areas, report, onPoint: (id, point) => {
         const { name, region, office, officeOnly } = candidates[id];
@@ -35,15 +137,63 @@
         cameraChosen = true;
         if (state.camera === 'pin' && !pins[state.selected]) state.camera = null;
     };
-    container.addEventListener('pointerdown', keepCamera, true);
+    container.addEventListener('pointerdown', event => {
+        if (event.pointerType === 'mouse') {
+            rememberMouse(event);
+            isPointerDown = true;
+        } else {
+            lastMousePoint = null;
+        }
+        hideTooltip();
+        keepCamera();
+    }, true);
+    container.addEventListener('pointermove', rememberMouse, { capture: true, passive: true });
+    container.addEventListener('touchstart', () => {
+        lastMousePoint = null;
+        hideTooltip();
+    }, { capture: true, passive: true });
+    const clearPointer = () => {
+        isPointerDown = false;
+        isMapDragging = false;
+        lastMousePoint = null;
+        escapedKey = null;
+        hideTooltip();
+    };
+    container.addEventListener('pointerleave', clearPointer);
+    document.documentElement?.addEventListener?.('pointerleave', clearPointer);
+    window.addEventListener?.('mouseout', event => {
+        if (!event.relatedTarget) clearPointer();
+    });
     container.addEventListener('wheel', () => {
+        hideTooltip();
         cancelPendingZoom?.();
         cancelPendingZoom = null;
         keepCamera();
     }, { capture: true, passive: true });
     container.addEventListener('keydown', event => {
-        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', '+', '-', '=', 'Enter', ' '].includes(event.key)) keepCamera();
+        if (event.key === 'Escape') {
+            dismissByEscape();
+            return;
+        }
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', '+', '-', '=', 'Enter', ' '].includes(event.key)) {
+            hideTooltip();
+            keepCamera();
+        }
     }, true);
+    window.addEventListener?.('pointerup', event => {
+        if (event?.pointerType === 'mouse') {
+            isPointerDown = false;
+            isMapDragging = false;
+        }
+    }, true);
+    window.addEventListener?.('pointercancel', () => {
+        isPointerDown = false;
+        isMapDragging = false;
+    }, true);
+    document.addEventListener?.('keydown', event => {
+        if (event.key === 'Escape') dismissByEscape();
+    });
+    window.addEventListener?.('blur', clearPointer);
 
     function fail() {
         failed = true;
@@ -67,6 +217,14 @@
         if (message?.channel !== channel) return;
         if (message.type === 'points') {
             if (!browserLookup) applyGoogleCoordinates(message);
+            return;
+        }
+        if (message.type === 'hide-tooltip') {
+            dismissByEscape();
+            return;
+        }
+        if (message.type === 'leave-map') {
+            clearPointer();
             return;
         }
         const camera = message?.camera ?? null;
@@ -126,7 +284,16 @@
             overlay = createPins();
             overlay.setMap(map);
             google.maps.event.addListenerOnce(map, 'tilesloaded', () => report('ready'));
-            google.maps.event.addListener?.(map, 'idle', () => overlay?.draw());
+            google.maps.event.addListener?.(map, 'idle', () => {
+                isMapDragging = false;
+                overlay?.draw();
+            });
+            google.maps.event.addListener?.(map, 'dragstart', () => {
+                isMapDragging = true;
+                hideTooltip();
+            });
+            google.maps.event.addListener?.(map, 'zoom_changed', () => hideTooltip());
+            google.maps.event.addListener?.(map, 'center_changed', () => hideTooltip());
         }
         const pointIds = state.ids.filter(id => Object.hasOwn(pins, id));
         const selectedPin = pins[state.selected];
@@ -166,6 +333,7 @@
     }
 
     function activateGroup(ids, sourceButton) {
+        hideTooltip();
         if (!ids.length) return;
         if (ids.length === 1) {
             report('pick', { ids });
@@ -267,6 +435,43 @@
                         event.stopPropagation();
                         activateGroup(ids, button);
                     });
+                    button.addEventListener('pointerenter', event => {
+                        rememberMouse(event);
+                        if (event.pointerType !== 'mouse' || (event.buttons ?? 0) !== 0 || isPointerDown || isMapDragging) return;
+                        if (escapedKey && escapedKey !== key) escapedKey = null;
+                        if (escapedKey === key) return;
+                        showTooltip(key, ids, button);
+                    });
+                    button.addEventListener('pointermove', event => {
+                        rememberMouse(event);
+                        if (event.pointerType !== 'mouse' || (event.buttons ?? 0) !== 0 || isPointerDown || isMapDragging) return;
+                        if (escapedKey === key) return;
+                        if (tooltipKey !== key) showTooltip(key, ids, button);
+                    });
+                    button.addEventListener('pointerleave', () => {
+                        if (escapedKey === key) escapedKey = null;
+                        if (tooltipKey === key) hideTooltip();
+                    });
+                    button.addEventListener('pointerdown', event => {
+                        if (event.pointerType === 'mouse') {
+                            rememberMouse(event);
+                            isPointerDown = true;
+                        } else {
+                            lastMousePoint = null;
+                        }
+                        hideTooltip();
+                    });
+                    button.addEventListener('focus', () => {
+                        if (suppressFocusTooltip || !button.matches?.(':focus-visible')) return;
+                        if (escapedKey && escapedKey !== key) escapedKey = null;
+                        if (escapedKey === key) return;
+                        showTooltip(key, ids, button);
+                    });
+                    button.addEventListener('blur', () => {
+                        if (escapedKey === key) escapedKey = null;
+                        if (tooltipKey === key) hideTooltip();
+                    });
+                    buttonMeta.set(button, { key, ids });
                     buttons.set(key, button);
                     layer.element.append(button);
                 }
@@ -283,11 +488,19 @@
                     buttons.delete(key);
                 }
             }
+            let restoredFocus = false;
             if (focusAfterZoomId && (removedFocused || document.activeElement === document.body)) {
                 const target = buttons.get(focusAfterZoomId)
                     ?? Array.from(buttons.entries()).find(([key]) => key.split('|').includes(focusAfterZoomId))?.[1];
-                target?.focus({ preventScroll: true });
-                focusAfterZoomId = null;
+                restoredFocus = Boolean(target);
+                suppressFocusTooltip = true;
+                try { target?.focus({ preventScroll: true }); }
+                finally { focusAfterZoomId = null; }
+            }
+            try {
+                syncTooltipAfterDraw(buttons);
+            } finally {
+                if (restoredFocus) suppressFocusTooltip = false;
             }
         };
         return layer;
