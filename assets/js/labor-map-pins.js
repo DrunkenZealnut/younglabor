@@ -74,8 +74,8 @@
         const visitCount = pins.length - officeCount;
         const kind = officeCount ? (visitCount ? 'mixed' : 'office') : 'visit';
         if (pins.length === 1) {
-            const [{ name, office, accuracy, google }] = pins;
-            const place = office ? ' 사무실 주소 · 방문 전 전화 확인' : ' 방문 장소';
+            const [{ name, office, officeOnly, accuracy, google }] = pins;
+            const place = office ? (officeOnly ? ' 사무실 주소 · 방문 전 확인' : ' 사무실 주소 · 방문 전 전화 확인') : ' 방문 장소';
             const precision = accuracy === 'complex' ? '단지 위치' : accuracy ? '건물 위치' : '';
             return { kind, label: name + place + (precision ? ' · ' + (google ? 'Google 주소 ' : '') + precision : '') };
         }

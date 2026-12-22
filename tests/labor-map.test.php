@@ -74,11 +74,21 @@ $assert(laborMapPublicOrganization(array_replace($officeCandidate, ['topics' => 
     '사무실 유형에는 상담 분야를 지정할 수 없습니다.');
 $assert(laborMapPublicOrganization(array_replace($officeCandidate, ['visit' => 'confirmed', 'address' => '검증로 3']), $regions) === null,
     '사무실 유형에는 방문 확인을 지정할 수 없습니다.');
-$officeData = ['region' => '11', 'address' => '서울특별시 종로구 검증로 3', 'source' => 'https://example.org/office',
-    'visit' => 'consult', 'visitSource' => 'https://example.org/visit', 'placeId' => 'SyntheticPlace', 'accuracy' => 'building'];
+$officeAddress = '서울특별시 종로구 검증로 3';
+$officeData = ['region' => '11', 'address' => $officeAddress, 'source' => 'https://example.org/office',
+    'visit' => 'consult', 'visitSource' => 'https://example.org/visit', 'placeId' => 'SyntheticPlace',
+    'addressHash' => hash('sha256', $officeAddress), 'accuracy' => 'building'];
 $officeData = laborMapOffices([$officeEntry], [$officeEntry['id'] => $officeData]);
-$assert(!isset($officeData[$officeEntry['id']]['visit']) && !isset($officeData[$officeEntry['id']]['placeId']),
-    '사무실 유형은 방문 유형과 브라우저 조회용 장소 ID를 가져오지 않습니다.');
+$assert(!isset($officeData[$officeEntry['id']]['visit'])
+    && ($officeData[$officeEntry['id']]['placeId'] ?? null) === 'SyntheticPlace'
+    && ($officeData[$officeEntry['id']]['accuracy'] ?? null) === 'building',
+    '사무실 유형은 방문 유형을 가져오지 않되 검수된 주소 체크섬이 일치하는 장소 ID는 허용합니다.');
+$staleHashOffice = laborMapOffices([$officeEntry], [$officeEntry['id'] => [
+    'region' => '11', 'address' => $officeAddress, 'source' => 'https://example.org/office',
+    'placeId' => 'SyntheticPlace', 'addressHash' => hash('sha256', $officeAddress . ' 변경'), 'accuracy' => 'building',
+]]);
+$assert(!isset($staleHashOffice[$officeEntry['id']]['placeId']),
+    '사무실 주소와 체크섬이 일치하지 않는 장소 ID는 무시해야 합니다.');
 $entry = $officeEntry;
 $initial = laborMapInitialFilters([], $regions);
 $geocoding = [];
@@ -151,7 +161,7 @@ preg_match_all('~data-entry="([^"]+)"~', $embedDefault, $embedEntries);
 $assert(count($embedEntries[1]) === 302 && count(array_unique($embedEntries[1])) === 302,
     '공개 임베드에 중복 없이 302개 기관이 렌더링되어야 합니다.');
 preg_match_all('~data-map-office="([^"]+)"~', $embedDefault, $embedOffices);
-$assert(count($embedOffices[1]) === 133, '공개 임베드에 사무실 주소 표시 대상 133곳이 포함되어야 합니다.');
+$assert(count($embedOffices[1]) === 136, '공개 임베드에 사무실 주소 표시 대상 136곳이 포함되어야 합니다.');
 preg_match_all('~data-map-visit-confirmed~', $embedDefault, $embedVisits);
 $assert(count($embedVisits[0]) === 136, '공개 임베드에 방문 확인 136곳(기본 125 + 검수 11)이 반영되어야 합니다.');
 preg_match_all('~data-map-pin="([^"]+)"~', $embedDefault, $embedPins);
@@ -217,6 +227,68 @@ $extractCard = static function (string $html, string $id): string {
     $pattern = '~<details class="map-result" data-entry="' . preg_quote($id, '~') . '".*?</details>~s';
     return preg_match($pattern, $html, $match) === 1 ? $match[0] : '';
 };
+
+$googleOnlyOffices = [
+    'YL-31D62E86F4A558' => ['region' => '42', 'placeId' => 'ChIJcWvZLtDlYjURT6331-22TkA', 'officeOnly' => false],
+    'YL-A3AC5A24B5D45D' => ['region' => '43', 'placeId' => 'ChIJi6uzMUSGZDURlaBFTh-U3HA', 'officeOnly' => false],
+    'YL-ABF5B432CB2854' => ['region' => '11', 'placeId' => 'ChIJuZlKNduefDUR6RSemqyknuo', 'officeOnly' => false],
+    'YL-C26209A3BE1D5C' => ['region' => '42', 'placeId' => 'ChIJPzBwV-TlYTURjTW5RFuI064', 'officeOnly' => false],
+    'YL-A1558B5A508C52' => ['region' => '43', 'placeId' => 'ChIJbclErYe-ZDURIpQ_FhWeJ2A', 'officeOnly' => true],
+    'HB-260000-98' => ['region' => '11', 'placeId' => 'ChIJOSAGiOaefDUR8f8Ba-S8-5I', 'officeOnly' => true],
+];
+$assert(array_intersect(array_keys($googleOnlyOffices), $embedPins[1]) === []
+    && array_intersect(array_keys($googleOnlyOffices), $fullMapPins[1]) === [],
+    '신규 Google 전용 사무실 6곳은 자체 SVG·공개 임베드 핀에 절대 포함되지 않아야 합니다.');
+
+$renderFullMapWithGoogle = static function (array $query): string {
+    global $site, $theme;
+    $_GET = $query;
+    putenv('LABOR_MAP_GOOGLE_ENABLED=1');
+    putenv('LABOR_MAP_GOOGLE_BROWSER_KEY=mock-browser-key');
+    putenv('LABOR_MAP_GOOGLE_BROWSER_GEOCODING_ENABLED=1');
+    putenv('LABOR_MAP_GOOGLE_BROWSER_GEOCODING_KEY=mock-browser-geocode-key');
+    $embedded = false;
+    ob_start();
+    require __DIR__ . '/../map/index.php';
+    return (string) ob_get_clean();
+};
+$fullMapGoogle = $renderFullMapWithGoogle([]);
+putenv('LABOR_MAP_GOOGLE_BROWSER_GEOCODING_ENABLED=0');
+putenv('LABOR_MAP_GOOGLE_BROWSER_GEOCODING_KEY=');
+preg_match_all('~data-map-google-pin~', $fullMapGoogle, $googlePinCards);
+$assert(count($googlePinCards[0]) === 42, 'Google 브라우저 조회 활성화 시 총 42곳(방문 36 + 사무실 6)이 후보로 표시되어야 합니다.');
+foreach ($googleOnlyOffices as $id => $meta) {
+    $card = $extractCard($fullMapGoogle, $id);
+    $assert($card !== '' && str_contains($card, 'data-map-google-pin')
+        && str_contains($card, 'data-map-office="' . $meta['region'] . '"')
+        && !str_contains($card, 'data-map-visit-confirmed'),
+        "Google 지역 지도 활성화 시 신규 사무실 6곳은 Google 사무실 후보이며 방문 확인에서 제외되어야 합니다: $id");
+    $expectedLabel = $meta['officeOnly'] ? '사무실 주소 · 방문 전 확인' : '사무실 주소 · 방문 전 전화 확인';
+    $assert(str_contains($card, $expectedLabel), "사무실 표시 문구가 유형과 일치해야 합니다: $id");
+    if ($meta['officeOnly']) {
+        $assert(str_contains($card, 'data-map-office-only'), "한비넷 사무실은 officeOnly 속성이 있어야 합니다: $id");
+    }
+    $embedCard = $extractCard($embedDefault, $id);
+    $assert($embedCard !== '' && !str_contains($embedCard, 'data-map-google-pin')
+        && !str_contains($embedCard, 'data-map-show-location'),
+        "공개 임베드에는 Google 전용 사무실 핀이나 위치 보기 버튼이 노출되지 않아야 합니다: $id");
+}
+$eumseongGoogleCard = $extractCard($fullMapGoogle, 'YL-A1558B5A508C52');
+$assert(str_contains($eumseongGoogleCard, '무극로292번길 22, 1층') && !str_contains($eumseongGoogleCard, 'tel:')
+    && !str_contains($eumseongGoogleCard, '길찾기') && !str_contains($eumseongGoogleCard, '기관 공식 안내')
+    && !str_contains($eumseongGoogleCard, 'data-map-visit-confirmed')
+    && preg_match('~data-map-show-location[^>]*hidden~', $eumseongGoogleCard) === 1,
+    '음성은 Google 지도 활성화 시에도 전화·길찾기·방문 확인을 비노출로 보존하고 위치 보기 버튼은 조회 전 숨겨야 합니다.');
+$yeongdeungpoGoogleCard = $extractCard($fullMapGoogle, 'HB-260000-98');
+$assert(str_contains($yeongdeungpoGoogleCard, '국회대로44길 10, 서울시노동자복지관 4층')
+    && str_contains($yeongdeungpoGoogleCard, 'tel:0269254349') && !str_contains($yeongdeungpoGoogleCard, '길찾기'),
+    '서울노동권익센터 영등포 사무소(HB-260000-98)는 사무실 주소와 대표전화를 유지하고 방문 확인에서 제외되어야 합니다.');
+foreach (['YL-CFF1EE2C77D251', 'YL-DEFD80A634DE57', 'HB-260000-13'] as $pendingId) {
+    $pendingCard = $extractCard($fullMapGoogle, $pendingId);
+    $assert($pendingCard !== '' && !str_contains($pendingCard, 'data-map-google-pin')
+        && !in_array($pendingId, $fullMapPins[1], true),
+        "보류 3곳은 공개 핀과 Google 전용 후보 모두에서 제외되어야 합니다: $pendingId");
+}
 
 $dongbusanCard = $extractCard($embedDefault, 'YL-44ECF1E232BD53');
 $assert($dongbusanCard !== '' && str_contains($dongbusanCard, 'data-map-visit-confirmed')

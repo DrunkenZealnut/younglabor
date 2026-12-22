@@ -162,7 +162,9 @@ class ReviewedOfficeTest(unittest.TestCase):
             offices = exporter.export_offices(path, catalog, [*rows, rows[6]], stats)
             self.assertEqual(offices, {
                 "office": {"region": "11", "address": rows[0]["office_address"], "source": rows[0]["source_url"],
-                           "placeId": "SyntheticOfficePlace", "accuracy": "building"},
+                           "placeId": "SyntheticOfficePlace",
+                           "addressHash": exporter.address_hash(rows[0]["office_address"]),
+                           "accuracy": "building"},
                 "list-only": {"region": "11", "address": rows[1]["office_address"], "source": rows[1]["source_url"]},
             })
             self.assertEqual(stats["office_duplicate_ids"], 1)
@@ -420,6 +422,65 @@ class HanbinetTest(unittest.TestCase):
         self.assertEqual(self.offices[organization_id]["address"], address)
         self.assertNotIn("point", self.offices[organization_id])
         self.assertNotIn("visit", self.offices[organization_id])
+        self.assertNotIn("placeId", self.offices[organization_id])
+
+    def test_hanbinet_google_place_ids_export_for_eumseong_and_yeongdeungpo_without_public_points(self):
+        eumseong_id = "YL-A1558B5A508C52"
+        eumseong_addr = "충북 음성군 금왕읍 무극로292번길 22, 1층"
+        self.snapshot[eumseong_id] = {"name": "음성노동인권센터", "branch": "", "office_address": eumseong_addr, "visit_address": ""}
+        eumseong_review = {
+            **self.review, "row": "47", "id": eumseong_id, "status": "update", "name": "음성노동인권센터",
+            "office_address": eumseong_addr, "region": "충청북도",
+            "source_url": "https://xn--9m1by6x7ve.kr/article/3507", "public_phone": "",
+        }
+        eumseong_coord = {
+            "row": "47", "name": "음성노동인권센터", "office_address": eumseong_addr,
+            "latitude": "", "longitude": "", "coordinate_source_url": "", "coordinate_license": "",
+            "precision": "building", "status": "pending",
+            "reason": "2026-12-22 Google Geocoding v4 주소 검증 통과(place_id=ChIJbclErYe-ZDURIpQ_FhWeJ2A, precision=building, /map Google 지역 지도 전용).",
+        }
+        ydp_addr = "서울특별시 영등포구 국회대로44길 10, 서울시노동자복지관 4층"
+        ydp_review = {
+            **self.review, "row": "98", "id": "HB-260000-98", "status": "new",
+            "name": "서울노동권익센터 영등포 사무소", "office_address": ydp_addr, "region": "서울특별시",
+            "source_url": "https://www.labors.or.kr/content/02center/05_01.php", "public_phone": "02-6925-4349",
+        }
+        ydp_coord = {
+            "row": "98", "name": "서울노동권익센터 영등포 사무소", "office_address": ydp_addr,
+            "latitude": "", "longitude": "", "coordinate_source_url": "", "coordinate_license": "",
+            "precision": "building", "status": "pending",
+            "reason": "2026-12-22 Google Geocoding v4 주소 검증 통과(place_id=ChIJOSAGiOaefDUR8f8Ba-S8-5I, precision=building, /map Google 지역 지도 전용).",
+        }
+        siheung_addr = "경기도 시흥시 마유로 360, 시흥정왕어울림센터 8층"
+        siheung_review = {
+            **self.review, "row": "13", "id": "HB-260000-13", "status": "new",
+            "name": "시흥시노동자지원센터", "office_address": siheung_addr, "region": "경기도",
+            "source_url": "https://www.siheung.go.kr/economy/contents.do?mId=0215000000", "public_phone": "",
+        }
+        siheung_coord = {
+            "row": "13", "name": "시흥시노동자지원센터", "office_address": siheung_addr,
+            "latitude": "", "longitude": "", "coordinate_source_url": "", "coordinate_license": "",
+            "precision": "", "status": "pending",
+            "reason": "2026-12-22 Google Geocoding v4 주소 불일치(status: address, APPROXIMATE)로 보류 유지.",
+        }
+        self.apply([eumseong_review, ydp_review, siheung_review], [eumseong_coord, ydp_coord, siheung_coord])
+        by_id = {entry["id"]: entry for entry in self.catalog}
+        self.assertEqual((by_id[eumseong_id]["channel"], by_id[eumseong_id]["visit"], by_id[eumseong_id]["phone"]),
+                         ("office", "check", ""))
+        self.assertNotIn("infoUrl", by_id[eumseong_id])
+        self.assertEqual(self.offices[eumseong_id]["placeId"], "ChIJbclErYe-ZDURIpQ_FhWeJ2A")
+        self.assertEqual(self.offices[eumseong_id]["addressHash"], exporter.address_hash(eumseong_addr))
+        self.assertEqual(self.offices[eumseong_id]["accuracy"], "building")
+        self.assertNotIn("point", self.offices[eumseong_id])
+        self.assertNotIn("visit", self.offices[eumseong_id])
+        self.assertEqual(self.offices["HB-260000-98"]["placeId"], "ChIJOSAGiOaefDUR8f8Ba-S8-5I")
+        self.assertEqual(self.offices["HB-260000-98"]["addressHash"], exporter.address_hash(ydp_addr))
+        self.assertEqual(self.offices["HB-260000-98"]["accuracy"], "building")
+        self.assertNotIn("point", self.offices["HB-260000-98"])
+        self.assertNotIn("placeId", self.offices["HB-260000-13"])
+        self.assertEqual(self.stats["hanbinet_place_ids"], 2)
+        self.assertIsNone(exporter.hanbinet_place({**ydp_coord, "latitude": "37.52"}, ydp_addr))
+        self.assertIsNone(exporter.hanbinet_place({**ydp_coord, "precision": "complex"}, ydp_addr))
 
     def test_2026_precedence_and_separate_row_numbers_for_reverified_2024_entries(self):
         current = [{**self.review, "row": "120"}, {**self.review, "row": "129", "name": "범위 밖 메모"},

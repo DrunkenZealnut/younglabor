@@ -58,6 +58,84 @@ test('office precision cannot be weaker than the reviewed building and cannot pr
     assert.equal(validateGeocoderResults([rooftop], { ...office, accuracy: 'complex' }, area).accuracy, 'complex');
 });
 
+test('validates all six reviewed Google-only office Place IDs across Gangwon, Chungbuk and Seoul', () => {
+    const cases = [
+        {
+            candidate: {
+                placeId: 'ChIJcWvZLtDlYjURT6331-22TkA', accuracy: 'building', office: true,
+                provinces: ['강원특별자치도', '강원', '강원도'],
+                address: { road: '효자로', number: '116', district: '춘천시' },
+            },
+            area: { south: 37.0, north: 38.7, west: 127.0, east: 129.4 },
+            formatted_address: '대한민국 강원특별자치도 춘천시 효자로 116',
+            lat: 37.8732, lng: 127.7351,
+        },
+        {
+            candidate: {
+                placeId: 'ChIJi6uzMUSGZDURlaBFTh-U3HA', accuracy: 'building', office: true,
+                provinces: ['충청북도', '충북'],
+                address: { road: '삼원로', number: '90', district: '충주시' },
+            },
+            area: { south: 36.0, north: 37.3, west: 127.2, east: 128.7 },
+            formatted_address: '대한민국 충청북도 충주시 삼원로 90',
+            lat: 36.9765, lng: 127.9312,
+        },
+        {
+            candidate: {
+                placeId: 'ChIJuZlKNduefDUR6RSemqyknuo', accuracy: 'building', office: true,
+                provinces: ['서울특별시', '서울', '서울시'],
+                address: { road: '선유로54길', number: '17', district: '영등포구' },
+            },
+            area: { south: 37.4, north: 37.75, west: 126.75, east: 127.2 },
+            formatted_address: '대한민국 서울특별시 영등포구 선유로54길 17',
+            lat: 37.5378, lng: 126.8935,
+        },
+        {
+            candidate: {
+                placeId: 'ChIJPzBwV-TlYTURjTW5RFuI064', accuracy: 'building', office: true,
+                provinces: ['강원특별자치도', '강원', '강원도'],
+                address: { road: '옥가로19번길', number: '26', district: '강릉시' },
+            },
+            area: { south: 37.0, north: 38.7, west: 127.0, east: 129.4 },
+            formatted_address: '대한민국 강원특별자치도 강릉시 옥가로19번길 26',
+            lat: 37.7595, lng: 128.8969,
+        },
+        {
+            candidate: {
+                placeId: 'ChIJbclErYe-ZDURIpQ_FhWeJ2A', accuracy: 'building', office: true, officeOnly: true,
+                provinces: ['충청북도', '충북'],
+                address: { road: '무극로292번길', number: '22', district: '음성군 금왕읍' },
+            },
+            area: { south: 36.0, north: 37.3, west: 127.2, east: 128.7 },
+            formatted_address: '대한민국 충청북도 음성군 금왕읍 무극로292번길 22',
+            lat: 36.9935, lng: 127.5902,
+        },
+        {
+            candidate: {
+                placeId: 'ChIJOSAGiOaefDUR8f8Ba-S8-5I', accuracy: 'building', office: true, officeOnly: true,
+                provinces: ['서울특별시', '서울', '서울시'],
+                address: { road: '국회대로44길', number: '10', district: '영등포구' },
+            },
+            area: { south: 37.4, north: 37.75, west: 126.75, east: 127.2 },
+            formatted_address: '대한민국 서울특별시 영등포구 국회대로44길 10',
+            lat: 37.5261, lng: 126.9052,
+        },
+    ];
+    for (const item of cases) {
+        const result = {
+            place_id: item.candidate.placeId,
+            formatted_address: item.formatted_address,
+            address_components: [{ short_name: 'KR', types: ['country'] }],
+            geometry: { location_type: 'ROOFTOP', location: { lat: () => item.lat, lng: () => item.lng } },
+            types: ['street_address'],
+        };
+        assert.deepEqual(validateGeocoderResults([result], item.candidate, item.area), {
+            lat: item.lat, lng: item.lng, accuracy: 'building',
+        });
+        assert.equal(validateGeocoderResults([{ ...result, place_id: 'WrongPlaceId' }], item.candidate, item.area), null);
+    }
+});
+
 test('shares an exact Place ID, pauses across regions and resumes pending requests on demand', async t => {
     t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 0 });
     const requests = [];

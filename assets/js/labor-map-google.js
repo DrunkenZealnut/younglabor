@@ -22,8 +22,8 @@
     let focusAfterZoomId = null;
 
     const browserLookup = window.createBrowserMapGeocoder?.({ candidates, areas, report, onPoint: (id, point) => {
-        const { name, region, office } = candidates[id];
-        if (point) pins[id] = { name, region, office, ...point };
+        const { name, region, office, officeOnly } = candidates[id];
+        if (point) pins[id] = { name, region, office, ...(officeOnly ? { officeOnly } : {}), ...point };
         else delete pins[id];
         if (api && state.region === region) {
             try { updateMap(true); } catch { fail(); }

@@ -59,6 +59,7 @@
             topics: topics.split(' ').filter(Boolean), lat: Number(lat), lon: Number(lon),
             visitConfirmed: element.hasAttribute('data-map-visit-confirmed'),
             officeRegion: element.dataset.mapOffice,
+            officeOnly: element.hasAttribute('data-map-office-only'),
             googlePin: element.hasAttribute('data-map-google-pin') };
     }
     const entries = Array.from(list.querySelectorAll('[data-entry]'), readEntry);
@@ -347,6 +348,7 @@
                 : null;
             const { kind, label } = window.describeMapPinGroup(group.map(({ id: member }) => ({
                 name: entriesById.get(member).name, office: Boolean(entriesById.get(member).officeRegion),
+                officeOnly: entriesById.get(member).officeOnly,
                 accuracy: pins.get(member).dataset.pinAccuracy,
             })), zoomPlan ? { canZoom: zoomPlan.action === 'zoom', sameLocation: !zoomPlan.distinct } : undefined);
             pin.dataset.pinKind = kind;
