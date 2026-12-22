@@ -123,6 +123,7 @@ Provides global helpers: `env()`, `url()`, `isLocal()`, `isProduction()`, `detec
 ### URL Rewriting (`.htaccess`)
 
 - Extensionless URLs: `/about` → `about.php` (existing-file fallback)
+- http → https: Cloudflare의 `CF-Visitor`가 `http`인 GET·HEAD만 301(헤더 없으면 그대로). `admin/.htaccess`는 루트 규칙을 물려받지 않아 같은 규칙을 따로 둔다 — 두 곳을 함께 고친다. `%{HTTPS}`·포트로 판단하거나 `no-store`를 빼면 무한 반복이 생길 수 있다. Test: `tests/https-redirect.test.sh`(실제 Apache), `tests/deploy-safety.test.php`
 
 ### API Response Convention
 
