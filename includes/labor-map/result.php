@@ -1,7 +1,19 @@
 <?php
 $locality = implode('·', array_map(static fn ($region) => $regions[$region]['label'], $entry['regions'])) ?: '전국';
 $areaText = implode(' ', array_map(static fn ($region) => $regions[$region]['name'] . ' ' . $regions[$region]['label'], $entry['regions'])) ?: '전국';
-$regionAliases = ['42' => '강원도', '45' => '전라북도', '49' => '제주도'];
+$regionAliases = [
+    '11' => '서울시',
+    '26' => '부산시',
+    '27' => '대구시',
+    '28' => '인천시',
+    '29' => '광주시',
+    '30' => '대전시',
+    '31' => '울산시',
+    '42' => '강원도',
+    '45' => '전라북도',
+    '49' => '제주도',
+    '50' => '세종시',
+];
 $aliases = array_intersect_key($regionAliases, array_flip($entry['regions']));
 $canVisit = $entry['visit'] === 'confirmed';
 $office = $offices[$entry['id']] ?? null;

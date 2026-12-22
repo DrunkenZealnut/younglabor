@@ -17,7 +17,11 @@ function laborMapTopics(): array
 
 function laborMapRegions(): array
 {
-    return json_decode(file_get_contents(__DIR__ . '/labor-map/regions.json'), true, 512, JSON_THROW_ON_ERROR);
+    static $regions = null;
+    if ($regions === null) {
+        $regions = json_decode(file_get_contents(__DIR__ . '/labor-map/regions.json'), true, 512, JSON_THROW_ON_ERROR);
+    }
+    return $regions;
 }
 
 function laborMapUrl($value): bool

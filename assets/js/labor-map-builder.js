@@ -2,6 +2,7 @@
     'use strict';
 
     const builder = document.querySelector('[data-map-builder]');
+    if (!builder) return;
     const find = selector => builder.querySelector(selector);
     const format = find('#embed-format');
     const code = find('#embed-code');
@@ -13,7 +14,7 @@
     const inputs = ['region', 'topic', 'view'].map(name => [name, find('#embed-' + name)]);
 
     function address(base) {
-        const url = new URL(base);
+        const url = new URL(base, window.location.href);
         for (const [name, select] of inputs) {
             if (select.value && Array.from(select.options).some(option => option.value === select.value)) {
                 url.searchParams.set(name, select.value);

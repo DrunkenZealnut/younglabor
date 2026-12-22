@@ -359,4 +359,53 @@ $assert(laborMapProject(36.35225, 127.38651) !== laborMapProject(36.35232, 127.3
     '가까운 서로 다른 건물은 SVG 투영 좌표에서 구분되어야 합니다.');
 $assert(laborMapProject(33.4996, 126.5312) === laborMapProject(33.4996, 126.5312),
     '같은 좌표는 동일한 SVG 투영 좌표를 유지해야 합니다.');
+
+// H1: 8개 시 별칭(○○시)이 모든 해당 지역 기관의 data-search에 포함되어 지역 선택 결과를 빠짐없이 포함한다.
+$cityAliases = [
+    '11' => '서울시', '26' => '부산시', '27' => '대구시', '28' => '인천시',
+    '29' => '광주시', '30' => '대전시', '31' => '울산시', '50' => '세종시',
+];
+preg_match_all('~<details class="map-result"[^>]*data-entry="([^"]+)"[^>]*data-search="([^"]+)"[^>]*data-regions="([^"]*)"~s', $fullMapDefault, $cardRows, PREG_SET_ORDER);
+foreach ($cityAliases as $code => $alias) {
+    $matchedRegion = 0;
+    foreach ($cardRows as $row) {
+        $entryRegions = array_filter(explode(' ', $row[3]));
+        if (!in_array((string) $code, $entryRegions, true)) continue;
+        $matchedRegion++;
+        $assert(str_contains($row[2], $alias), "{$alias} 별칭이 기관 data-search에 포함되어야 합니다: {$row[1]}");
+    }
+    $assert($matchedRegion > 0, "{$alias}({$code}) 지역 기관이 렌더링되어야 합니다.");
+}
+
+// M1: 지역 이름표가 핀보다 먼저 그려지고 스케일 래퍼를 가져 확대 시 핀 클릭을 가로채지 않아야 한다.
+$labelsPos = strpos($fullMapDefault, '<g class="map-region-labels">');
+$firstPinPos = strpos($fullMapDefault, '<g class="map-pin"');
+$assert($labelsPos !== false && $firstPinPos !== false && $labelsPos < $firstPinPos,
+    '지역 이름표는 핀보다 먼저 그려져 핀이 항상 위에 표시되어야 합니다.');
+$assert(str_contains($fullMapDefault, 'data-map-region-symbol'),
+    '지역 이름표는 확대 역보정용 래퍼(data-map-region-symbol)를 가져야 합니다.');
+
+// H2/M2: SVG 핀 포커스 시 확대되는 기본 outline을 끄고 역보정되는 핀 기호 안의 별도 포커스 고리를 그려야 한다.
+$assert(!str_contains($mapCss, ', g[tabindex]'),
+    '확대 배율을 따라 커지는 g[tabindex]:focus-visible outline 규칙을 SVG 핀에 적용하지 않아야 합니다.');
+$assert(str_contains($mapCss, '.labor-map :is(.map-region-button, .map-pin)[tabindex]:is(:focus, :focus-visible) { outline: none; }')
+    && str_contains($mapCss, '.map-pin:focus-visible .map-pin-focus')
+    && str_contains($fullMapDefault, 'class="map-pin-focus"'),
+    'SVG 핀의 기본 outline은 끄고 역보정되는 기호 안의 별도 포커스 고리(map-pin-focus)를 제공해야 합니다.');
+$assert(str_contains($mapCss, '.map-geography[data-zoomed][data-multi-touch] { touch-action: none; }'),
+    '두 손가락 터치 중에는 브라우저 세로 스크롤이 지도 이동을 가로채지 않아야 합니다.');
+
+// L6: /map?region=11은 지도를 펼치고, /map?region=11&view=list는 목록 보기를 존중해야 한다.
+$fullMapRegionDefault = $renderFullMap(['region' => '11']);
+$fullMapRegionList = $renderFullMap(['region' => '11', 'view' => 'list']);
+putenv('LABOR_MAP_GOOGLE_ENABLED=1');
+$assert(!str_contains($fullMapRegionDefault, 'data-list-view'), '/map?region=11은 기본값으로 지도를 펼쳐야 합니다.');
+$assert(str_contains($fullMapRegionList, 'data-list-view'), '/map?region=11&view=list는 명시된 목록 보기를 유지해야 합니다.');
+
+// 묶음 우선 표시 UI가 전체 지도와 임베드 모두에 렌더링되고 임베드의 Google 비노출 제약을 유지한다.
+foreach (['전체 지도' => $fullMapDefault, '공개 임베드' => $embedDefault] as $surface => $html) {
+    $assert(str_contains($html, 'data-map-cluster-banner') && str_contains($html, 'data-map-cluster-dock')
+        && str_contains($html, 'data-map-cluster-clear'),
+        "$surface 에 묶음 우선 표시 배너·모바일 안내 바·복귀 버튼이 있어야 합니다.");
+}
 echo "노동인권 지도 공개 목록 검증 통과 (" . count($catalog) . "곳, 공개 좌표 " . count($embedPins[1]) . "곳)\n";
