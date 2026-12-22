@@ -8802,6 +8802,25 @@
   },
   {
     "public": true,
+    "id": "HB-260000-60",
+    "name": "우리동네노동권찾기",
+    "regions": [
+      "11"
+    ],
+    "category": "노동인권단체",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "02-6081-1700",
+    "infoUrl": "https://udong.org/",
+    "sources": [
+      "https://udong.org/"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
     "id": "HB-260000-61",
     "name": "강서양천민중의집",
     "regions": [
