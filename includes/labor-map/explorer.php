@@ -6,6 +6,7 @@ $embedded = $embedded ?? false;
 $externalTarget = $embedded ? ' target="_blank" rel="noopener noreferrer"' : ' rel="noreferrer"';
 $reviewedOffices = laborMapOffices($baseline);
 [$catalog, $offices] = laborMapWithReviewedVisits($baseline, $reviewedOffices);
+$catalog = laborMapWithSigungu($catalog, $offices);
 $catalog = array_filter($catalog, static fn ($entry) => $entry['channel'] !== 'office' || isset($offices[$entry['id']]));
 $resultLabel = in_array('office', array_column($catalog, 'channel'), true) ? '기관' : '상담·신고처';
 $googleAvailable = !$embedded && ($googleAvailable ?? false);
@@ -20,7 +21,8 @@ $escape = 'publicEscape';
 $counts = array_fill_keys(array_keys($regions), 0);
 $initialCount = 0;
 $national = [];
-$initialScope = ($regions[$initial['region']]['name'] ?? '전국') . ' · ' . ($topics[$initial['topic']] ?? '모든 상황');
+$initialSigungu = $initial['sigungu'] ?? '';
+$initialScope = trim(($regions[$initial['region']]['name'] ?? '전국') . ' ' . $initialSigungu) . ' · ' . ($topics[$initial['topic']] ?? '모든 상황');
 $hasOsmPoints = false;
 $hasOverturePoints = false;
 $hasOvertureBuildings = false;
@@ -46,7 +48,7 @@ foreach ($catalog as $entry) {
 }
 ?>
 <section class="container map-explorer" aria-label="노동인권 기관 찾기" data-map-explorer data-result-label="<?php echo $resultLabel; ?>"
-    data-region="<?php echo $escape($initial['region']); ?>" data-topic="<?php echo $escape($initial['topic']); ?>"
+    data-region="<?php echo $escape($initial['region']); ?>" data-sigungu="<?php echo $escape($initialSigungu); ?>" data-topic="<?php echo $escape($initial['topic']); ?>"
     data-view="<?php echo $escape($initial['view']); ?>"<?php if ($embedded): ?> data-embedded<?php endif; ?>>
     <div class="map-filters" data-map-control>
         <div class="map-search-line">
@@ -85,12 +87,25 @@ foreach ($catalog as $entry) {
     <div class="map-layout"<?php if ($initial['view'] === 'list'): ?> data-list-view<?php endif; ?>>
         <div class="map-visual" id="map-visual">
             <div class="map-panel-heading">
-                <h2 data-map-title tabindex="-1"><?php echo $escape(isset($regions[$initial['region']]) ? $regions[$initial['region']]['label'] . ' 지도' : '전국 지도'); ?></h2>
+                <h2 data-map-title tabindex="-1"><?php echo $escape(isset($regions[$initial['region']]) ? trim($regions[$initial['region']]['label'] . ' ' . $initialSigungu) . ' 지도' : '전국 지도'); ?></h2>
                 <div class="map-camera-actions" data-map-control>
                     <?php if ($geocoding): ?><button class="map-text-button" type="button" data-map-provider hidden>자체 지도 보기</button><?php endif; ?>
                     <button class="map-text-button" type="button" data-map-refit hidden>지역 맞추기</button>
                     <button class="map-text-button" type="button" data-map-reset>전국 보기</button>
                 </div>
+            </div>
+            <div class="map-area-picker" role="group" aria-label="지도에서 볼 지역" data-map-control>
+                <label>시·도
+                    <select data-map-area-region>
+                        <option value="">전국</option>
+                        <?php foreach ($regions as $code => $region): ?>
+                        <option value="<?php echo $escape((string) $code); ?>" data-label="<?php echo $escape($region['name']); ?>"><?php echo $escape($region['name'] . ' ' . $counts[$code] . '곳'); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+                <label>시·군·구
+                    <select data-map-area-sigungu disabled><option value="">시·도 먼저 선택</option></select>
+                </label>
             </div>
             <p class="map-pin-summary" data-map-pin-summary hidden></p>
             <?php if ($googleAvailable): ?>
@@ -224,6 +239,7 @@ foreach ($catalog as $entry) {
                     <?php endif; ?>
                 </div>
                 <p class="map-results-scope" data-map-scope><?php echo $escape($initialScope); ?></p>
+                <p class="map-sigungu-note" data-map-sigungu-note hidden></p>
                 <div class="map-cluster-banner" data-map-cluster-banner hidden>
                     <div class="map-cluster-banner-copy">
                         <strong data-map-cluster-title></strong>

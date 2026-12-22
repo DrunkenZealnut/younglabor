@@ -44,6 +44,25 @@ $assert(array_map('laborMapDensity', [0, 1, 9, 10, 19, 20]) === [0, 1, 1, 2, 2, 
 $assert(laborMapInitialFilters(['region' => ['11'], 'topic' => 'free text', 'view' => 'list', 'key' => 'private'], $regions)
     === ['region' => '', 'topic' => '', 'view' => 'list'], '임베드는 지정된 초기 필터만 허용해야 합니다.');
 
+$sigunguOf = static fn (string $region, string $address): string => laborMapSigungu(['regions' => [$region], 'address' => $address]);
+foreach ([
+    ['11', '서울 중구 정동길 1', '11:중구'], ['26', '부산시 중구 대청로 1', '26:중구'],
+    ['41', '경기도 수원시 영통구 덕영대로 1', '41:수원시'], ['41', '경기 광주시 중앙로 1', '41:광주시'],
+    ['29', '광주시 북구 첨단과기로 1', '29:북구'], ['29', '전남광주통합특별시 북구 첨단과기로 1', '29:북구'],
+    ['46', '전남광주통합특별시 목포시 교육로 1', '46:목포시'], ['27', '대구광역시 달성군 논공읍 1', '27:달성군'],
+    ['50', '세종특별자치시 한누리대로 1', ''], ['11', '서울 양천로 10길 38', ''],
+    ['11', '경기도 광주시 중앙로 1', ''], ['41', '', ''],
+] as [$region, $address, $expected]) {
+    $assert($sigunguOf($region, $address) === $expected, '시·군·구 판정이 다릅니다: ' . $region . ' ' . $address);
+}
+$assert(laborMapSigungu(['regions' => [], 'address' => ''], ['region' => '11', 'address' => '서울 영등포구 선유로 1']) === '11:영등포구',
+    '전국 기관의 사무실도 주소의 시·군·구를 사용합니다.');
+$assert(laborMapInitialFilters(['region' => '41', 'sigungu' => '수원시'], $regions)['sigungu'] === '수원시', '등록된 시·군·구를 엽니다.');
+foreach ([['region' => '11', 'sigungu' => '수원시'], ['sigungu' => '수원시'], ['region' => '41', 'sigungu' => ['수원시']],
+    ['region' => '41', 'sigungu' => '<script>'], ['region' => '50', 'sigungu' => '새롬동']] as $query) {
+    $assert(!isset(laborMapInitialFilters($query, $regions)['sigungu']), '시·도에 없는 시·군·구 값은 무시해야 합니다.');
+}
+
 $candidate = $catalog[0];
 $candidate['public'] = true;
 foreach (['internal_notes', 'private_address', 'personal_phone', 'raw'] as $field) {
