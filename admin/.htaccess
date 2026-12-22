@@ -1,5 +1,14 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
+    # 이 폴더는 루트 .htaccess의 주소 규칙을 물려받지 않아 http → https 규칙을 똑같이 둔다(설명은 루트 참고)
+    <IfModule mod_headers.c>
+        RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+        RewriteCond %{HTTP:CF-Visitor} ^\{\s*"scheme"\s*:\s*"http"\s*\}$
+        RewriteCond %{HTTP_HOST}\ %{THE_REQUEST} ^((?:www\.)?younglabor\.kr)(?::80)?\ [A-Z]+\ (/\S*)\ HTTP/ [NC]
+        RewriteRule ^ https://%1%2 [R=301,L,NE,E=HTTPS_REDIRECT:1]
+        Header always set Cache-Control "no-store" env=HTTPS_REDIRECT
+    </IfModule>
+
     # 하위 설정에서도 /admin과 /admin/의 진입 경로를 보장합니다.
     RewriteOptions AllowNoSlash
     RewriteCond %{REQUEST_FILENAME} -d

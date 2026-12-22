@@ -27,3 +27,22 @@ if (deploymentResultIsSuccessful(['copy.php'], [])) exit(1);
 if (deploymentResultIsSuccessful([], ['old.php'])) exit(1);
 if (strpos($deploySource, '$success = deploymentResultIsSuccessful($errors, $pruneErrors);') === false) exit(1);
 if (strpos($deploySource, 'respond($success, $msg, $success ? 200 : 500') === false) exit(1);
+
+// http → https 규칙: 조건이 하나라도 빠지거나 바뀌면 무한 반복·차단 규칙 변화로 이어질 수 있어 글자 그대로 고정한다.
+// 실제 Apache 동작은 tests/https-redirect.test.sh
+$httpsRedirectRule = static fn (string $pattern): string => implode("\n", [
+    '<IfModule mod_headers.c>',
+    'RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$',
+    'RewriteCond %{HTTP:CF-Visitor} ^\{\s*"scheme"\s*:\s*"http"\s*\}$',
+    'RewriteCond %{HTTP_HOST}\ %{THE_REQUEST} ^((?:www\.)?younglabor\.kr)(?::80)?\ [A-Z]+\ (/\S*)\ HTTP/ [NC]',
+    'RewriteRule ' . $pattern . ' https://%1%2 [R=301,L,NE,E=HTTPS_REDIRECT:1]',
+    'Header always set Cache-Control "no-store" env=HTTPS_REDIRECT',
+    '</IfModule>',
+]);
+foreach (['.htaccess' => '^(?!\.well-known(?:/|$))', 'admin/.htaccess' => '^'] as $file => $pattern) {
+    $rules = preg_replace('/^[ \t]+/m', '', file_get_contents(__DIR__ . '/../' . $file));
+    if (substr_count($rules, $httpsRedirectRule($pattern)) !== 1 || substr_count($rules, 'HTTPS_REDIRECT:1') !== 1) {
+        fwrite(STDERR, "$file: http → https 규칙이 없거나 바뀌었습니다.\n");
+        exit(1);
+    }
+}
