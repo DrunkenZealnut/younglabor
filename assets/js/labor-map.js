@@ -198,7 +198,6 @@
     let tooltipPinId = null;
     let escapedPinId = null;
     let suppressFocusTooltip = false;
-    let mouseInsideSvg = false;
     let lastMousePoint = null;
     let isPointerDown = false;
     let googleFrame;
@@ -536,10 +535,17 @@
 
     function rememberMouse(event) {
         if (event?.pointerType !== 'mouse') return;
-        mouseInsideSvg = true;
+        if (event.type !== 'pointerdown' && (event.buttons ?? 0) === 0) isPointerDown = false;
         if (Number.isFinite(event.clientX) && Number.isFinite(event.clientY)) {
             lastMousePoint = { x: event.clientX, y: event.clientY };
         }
+    }
+
+    function clearMouse() {
+        lastMousePoint = null;
+        escapedPinId = null;
+        isPointerDown = false;
+        hidePinTooltip();
     }
 
     function hidePinTooltip() {
@@ -563,22 +569,21 @@
             hidePinTooltip();
             return;
         }
-        if (mouseInsideSvg && lastMousePoint && typeof document.elementFromPoint === 'function') {
+        const active = document.activeElement;
+        const activeId = active?.classList?.contains('map-pin') ? active.dataset.mapPin : null;
+        if (lastMousePoint && typeof document.elementFromPoint === 'function') {
             const hitId = pinIdAtPoint(lastMousePoint);
             if (hitId) {
                 if (escapedPinId === hitId) hidePinTooltip();
                 else showPinTooltip(hitId);
                 return;
             }
-            escapedPinId = null;
+            if (escapedPinId && escapedPinId !== activeId) escapedPinId = null;
         }
-        const active = document.activeElement;
-        if (!suppressFocusTooltip && active?.classList?.contains('map-pin') && active.matches?.(':focus-visible')) {
-            const activeId = active.dataset.mapPin;
-            if (activeId && nativeGroups.has(activeId) && escapedPinId !== activeId) {
-                showPinTooltip(activeId);
-                return;
-            }
+        if (!suppressFocusTooltip && activeId && active.matches?.(':focus-visible')
+            && nativeGroups.has(activeId) && escapedPinId !== activeId) {
+            showPinTooltip(activeId);
+            return;
         }
         hidePinTooltip();
     }
@@ -840,7 +845,6 @@
                 rememberMouse(event);
                 isPointerDown = true;
             } else {
-                mouseInsideSvg = false;
                 lastMousePoint = null;
             }
             hidePinTooltip();
@@ -865,8 +869,9 @@
     for (const button of topicButtons) button.addEventListener('click', () => { topic = button.dataset.topic; changeFilters(); });
     viewToggle.addEventListener('click', () => {
         pinChoices.hidden = true;
-        setView(!layout.hasAttribute('data-list-view'));
-        drawNativePins();
+        const listOnly = !layout.hasAttribute('data-list-view');
+        setView(listOnly);
+        if (!listOnly) drawNativePins();
     });
     find('[data-map-reset]').addEventListener('click', () => setRegion(''));
     refit.addEventListener('click', () => setRegion(region, null, sigungu));
@@ -946,7 +951,6 @@
         if (multi && event.cancelable) event.preventDefault();
     }
     svg.addEventListener('touchstart', event => {
-        mouseInsideSvg = false;
         lastMousePoint = null;
         hidePinTooltip();
         syncMultiTouch(event);
@@ -959,7 +963,6 @@
             rememberMouse(event);
             isPointerDown = true;
         } else {
-            mouseInsideSvg = false;
             lastMousePoint = null;
         }
         hidePinTooltip();
@@ -1026,28 +1029,26 @@
             if (touchPointers.size < 2) pinch = null;
         } else if (event?.pointerType === 'mouse') {
             isPointerDown = false;
-            rememberMouse(event);
+            if (event.type === 'pointerup') rememberMouse(event);
         }
         drag = null;
         svg.removeAttribute('data-panning');
         setTimeout(() => {
             isDragging = false;
-            if (wasDragging && mouseInsideSvg && !isPointerDown) syncPinTooltipAfterDraw();
+            if (wasDragging && lastMousePoint && !isPointerDown) syncPinTooltipAfterDraw();
         }, 0);
     };
     svg.addEventListener('pointerup', stopDrag);
     svg.addEventListener('pointerleave', event => {
-        mouseInsideSvg = false;
-        lastMousePoint = null;
-        escapedPinId = null;
-        hidePinTooltip();
+        clearMouse();
         if (!svg.hasPointerCapture(event.pointerId)) stopDrag(event);
     });
     svg.addEventListener('pointercancel', stopDrag);
     window.addEventListener?.('pointerup', event => {
         if (event?.pointerType === 'mouse') isPointerDown = false;
-    });
-    window.addEventListener?.('pointercancel', () => { isPointerDown = false; });
+    }, true);
+    window.addEventListener?.('pointercancel', () => { isPointerDown = false; }, true);
+    window.addEventListener?.('scroll', () => { lastMousePoint = null; }, { passive: true });
     document.addEventListener?.('keydown', event => {
         if (event.key !== 'Escape') return;
         if (tooltipPinId) escapedPinId = tooltipPinId;
@@ -1056,13 +1057,7 @@
             googleFrame.contentWindow.postMessage({ channel: googleChannel, type: 'hide-tooltip' }, '*');
         }
     });
-    window.addEventListener?.('blur', () => {
-        isPointerDown = false;
-        mouseInsideSvg = false;
-        lastMousePoint = null;
-        escapedPinId = null;
-        hidePinTooltip();
-    });
+    window.addEventListener?.('blur', clearMouse);
 
     function reportLocation(message) {
         locationStatus.hidden = !message;

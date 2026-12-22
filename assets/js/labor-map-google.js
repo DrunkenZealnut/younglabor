@@ -32,7 +32,6 @@
     let tooltipKey = null;
     let escapedKey = null;
     let suppressFocusTooltip = false;
-    let mouseInsideMap = false;
     let lastMousePoint = null;
     let isPointerDown = false;
     let isMapDragging = false;
@@ -40,7 +39,10 @@
 
     function rememberMouse(event) {
         if (event?.pointerType !== 'mouse') return;
-        mouseInsideMap = true;
+        if (event.type !== 'pointerdown' && (event.buttons ?? 0) === 0) {
+            isPointerDown = false;
+            isMapDragging = false;
+        }
         if (Number.isFinite(event.clientX) && Number.isFinite(event.clientY)) {
             lastMousePoint = { x: event.clientX, y: event.clientY };
         }
@@ -63,7 +65,9 @@
             hideTooltip();
             return;
         }
-        if (mouseInsideMap && lastMousePoint && typeof document.elementFromPoint === 'function') {
+        const active = document.activeElement;
+        const activeMeta = active?.classList?.contains('map-place-pin') ? buttonMeta.get(active) : null;
+        if (lastMousePoint && typeof document.elementFromPoint === 'function') {
             const hitBtn = document.elementFromPoint(lastMousePoint.x, lastMousePoint.y)?.closest?.('.map-place-pin');
             const meta = hitBtn ? buttonMeta.get(hitBtn) : null;
             if (meta && buttons.get(meta.key) === hitBtn) {
@@ -71,11 +75,8 @@
                 else showTooltip(meta.key, meta.ids, hitBtn);
                 return;
             }
-            escapedKey = null;
-            hideTooltip();
-            return;
-        }
-        if (tooltipKey) {
+            if (escapedKey && escapedKey !== activeMeta?.key) escapedKey = null;
+        } else if (tooltipKey && typeof document.elementFromPoint !== 'function') {
             const existing = buttons.get(tooltipKey);
             const meta = existing ? buttonMeta.get(existing) : null;
             if (meta && escapedKey !== tooltipKey) {
@@ -83,13 +84,10 @@
                 return;
             }
         }
-        const active = document.activeElement;
-        if (!suppressFocusTooltip && active?.classList?.contains('map-place-pin') && active.matches?.(':focus-visible')) {
-            const meta = buttonMeta.get(active);
-            if (meta && buttons.get(meta.key) === active && escapedKey !== meta.key) {
-                showTooltip(meta.key, meta.ids, active);
-                return;
-            }
+        if (!suppressFocusTooltip && activeMeta && active.matches?.(':focus-visible')
+            && buttons.get(activeMeta.key) === active && escapedKey !== activeMeta.key) {
+            showTooltip(activeMeta.key, activeMeta.ids, active);
+            return;
         }
         hideTooltip();
     }
@@ -144,7 +142,6 @@
             rememberMouse(event);
             isPointerDown = true;
         } else {
-            mouseInsideMap = false;
             lastMousePoint = null;
         }
         hideTooltip();
@@ -152,12 +149,12 @@
     }, true);
     container.addEventListener('pointermove', rememberMouse, { capture: true, passive: true });
     container.addEventListener('touchstart', () => {
-        mouseInsideMap = false;
         lastMousePoint = null;
         hideTooltip();
     }, { capture: true, passive: true });
     const clearPointer = () => {
-        mouseInsideMap = false;
+        isPointerDown = false;
+        isMapDragging = false;
         lastMousePoint = null;
         escapedKey = null;
         hideTooltip();
@@ -188,22 +185,15 @@
             isPointerDown = false;
             isMapDragging = false;
         }
-    });
+    }, true);
     window.addEventListener?.('pointercancel', () => {
         isPointerDown = false;
         isMapDragging = false;
-    });
+    }, true);
     document.addEventListener?.('keydown', event => {
         if (event.key === 'Escape') dismissByEscape();
     });
-    window.addEventListener?.('blur', () => {
-        isPointerDown = false;
-        isMapDragging = false;
-        mouseInsideMap = false;
-        lastMousePoint = null;
-        escapedKey = null;
-        hideTooltip();
-    });
+    window.addEventListener?.('blur', clearPointer);
 
     function fail() {
         failed = true;
@@ -467,7 +457,6 @@
                             rememberMouse(event);
                             isPointerDown = true;
                         } else {
-                            mouseInsideMap = false;
                             lastMousePoint = null;
                         }
                         hideTooltip();

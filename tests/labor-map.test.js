@@ -521,7 +521,7 @@ test('실제 labor-map.js와 labor-map-google.js가 묶음 클릭·필터 해제
             this._listeners.get(type).push(fn);
         }
         dispatch(type, event = {}) {
-            const ev = { target: this, preventDefault() {}, stopPropagation() {}, ...event };
+            const ev = { type, target: this, preventDefault() {}, stopPropagation() {}, ...event };
             for (const fn of (this._listeners.get(type) ?? [])) fn(ev);
         }
         matches(sel) {
@@ -714,10 +714,18 @@ test('실제 labor-map.js와 labor-map-google.js가 묶음 클릭·필터 해제
         return el;
     };
 
+    const pendingTimers = [];
+    const flushTimers = () => {
+        while (pendingTimers.length) pendingTimers.shift()();
+    };
+    const scheduleTimer = (fn, ms = 0) => {
+        if (ms === 0) pendingTimers.push(fn);
+        return pendingTimers.length;
+    };
     const noopTimer = () => 0;
     const parentCtx = {
         window: parentWindow, document: doc, HTMLElement: MockElement, URL, URLSearchParams, Intl,
-        ResizeObserver: class { observe() {} }, setTimeout: noopTimer, clearTimeout: noopTimer,
+        ResizeObserver: class { observe() {} }, setTimeout: scheduleTimer, clearTimeout: noopTimer,
     };
     parentCtx.window.ResizeObserver = parentCtx.ResizeObserver;
     vm.runInNewContext(pinsSrc, parentCtx);
@@ -998,7 +1006,7 @@ test('자체 지도와 Google 지도의 마우스·키보드·터치·Esc·재�
             this._listeners.get(type).push(fn);
         }
         dispatch(type, event = {}) {
-            const ev = { target: this, preventDefault() {}, stopPropagation() {}, ...event };
+            const ev = { type, target: this, preventDefault() {}, stopPropagation() {}, ...event };
             for (const fn of (this._listeners.get(type) ?? [])) fn(ev);
         }
         matches(sel) {
@@ -1109,6 +1117,7 @@ test('자체 지도와 Google 지도의 마우스·키보드·터치·Esc·재�
     nativeTooltip.hidden = true;
     const svg = new MockElement('svg', { 'data-map-svg': '' });
     svg.hasPointerCapture = () => false;
+    svg.setPointerCapture = () => {};
     svg.getScreenCTM = () => {
         const vb = (svg.getAttribute('viewBox') || '0 0 720 645').split(' ').map(Number);
         const s = 600 / (vb[2] || 720);
@@ -1238,10 +1247,18 @@ test('자체 지도와 Google 지도의 마우스·키보드·터치·Esc·재�
         return el;
     };
 
+    const pendingTimers = [];
+    const flushTimers = () => {
+        while (pendingTimers.length) pendingTimers.shift()();
+    };
+    const scheduleTimer = (fn, ms = 0) => {
+        if (ms === 0) pendingTimers.push(fn);
+        return pendingTimers.length;
+    };
     const noopTimer = () => 0;
     const parentCtx = {
         window: parentWindow, document: doc, HTMLElement: MockElement, URL, URLSearchParams, Intl,
-        ResizeObserver: class { observe() {} }, setTimeout: noopTimer, clearTimeout: noopTimer,
+        ResizeObserver: class { observe() {} }, setTimeout: scheduleTimer, clearTimeout: noopTimer,
     };
     parentCtx.window.ResizeObserver = parentCtx.ResizeObserver;
     vm.runInNewContext(pinsSrc, parentCtx);
@@ -1258,13 +1275,34 @@ test('자체 지도와 Google 지도의 마우스·키보드·터치·Esc·재�
     assert.equal(nativeTooltip.dataset.placement, 'bottom', '상단 가장자리 핀은 툴팁이 아래로 뒤집혀야 한다');
     assert(parseInt(nativeTooltip.style.left, 10) + nativeTooltip.offsetWidth <= 600 - 8, '우측 가장자리에서 잘리지 않아야 한다');
 
-    // 2) pointerleave on pin and svg hides tooltip (Gap 5)
+    // 2) pointerleave on pin and svg hides tooltip; off-map leave coords must NOT reopen tooltip on later redraw (Fix A)
     singlePin.dispatch('pointerleave');
     assert.equal(nativeTooltip.hidden, true);
     singlePin.dispatch('pointerenter', { pointerType: 'mouse', clientX: 560, clientY: 32, buttons: 0 });
     assert.equal(nativeTooltip.hidden, false);
-    svg.dispatch('pointerleave', { pointerId: 1 });
+    svg.dispatch('pointerleave', { pointerType: 'mouse', pointerId: 1, clientX: 560, clientY: 5 });
     assert.equal(nativeTooltip.hidden, true, '자체 SVG 밖으로 나갈 때 툴팁이 사라져야 한다');
+    nativeHitTarget = singlePin;
+    zoomIn.dispatch('click');
+    assert.equal(nativeTooltip.hidden, true, '지도 밖으로 나간 뒤 다시 그려도 옛 좌표로 툴팁이 뜨지 않아야 한다');
+    zoomOut.dispatch('click');
+
+    // 2b) Window scroll invalidates pre-scroll mouse coordinates so redraw does NOT open a phantom tooltip (Fix A)
+    singlePin.dispatch('pointerenter', { pointerType: 'mouse', clientX: 560, clientY: 32, buttons: 0 });
+    assert.equal(nativeTooltip.hidden, false);
+    parentWindow.dispatch('scroll');
+    nativeHitTarget = singlePin;
+    zoomIn.dispatch('click');
+    assert.equal(nativeTooltip.hidden, true, '스크롤 뒤 다시 그릴 때 스크롤 전 좌표로 툴팁이 뜨지 않아야 한다');
+    zoomOut.dispatch('click');
+    nativeHitTarget = null;
+
+    // 2c) Missed pointerup on native map recovers immediately when mouse moves/enters with buttons=0 (Fix B)
+    singlePin.dispatch('pointerdown', { pointerType: 'mouse', clientX: 560, clientY: 32, buttons: 1 });
+    assert.equal(nativeTooltip.hidden, true);
+    singlePin.dispatch('pointerenter', { pointerType: 'mouse', clientX: 560, clientY: 32, buttons: 0 });
+    assert.equal(nativeTooltip.hidden, false, '자체 지도에서 pointerup을 놓쳐도 buttons=0 진입에서 복구되어야 한다');
+    singlePin.dispatch('pointerleave');
 
     // 3) Native touch pointerenter must NOT open tooltip
     singlePin.dispatch('pointerenter', { pointerType: 'touch' });
@@ -1308,15 +1346,38 @@ test('자체 지도와 Google 지도의 마우스·키보드·터치·Esc·재�
     zoomOut.dispatch('click');
     assert.equal(nativeTooltip.hidden, true, '다시 그린 뒤 커서 아래 핀이 없으면 툴팁을 닫아야 한다');
 
-    // 8) Keyboard :focus-visible opens tooltip; non-focus-visible does not; blur dismisses
+    // 7b) Drag finish on zoomed native SVG re-shows tooltip under cursor via stopDrag sync (Re-review gap)
+    zoomIn.dispatch('click');
+    nativeHitTarget = singlePin;
+    svg.dispatch('pointerdown', { pointerType: 'mouse', pointerId: 1, button: 0, isPrimary: true, clientX: 200, clientY: 200, buttons: 1 });
+    svg.dispatch('pointermove', { pointerType: 'mouse', pointerId: 1, clientX: 215, clientY: 200, buttons: 1 });
+    assert.equal(nativeTooltip.hidden, true, '자체 지도 드래그 중에는 툴팁이 숨겨져야 한다');
+    svg.dispatch('pointerup', { pointerType: 'mouse', pointerId: 1, clientX: 215, clientY: 200, buttons: 0 });
+    flushTimers();
+    assert.equal(nativeTooltip.hidden, false, '드래그 종료 뒤 커서 아래 핀이 있으면 툴팁이 다시 표시되어야 한다');
+    zoomOut.dispatch('click');
+    svg.dispatch('pointerleave', { pointerType: 'mouse', pointerId: 1 });
+    nativeHitTarget = null;
+
+    // 8) Keyboard :focus-visible opens tooltip; preserved on redraw even when mouse is on empty space; Esc keeps it closed (Fix C)
     clusterPin._focusVisible = false;
     clusterPin.dispatch('focus');
     assert.equal(nativeTooltip.hidden, true);
+    svg.dispatch('pointermove', { pointerType: 'mouse', clientX: 20, clientY: 20, buttons: 0 });
+    nativeHitTarget = null;
+    doc.activeElement = clusterPin;
     clusterPin._focusVisible = true;
     clusterPin.dispatch('focus');
     assert.equal(nativeTooltip.hidden, false);
-    clusterPin.dispatch('blur');
+    zoomIn.dispatch('click');
+    assert.equal(nativeTooltip.hidden, false, '자체 지도 빈 곳에 마우스가 있어도 키보드 포커스 핀 툴팁이 유지되어야 한다');
+    doc.dispatch('keydown', { key: 'Escape' });
     assert.equal(nativeTooltip.hidden, true);
+    zoomOut.dispatch('click');
+    assert.equal(nativeTooltip.hidden, true, '키보드 포커스 핀을 Esc로 닫은 뒤 다시 그려도 유지되지 않아야 한다');
+    clusterPin.dispatch('blur');
+    doc.activeElement = null;
+    svg.dispatch('pointerleave', { pointerType: 'mouse', pointerId: 1 });
 
     // 9) PR #43 sigungu change clears old tooltip and preserves sigungu options/counts
     clusterPin.dispatch('pointerenter', { pointerType: 'mouse', clientX: 220, clientY: 220, buttons: 0 });
@@ -1491,15 +1552,39 @@ test('자체 지도와 Google 지도의 마우스·키보드·터치·Esc·재�
     googleHitTarget = null;
     for (const fn of (mapEvents.get('idle') ?? [])) fn();
 
-    // Google keyboard focus guards (:focus-visible & suppressFocusTooltip after cluster zoom) (Gap 2)
+    // Google missed pointerup (e.g. right-click/preventMapHitsFrom) recovers on buttons=0 enter/move (Fix B)
+    googleSingleBtn.dispatch('pointerdown', { pointerType: 'mouse', clientX: 105, clientY: 5, buttons: 1 });
+    assert.equal(googleTooltip.hidden, true);
+    googleClusterBtn.dispatch('pointerenter', { pointerType: 'mouse', clientX: 0, clientY: 0, buttons: 0 });
+    assert.equal(googleTooltip.hidden, false, 'Google에서 pointerup을 놓쳐도 buttons=0 진입 시 툴팁이 복구되어야 한다');
+    googleClusterBtn.dispatch('pointerleave');
+
+    // Google dragstart + leave-map resets stuck dragging/pointer state (Fix B)
+    for (const fn of (mapEvents.get('dragstart') ?? [])) fn();
+    googleLayer.dispatch('pointerleave');
+    googleSingleBtn.dispatch('pointerenter', { pointerType: 'mouse', clientX: 105, clientY: 5, buttons: 0 });
+    assert.equal(googleTooltip.hidden, false, '프레임 이탈 뒤 돌아오면 드래그/누름 상태가 풀려 툴팁이 열려야 한다');
+    googleSingleBtn.dispatch('pointerleave');
+
+    // Google keyboard focus stays visible across idle even when mouse sits on empty map space (Fix C)
+    googleContainer.dispatch('pointermove', { pointerType: 'mouse', clientX: 50, clientY: 50, buttons: 0 });
+    googleHitTarget = null;
     googleSingleBtn._focusVisible = false;
     googleSingleBtn.dispatch('focus');
     assert.equal(googleTooltip.hidden, true, 'Google 핀의 비키보드 포커스는 툴팁을 열지 않아야 한다');
+    googleDoc.activeElement = googleSingleBtn;
     googleSingleBtn._focusVisible = true;
     googleSingleBtn.dispatch('focus');
     assert.equal(googleTooltip.hidden, false);
-    googleSingleBtn.dispatch('blur');
+    for (const fn of (mapEvents.get('idle') ?? [])) fn();
+    assert.equal(googleTooltip.hidden, false, '마우스가 Google 지도 빈 곳에 있어도 키보드 포커스 핀 툴팁이 idle 뒤 유지되어야 한다');
+    googleDoc.dispatch('keydown', { key: 'Escape' });
     assert.equal(googleTooltip.hidden, true);
+    for (const fn of (mapEvents.get('idle') ?? [])) fn();
+    assert.equal(googleTooltip.hidden, true, 'Google 키보드 포커스 핀을 Esc로 닫은 뒤 idle이 와도 다시 뜨지 않아야 한다');
+    googleSingleBtn.dispatch('blur');
+    googleDoc.activeElement = null;
+    googleContainer.dispatch('pointerleave');
 
     // Keyboard Enter/click zoom on Google cluster restores focus silently via suppressFocusTooltip (Gap 2)
     googleDoc.activeElement = googleClusterBtn;
