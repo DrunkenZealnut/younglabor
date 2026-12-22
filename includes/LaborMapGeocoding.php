@@ -98,9 +98,11 @@ function laborMapBrowserGeocodingCandidates(array $catalog, array $offices = [])
         ]));
         $address = laborMapOfficeGeocodingAddress($entry, $office['address'], $provinces, $region);
         if ($address === null) continue;
-        $candidates[$id] = ['name' => $entry['name'], 'region' => $region, 'placeId' => $office['placeId'],
+        $candidate = ['name' => $entry['name'], 'region' => $region, 'placeId' => $office['placeId'],
             'accuracy' => $office['accuracy'], 'office' => !isset($office['visit']) || $entry['regions'] !== [$region],
             'provinces' => $provinces, 'address' => $address];
+        if ($entry['channel'] === 'office') $candidate['officeOnly'] = true;
+        $candidates[$id] = $candidate;
     }
     return $candidates;
 }

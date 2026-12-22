@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const { test } = require('node:test');
 const { searchKey, matches, distanceKm, distanceOrder, density } = require('../assets/js/labor-map.js');
 const catalog = require('../includes/labor-map/organizations.json');
@@ -76,10 +77,10 @@ test('공개 좌표로만 직선거리를 계산하고 좌표 없는 항목은 �
     assert.deepEqual([regional, far, near].sort((a, b) => distanceOrder(a, b, distances)), [near, far, regional]);
 });
 
-test('공개 기관 302곳·공개 좌표 228곳 구성과 Google 전용 36곳 미포함을 검증한다', () => {
+test('공개 기관 302곳·공개 좌표 228곳·Google 전용 42곳(방문 36 + 사무실 6) 구성을 검증한다', () => {
     const { describeMapPinGroup } = require('../assets/js/labor-map-pins.js');
     assert.equal(catalog.length, 302);
-    assert.equal(Object.keys(offices).length, 144);
+    assert.equal(Object.keys(offices).length, 147);
     const publicPinIds = new Set();
     let visitPins = 0;
     let officePins = 0;
@@ -97,6 +98,37 @@ test('공개 기관 302곳·공개 좌표 228곳 구성과 Google 전용 36곳 �
     assert.equal(Object.keys(googleOnly).length, 36);
     for (const id of Object.keys(googleOnly)) {
         assert(!publicPinIds.has(id), 'Google 전용 좌표 ID는 공개 핀에 포함되지 않는다: ' + id);
+    }
+    const googleOnlyOffices = {
+        'YL-31D62E86F4A558': 'ChIJcWvZLtDlYjURT6331-22TkA',
+        'YL-A3AC5A24B5D45D': 'ChIJi6uzMUSGZDURlaBFTh-U3HA',
+        'YL-ABF5B432CB2854': 'ChIJuZlKNduefDUR6RSemqyknuo',
+        'YL-C26209A3BE1D5C': 'ChIJPzBwV-TlYTURjTW5RFuI064',
+        'YL-A1558B5A508C52': 'ChIJbclErYe-ZDURIpQ_FhWeJ2A',
+        'HB-260000-98': 'ChIJOSAGiOaefDUR8f8Ba-S8-5I',
+    };
+    const actualGoogleOffices = Object.entries(offices).filter(([, row]) => Boolean(row.placeId));
+    assert.equal(actualGoogleOffices.length, 6);
+    for (const [id, expectedPlaceId] of Object.entries(googleOnlyOffices)) {
+        const office = offices[id];
+        assert(office, '신규 Google 전용 사무실이 offices.json에 있어야 한다: ' + id);
+        assert.equal(office.placeId, expectedPlaceId);
+        assert.equal(office.accuracy, 'building');
+        assert.equal(office.addressHash, crypto.createHash('sha256').update(office.address, 'utf8').digest('hex'));
+        assert(!office.point, 'Google 전용 사무실에는 공개 좌표를 저장하지 않는다: ' + id);
+        assert(!office.visit, 'Google 전용 사무실 6곳은 방문 확인 대상이 아니다: ' + id);
+        assert(!publicPinIds.has(id), 'Google 전용 사무실은 공개 핀에 포함되지 않는다: ' + id);
+        assert(!googleOnly[id], 'Google 전용 사무실은 방문 전용 목록과 겹치지 않는다: ' + id);
+    }
+    const allGooglePlaceIds = new Set([
+        ...Object.values(googleOnly).map(row => row.placeId),
+        ...Object.values(googleOnlyOffices),
+    ]);
+    assert.equal(allGooglePlaceIds.size, 42);
+    assert.equal(publicPinIds.size + allGooglePlaceIds.size, 270);
+    for (const pendingId of ['YL-CFF1EE2C77D251', 'YL-DEFD80A634DE57', 'HB-260000-13']) {
+        assert(!publicPinIds.has(pendingId));
+        assert(!offices[pendingId]?.placeId);
     }
     const newFourteen = [
         'YL-55AD28167C355A', 'YL-656135F2991B5E', 'YL-6748344D04085F', 'YL-67B85820D46C55',
@@ -126,6 +158,18 @@ test('공개 기관 302곳·공개 좌표 228곳 구성과 Google 전용 36곳 �
     assert.deepEqual(describeMapPinGroup([{ name: '용산구 노동자종합지원센터', office: true, accuracy: 'building' }]), {
         kind: 'office',
         label: '용산구 노동자종합지원센터 사무실 주소 · 방문 전 전화 확인 · 건물 위치',
+    });
+    assert.deepEqual(describeMapPinGroup([{
+        name: '음성노동인권센터', office: true, officeOnly: true, accuracy: 'building', google: true,
+    }]), {
+        kind: 'office',
+        label: '음성노동인권센터 사무실 주소 · 방문 전 확인 · Google 주소 건물 위치',
+    });
+    assert.deepEqual(describeMapPinGroup([{
+        name: '강릉시외국인근로자지원센터', office: true, accuracy: 'building', google: true,
+    }]), {
+        kind: 'office',
+        label: '강릉시외국인근로자지원센터 사무실 주소 · 방문 전 전화 확인 · Google 주소 건물 위치',
     });
     assert.equal(describeMapPinGroup([
         { name: '방문처', office: false },

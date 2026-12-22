@@ -204,7 +204,10 @@
   "HB-260000-98": {
     "region": "11",
     "address": "서울특별시 영등포구 국회대로44길 10, 서울시노동자복지관 4층",
-    "source": "https://www.labors.or.kr/content/02center/05_01.php"
+    "source": "https://www.labors.or.kr/content/02center/05_01.php",
+    "placeId": "ChIJOSAGiOaefDUR8f8Ba-S8-5I",
+    "addressHash": "d3cf1565ec13c8ecb4bcd3c372e99e5524690ddbcb1c79b9f8af73ee709972e5",
+    "accuracy": "building"
   },
   "YL-001E9FD8C5425D": {
     "region": "41",
@@ -485,6 +488,14 @@
       "license": "이용허락범위 제한 없음",
       "accuracy": "building"
     }
+  },
+  "YL-31D62E86F4A558": {
+    "region": "42",
+    "address": "강원도 춘천시 효자로 116(화자동)",
+    "source": "https://nodong.org/org_area",
+    "placeId": "ChIJcWvZLtDlYjURT6331-22TkA",
+    "addressHash": "3e564ac874b970f236e576ae3112d064486b8c9824e22beaf00bd76d4f371412",
+    "accuracy": "building"
   },
   "YL-3314A4398BC259": {
     "region": "47",
@@ -1177,7 +1188,10 @@
   "YL-A1558B5A508C52": {
     "region": "43",
     "address": "충북 음성군 금왕읍 무극로292번길 22, 1층",
-    "source": "https://xn--9m1by6x7ve.kr/article/3507"
+    "source": "https://xn--9m1by6x7ve.kr/article/3507",
+    "placeId": "ChIJbclErYe-ZDURIpQ_FhWeJ2A",
+    "addressHash": "7f0194ca12a52dcb776b8a4726be420ba1ca548e5021e3ce161536f9db31dca2",
+    "accuracy": "building"
   },
   "YL-A17E61F128965C": {
     "region": "47",
@@ -1190,6 +1204,14 @@
       "license": "이용허락범위 제한 없음 (소상공인시장진흥공단 상가(상권)정보, 2026-09-30)",
       "accuracy": "building"
     }
+  },
+  "YL-A3AC5A24B5D45D": {
+    "region": "43",
+    "address": "충북 충주시 삼원로 90 2층",
+    "source": "https://nodong.org/org_area",
+    "placeId": "ChIJi6uzMUSGZDURlaBFTh-U3HA",
+    "addressHash": "3996a3cb3fa727762ff379297abc335171a65ef61c398956b851cc3775b43df0",
+    "accuracy": "building"
   },
   "YL-A6E4E45725B15B": {
     "region": "44",
@@ -1264,6 +1286,14 @@
       "license": "이용허락범위 제한 없음",
       "accuracy": "building"
     }
+  },
+  "YL-ABF5B432CB2854": {
+    "region": "11",
+    "address": "서울 영등포구 선유로54길 17 3층",
+    "source": "https://www.youthlabor.co.kr/company/aboutus",
+    "placeId": "ChIJuZlKNduefDUR6RSemqyknuo",
+    "addressHash": "caf49944a5c1a125809366f34fcbd7d8c3fb48496d7d92fb61658ea99875bc17",
+    "accuracy": "building"
   },
   "YL-AE8EEE6193A05E": {
     "region": "28",
@@ -1356,7 +1386,10 @@
   "YL-C26209A3BE1D5C": {
     "region": "42",
     "address": "강원특별자치도 강릉시 옥가로19번길 26",
-    "source": "https://www.gwnu.ac.kr/bbs/kr/1614/152267/download.do#page=19"
+    "source": "https://www.gwnu.ac.kr/bbs/kr/1614/152267/download.do#page=19",
+    "placeId": "ChIJPzBwV-TlYTURjTW5RFuI064",
+    "addressHash": "d1f77a6b4303be2ba02ecfb6b13e553a590cb1dea70a20731624103c75197bc7",
+    "accuracy": "building"
   },
   "YL-C342A0A056245E": {
     "region": "41",

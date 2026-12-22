@@ -146,10 +146,12 @@ function laborMapOffices(array $catalog, ?array $review = null): array
             continue;
         }
         $office = ['region' => $region, 'address' => $row['address'], 'source' => $row['source']];
-        if ($entry['channel'] !== 'office' && is_string($row['placeId'] ?? null)
+        if (is_string($row['placeId'] ?? null)
             && preg_match('/\A[A-Za-z0-9_-]{5,300}\z/', $row['placeId'])
+            && ($row['addressHash'] ?? null) === hash('sha256', $row['address'])
             && in_array($row['accuracy'] ?? null, ['building', 'complex'], true)) {
             $office['placeId'] = $row['placeId'];
+            $office['addressHash'] = $row['addressHash'];
             $office['accuracy'] = $row['accuracy'];
         }
         if ($entry['channel'] !== 'office' && in_array($row['visit'] ?? null, ['consult', 'appointment', 'report'], true)
@@ -233,6 +235,7 @@ function laborMapGoogleCatalog(array $catalog, array $offices = []): array
         ];
         if (isset($office['point'])) {
             $pins[$entry['id']]['office'] = true;
+            if ($entry['channel'] === 'office') $pins[$entry['id']]['officeOnly'] = true;
         }
         if (isset($point['accuracy'])) $pins[$entry['id']]['accuracy'] = $point['accuracy'];
     }

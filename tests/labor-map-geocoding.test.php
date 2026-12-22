@@ -28,27 +28,35 @@ $changed['address'] .= ' (변경)';
 assertGeocode(laborMapBrowserGeocodingCandidates([$changed]) === [], 'An address change requires a new review.');
 
 $officeEntry = [...$busan, 'id' => 'office-test', 'visit' => 'check', 'address' => '', 'district' => '부산 전역'];
-$officeRow = ['region' => '26', 'address' => '부산광역시 부산진구 예시로 42 (3층)', 'source' => 'https://example.org/office',
-    'placeId' => 'SyntheticOfficePlace', 'accuracy' => 'building', 'lat' => 35.17, 'lng' => 129.06];
+$officeAddress = '부산광역시 부산진구 예시로 42 (3층)';
+$officeRow = ['region' => '26', 'address' => $officeAddress, 'source' => 'https://example.org/office',
+    'placeId' => 'SyntheticOfficePlace', 'addressHash' => hash('sha256', $officeAddress), 'accuracy' => 'building', 'lat' => 35.17, 'lng' => 129.06];
 $officeRows = laborMapOffices([$busan, $officeEntry], [$busan['id'] => $officeRow, $officeEntry['id'] => $officeRow]);
 assertGeocode(array_keys($officeRows) === [$officeEntry['id']] && !isset($officeRows[$officeEntry['id']]['lat']),
     'Accept separate office records for public contact entries without public coordinates.');
 assertGeocode(laborMapOffices([$officeEntry], [$officeEntry['id'] => [...$officeRow, 'address' => '자택']]) === [],
     'Do not display a private office address.');
+$mismatchedHash = laborMapOffices([$officeEntry], [$officeEntry['id'] => [...$officeRow, 'addressHash' => hash('sha256', '다른 주소')]]);
+assertGeocode(!isset($mismatchedHash[$officeEntry['id']]['placeId']),
+    'Reject an office Place ID when its public address checksum does not match.');
 $officeBrowser = laborMapBrowserGeocodingCandidates([$busan, $officeEntry], $officeRows);
 assertGeocode($officeBrowser[$officeEntry['id']]['office'] === true
     && $officeBrowser[$officeEntry['id']]['address'] === ['road' => '예시로', 'number' => '42', 'district' => '부산진구'],
     'Validate the published office district independently of the consultation service area.');
 assertGeocode(array_keys(laborMapGeocodingCandidates([$busan, $officeEntry])) === [$busan['id']]
     && laborMapGoogleCatalog([$officeEntry]) === [], 'Office records cannot extend the server geocoding or reusable points.');
-$wrongProvince = laborMapOffices([$officeEntry], [$officeEntry['id'] => [...$officeRow, 'address' => '울산광역시 동구 예시로 42']]);
+$wrongProvinceAddress = '울산광역시 동구 예시로 42';
+$wrongProvince = laborMapOffices([$officeEntry], [$officeEntry['id'] => [
+    ...$officeRow, 'address' => $wrongProvinceAddress, 'addressHash' => hash('sha256', $wrongProvinceAddress),
+]]);
 assertGeocode(laborMapBrowserGeocodingCandidates([$officeEntry], $wrongProvince) === [], 'Reject an office outside the recorded province.');
 $addressOnly = laborMapOffices([$officeEntry], [$officeEntry['id'] => [...$officeRow, 'placeId' => '']]);
 assertGeocode(isset($addressOnly[$officeEntry['id']]) && laborMapBrowserGeocodingCandidates([$officeEntry], $addressOnly) === [],
     'Verified address without a reviewed Place ID remains available only in the list.');
 $nationalOffice = [...$officeEntry, 'regions' => []];
+$parcelAddress = '부산광역시 부산진구 양정동 12-3번지 (3층)';
 $parcelOffice = laborMapOffices([$nationalOffice], [$officeEntry['id'] => [
-    ...$officeRow, 'address' => '부산광역시 부산진구 양정동 12-3번지 (3층)',
+    ...$officeRow, 'address' => $parcelAddress, 'addressHash' => hash('sha256', $parcelAddress),
 ]]);
 $parcelCandidate = laborMapBrowserGeocodingCandidates([$nationalOffice], $parcelOffice)[$officeEntry['id']];
 assertGeocode($parcelCandidate['region'] === '26' && $parcelCandidate['address'] === ['lot' => '양정동 12-3', 'district' => '부산진구'],
@@ -65,19 +73,41 @@ assertGeocode($publishedOffices === json_decode(file_get_contents(__DIR__ . '/..
     'All exported office addresses and public coordinates pass validation.');
 $browserWithOffices = laborMapBrowserGeocodingCandidates($catalog, $publishedOffices);
 $allPins = laborMapGoogleCatalog($catalog, $publishedOffices);
+assertGeocode(count($allPins) === 228 && count($browserWithOffices) === 42
+    && count(array_unique(array_column($browserWithOffices, 'placeId'))) === 42
+    && array_intersect_key($allPins, $browserWithOffices) === [],
+    'Expose 228 public pins and 42 distinct Google-only candidates (36 visits + 6 offices, 270 total) without overlap.');
 foreach (['YL-82418DA1B9A95C', 'YL-9AC8D10F5BC052', 'YL-307B138D1BD75C'] as $id) {
     assertGeocode(isset($browser[$id]) && $browserWithOffices[$id] === $browser[$id]
         && !isset($publishedOffices[$id]) && !isset($allPins[$id]), 'Keep the existing Google-only verified visit.');
 }
 assertGeocode(($allPins['YL-730E4743CEAE5C']['office'] ?? false) === true
     && !isset($browserWithOffices['YL-730E4743CEAE5C']), 'Use the verified Yongsan office pin without Google lookup.');
-assertGeocode(!isset($allPins['YL-A1558B5A508C52']) && !isset($browserWithOffices['YL-A1558B5A508C52']),
-    'The Eumseong office address creates no pin or geocoding request.');
+$expectedOfficePlaces = [
+    'YL-31D62E86F4A558' => ['region' => '42', 'placeId' => 'ChIJcWvZLtDlYjURT6331-22TkA', 'road' => '효자로', 'number' => '116', 'district' => '춘천시', 'officeOnly' => false],
+    'YL-A3AC5A24B5D45D' => ['region' => '43', 'placeId' => 'ChIJi6uzMUSGZDURlaBFTh-U3HA', 'road' => '삼원로', 'number' => '90', 'district' => '충주시', 'officeOnly' => false],
+    'YL-ABF5B432CB2854' => ['region' => '11', 'placeId' => 'ChIJuZlKNduefDUR6RSemqyknuo', 'road' => '선유로54길', 'number' => '17', 'district' => '영등포구', 'officeOnly' => false],
+    'YL-C26209A3BE1D5C' => ['region' => '42', 'placeId' => 'ChIJPzBwV-TlYTURjTW5RFuI064', 'road' => '옥가로19번길', 'number' => '26', 'district' => '강릉시', 'officeOnly' => false],
+    'YL-A1558B5A508C52' => ['region' => '43', 'placeId' => 'ChIJbclErYe-ZDURIpQ_FhWeJ2A', 'road' => '무극로292번길', 'number' => '22', 'district' => '음성군 금왕읍', 'officeOnly' => true],
+    'HB-260000-98' => ['region' => '11', 'placeId' => 'ChIJOSAGiOaefDUR8f8Ba-S8-5I', 'road' => '국회대로44길', 'number' => '10', 'district' => '영등포구', 'officeOnly' => true],
+];
+foreach ($expectedOfficePlaces as $id => $expected) {
+    $candidate = $browserWithOffices[$id] ?? null;
+    assertGeocode($candidate !== null && !isset($allPins[$id]) && !isset($candidates[$id])
+        && $candidate['region'] === $expected['region'] && $candidate['placeId'] === $expected['placeId']
+        && $candidate['accuracy'] === 'building' && $candidate['office'] === true
+        && (($candidate['officeOnly'] ?? false) === $expected['officeOnly'])
+        && $candidate['address'] === ['road' => $expected['road'], 'number' => $expected['number'], 'district' => $expected['district']],
+        "Expose verified Google-only office candidate with exact address validation: $id");
+}
+foreach (['YL-CFF1EE2C77D251', 'YL-DEFD80A634DE57', 'HB-260000-13'] as $pendingId) {
+    assertGeocode(!isset($allPins[$pendingId]) && !isset($browserWithOffices[$pendingId]),
+        "Keep pending office out of public pins and Google candidates: $pendingId");
+}
 $gangneungOffice = $publishedOffices['YL-C26209A3BE1D5C'];
 assertGeocode($gangneungOffice['address'] === '강원특별자치도 강릉시 옥가로19번길 26'
-    && (!isset($gangneungOffice['point'])
-        || abs($gangneungOffice['point']['lat'] - 37.75952) < 0.0005 && abs($gangneungOffice['point']['lon'] - 128.89696) < 0.0005),
-    'The Gangneung office pin must match the documented building.');
+    && !isset($gangneungOffice['point']) && $gangneungOffice['placeId'] === 'ChIJPzBwV-TlYTURjTW5RFuI064',
+    'The Gangneung office keeps the erroneous public pin excluded and uses only its verified Place ID.');
 $seosanOffice = $publishedOffices['YL-11E746D7E4565F'] ?? null;
 assertGeocode($seosanOffice === null || (!isset($seosanOffice['visit']) && !isset($seosanOffice['visitSource'])
     && $seosanOffice['address'] === '충청남도 서산시 호수공원1로 22 서산고용복지+센터 6층'),

@@ -23,6 +23,7 @@ $externalTarget = $embedded ? ' target="_blank" rel="noopener noreferrer"' : ' r
     <?php if ($googlePin): ?>data-map-google-pin<?php endif; ?>
     <?php if ($canVisit): ?>data-map-visit-confirmed<?php endif; ?>
     <?php if ($office): ?>data-map-office="<?php echo $escape($office['region']); ?>"<?php endif; ?>
+    <?php if ($officeOnly): ?>data-map-office-only<?php endif; ?>
     <?php if ($point !== null): ?>data-lat="<?php echo $point['lat']; ?>" data-lon="<?php echo $point['lon']; ?>"<?php endif; ?>
     <?php if ($entry['regions'] && !laborMapMatchesInitialFilters($entry, $initial)): ?>hidden<?php endif; ?>>
     <summary>

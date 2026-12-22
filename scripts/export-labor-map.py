@@ -5,6 +5,7 @@ import argparse
 from collections import Counter, defaultdict
 import csv
 from datetime import date
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -50,6 +51,9 @@ OFFICE_VISITS = {"방문상담 가능": "consult", "사전 신청 대면상담":
 GANGNEUNG_OFFICE_ID = "YL-C26209A3BE1D5C"
 GANGNEUNG_REJECTED_POINT = (37.752316, 128.876386)
 PLACE_ID = re.compile(r"[A-Za-z0-9_-]{5,300}")
+HANBINET_PLACE_ID = re.compile(
+    r"Google\s+Geocoding\s+v4\s+주소\s+검증\s+통과\([^)]*place_id=([A-Za-z0-9_-]{5,300})[^)]*precision=(building|complex)[^)]*\)"
+)
 PUBLIC_OVERRIDES = {
     "name", "regions", "district", "category", "channel", "visit", "address", "phone",
     "audience", "topics", "topicText", "hours", "cost", "reservation", "infoUrl",
@@ -162,6 +166,10 @@ def place_key(value):
 
 def address_key(value):
     return re.sub(r"[\s,]", "", normalize("NFKC", value or ""))
+
+
+def address_hash(value):
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
 def apply_locations(catalog, sqlite_points, locations, stats):
@@ -362,7 +370,7 @@ def export_offices(db, catalog, reviews, stats, *, coordinates=(), addresses=Non
                     stats[f"office_visit_{visit}"] += 1
         place_id, accuracy = clean(review["place_id"]), clean(review["precision"])
         if status == "verified" and PLACE_ID.fullmatch(place_id) and accuracy in OFFICE_PRECISIONS:
-            office.update(placeId=place_id, accuracy=accuracy)
+            office.update(placeId=place_id, addressHash=address_hash(address), accuracy=accuracy)
             stats["office_place_ids"] += 1
         elif place_id or (accuracy and accuracy not in OFFICE_PRECISIONS):
             stats["office_invalid_place"] += 1
@@ -432,6 +440,20 @@ def hanbinet_identity(name, address):
 def hanbinet_region(value):
     value = clean(value)
     return value if value in REGION_DATA else REGION_NAMES.get(value)
+
+
+def hanbinet_place(row, address):
+    if clean(row["status"]) != "pending" or clean(row["latitude"]) or clean(row["longitude"]):
+        return None
+    if normalize("NFC", clean(row["office_address"])) != address:
+        return None
+    accuracy = clean(row["precision"])
+    if accuracy not in OFFICE_PRECISIONS:
+        return None
+    match = HANBINET_PLACE_ID.search(clean(row["reason"]))
+    if not match or match.group(2) != accuracy or not PLACE_ID.fullmatch(match.group(1)):
+        return None
+    return {"placeId": match.group(1), "addressHash": address_hash(address), "accuracy": accuracy}
 
 
 def apply_hanbinet(catalog, offices, snapshot, reviews, coordinates, checked, stats, *, year=2026):
@@ -522,6 +544,14 @@ def apply_hanbinet(catalog, offices, snapshot, reviews, coordinates, checked, st
                 stats["hanbinet_public_coordinates"] += 1
             else:
                 stats["hanbinet_invalid_coordinate"] += 1
+        elif "point" not in office and "placeId" not in office and coordinate and clean(coordinate["status"]) == "pending":
+            coordinate_identity = hanbinet_identity(coordinate["name"], coordinate["office_address"])
+            previous_identity = hanbinet_identity(DANGJIN_PREVIOUS_NAME, address) if successor else None
+            if coordinate_identity in (identity, previous_identity):
+                place = hanbinet_place(coordinate, office["address"])
+                if place:
+                    office.update(place)
+                    stats["hanbinet_place_ids"] += 1
         if status == "existing" and "point" not in office:
             continue
         if status == "new" or candidate_office:
