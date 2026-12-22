@@ -42,6 +42,8 @@ DANGJIN_SUCCESSOR = ("YL-AFBE6693B01358", "당진시 노동권익센터",
 DANGJIN_PREVIOUS_NAME = "당진시비정규직지원센터"
 EUMSEONG_OFFICE = ("YL-A1558B5A508C52", "음성노동인권센터", "충북 음성군 금왕읍 무극로292번길 22, 1층",
                    "https://xn--9m1by6x7ve.kr/article/3507")
+# 주소 근거는 단체소개 페이지이고, 안내 링크는 공식 홈페이지 첫 화면이다.
+HANBINET_INFO_URLS = {"HB-260000-64": "https://younglabor.kr/"}
 YONGSAN_CONTACT = ("YL-730E4743CEAE5C", "02-2199-7226", "02-2199-7220")
 YONGSAN_LABOR_CONSULT_PHONE = "02-2199-7227"
 ULSAN_EXPIRED_OFFICE_ID = "YL-905CCBB0722454"
@@ -559,7 +561,7 @@ def apply_hanbinet(catalog, offices, snapshot, reviews, coordinates, checked, st
                      "channel": "office", "visit": "check", "address": "",
                      "phone": "" if candidate_office else phone(row["public_phone"])}
             if not candidate_office:
-                entry["infoUrl"] = source
+                entry["infoUrl"] = HANBINET_INFO_URLS.get(organization_id, source)
             entry.update(sources=[source], checked=checked, topics=[])
             if candidate_office:
                 entry["sources"].append("https://xn--9m1by6x7ve.kr/article/3486")
