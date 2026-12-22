@@ -2,6 +2,15 @@
     'use strict';
 
     const container = document.getElementById('google-region');
+    let tooltip = document.getElementById('google-pin-tooltip');
+    if (!tooltip && document.body) {
+        tooltip = document.createElement('div');
+        tooltip.id = 'google-pin-tooltip';
+        tooltip.className = 'map-pin-tooltip';
+        tooltip.setAttribute('aria-hidden', 'true');
+        tooltip.hidden = true;
+        document.body.append(tooltip);
+    }
     const { areas, pins, candidates = {} } = JSON.parse(document.getElementById('google-regional-points').textContent);
     const locations = { ...pins, ...candidates };
     const pinCount = Object.keys(locations).length;
@@ -20,6 +29,64 @@
     let cameraChosen = false;
     let cancelPendingZoom = null;
     let focusAfterZoomId = null;
+    let tooltipKey = null;
+    let suppressFocusTooltip = false;
+    let lastMousePoint = null;
+    let suppressedMousePoint = null;
+
+    function rememberMouse(event) {
+        if (event?.pointerType !== 'mouse') return;
+        if (!Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return;
+        lastMousePoint = { x: event.clientX, y: event.clientY };
+        if (suppressedMousePoint && Math.hypot(event.clientX - suppressedMousePoint.x, event.clientY - suppressedMousePoint.y) >= 3) {
+            suppressedMousePoint = null;
+        }
+    }
+
+    function isMouseSuppressed(event) {
+        if (!suppressedMousePoint) return false;
+        if (!Number.isFinite(event?.clientX) || !Number.isFinite(event?.clientY)) return false;
+        return Math.hypot(event.clientX - suppressedMousePoint.x, event.clientY - suppressedMousePoint.y) < 3;
+    }
+
+    function hideTooltip(suppressAtCurrent = false) {
+        if (suppressAtCurrent && lastMousePoint) suppressedMousePoint = { ...lastMousePoint };
+        tooltipKey = null;
+        if (!tooltip) return;
+        tooltip.hidden = true;
+        tooltip.removeAttribute('data-placement');
+    }
+
+    function showTooltip(key, ids, button) {
+        if (!tooltip || !button) return;
+        const names = ids.map(id => pins[id]?.name).filter(Boolean);
+        const rendered = window.fillMapPinTooltip(tooltip, names);
+        if (!rendered.total) {
+            hideTooltip();
+            return;
+        }
+        tooltipKey = key;
+        tooltip.style.left = '0px';
+        tooltip.style.top = '0px';
+        tooltip.hidden = false;
+        const hostRect = container.getBoundingClientRect?.();
+        const btnRect = button.getBoundingClientRect?.();
+        if (hostRect && btnRect && hostRect.width > 0 && hostRect.height > 0) {
+            const anchor = {
+                x: (btnRect.left + btnRect.right) / 2 - hostRect.left,
+                y: (btnRect.top + btnRect.bottom) / 2 - hostRect.top,
+                offset: ids.length > 1 ? 20 : 16,
+            };
+            const pos = window.positionMapPinTooltip(
+                anchor,
+                { width: tooltip.offsetWidth || 0, height: tooltip.offsetHeight || 0 },
+                { width: hostRect.width, height: hostRect.height }
+            );
+            tooltip.style.left = pos.left + 'px';
+            tooltip.style.top = pos.top + 'px';
+            tooltip.dataset.placement = pos.placement;
+        }
+    }
 
     const browserLookup = window.createBrowserMapGeocoder?.({ candidates, areas, report, onPoint: (id, point) => {
         const { name, region, office, officeOnly } = candidates[id];
@@ -35,15 +102,34 @@
         cameraChosen = true;
         if (state.camera === 'pin' && !pins[state.selected]) state.camera = null;
     };
-    container.addEventListener('pointerdown', keepCamera, true);
+    container.addEventListener('pointerdown', event => {
+        rememberMouse(event);
+        hideTooltip(true);
+        keepCamera();
+    }, true);
+    container.addEventListener('pointermove', rememberMouse, { capture: true, passive: true });
+    container.addEventListener('touchstart', () => hideTooltip(), { capture: true, passive: true });
+    container.addEventListener('pointerleave', () => hideTooltip());
     container.addEventListener('wheel', () => {
+        hideTooltip(true);
         cancelPendingZoom?.();
         cancelPendingZoom = null;
         keepCamera();
     }, { capture: true, passive: true });
     container.addEventListener('keydown', event => {
-        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', '+', '-', '=', 'Enter', ' '].includes(event.key)) keepCamera();
+        if (event.key === 'Escape') {
+            hideTooltip(true);
+            return;
+        }
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', '+', '-', '=', 'Enter', ' '].includes(event.key)) {
+            hideTooltip(true);
+            keepCamera();
+        }
     }, true);
+    document.addEventListener?.('keydown', event => {
+        if (event.key === 'Escape') hideTooltip(true);
+    });
+    window.addEventListener?.('blur', () => hideTooltip());
 
     function fail() {
         failed = true;
@@ -67,6 +153,10 @@
         if (message?.channel !== channel) return;
         if (message.type === 'points') {
             if (!browserLookup) applyGoogleCoordinates(message);
+            return;
+        }
+        if (message.type === 'hide-tooltip') {
+            hideTooltip(true);
             return;
         }
         const camera = message?.camera ?? null;
@@ -127,6 +217,9 @@
             overlay.setMap(map);
             google.maps.event.addListenerOnce(map, 'tilesloaded', () => report('ready'));
             google.maps.event.addListener?.(map, 'idle', () => overlay?.draw());
+            google.maps.event.addListener?.(map, 'dragstart', () => hideTooltip(true));
+            google.maps.event.addListener?.(map, 'zoom_changed', () => hideTooltip(true));
+            google.maps.event.addListener?.(map, 'center_changed', () => hideTooltip(true));
         }
         const pointIds = state.ids.filter(id => Object.hasOwn(pins, id));
         const selectedPin = pins[state.selected];
@@ -165,6 +258,7 @@
     }
 
     function activateGroup(ids, sourceButton) {
+        hideTooltip(true);
         if (!ids.length) return;
         if (ids.length === 1) {
             report('pick', { ids });
@@ -228,6 +322,7 @@
         };
         layer.onRemove = () => layer.element?.remove();
         layer.draw = () => {
+            hideTooltip(true);
             const projection = layer.getProjection();
             if (!projection || !layer.element) return;
             const points = [];
@@ -266,6 +361,24 @@
                         event.stopPropagation();
                         activateGroup(ids, button);
                     });
+                    button.addEventListener('pointerenter', event => {
+                        rememberMouse(event);
+                        if (event.pointerType === 'mouse' && !isMouseSuppressed(event)) showTooltip(key, ids, button);
+                    });
+                    button.addEventListener('pointerleave', () => {
+                        if (tooltipKey === key) hideTooltip();
+                    });
+                    button.addEventListener('pointerdown', event => {
+                        rememberMouse(event);
+                        hideTooltip(true);
+                    });
+                    button.addEventListener('focus', () => {
+                        if (suppressFocusTooltip || !button.matches?.(':focus-visible')) return;
+                        showTooltip(key, ids, button);
+                    });
+                    button.addEventListener('blur', () => {
+                        if (tooltipKey === key) hideTooltip();
+                    });
                     buttons.set(key, button);
                     layer.element.append(button);
                 }
@@ -285,7 +398,9 @@
             if (focusAfterZoomId && (removedFocused || document.activeElement === document.body)) {
                 const target = buttons.get(focusAfterZoomId)
                     ?? Array.from(buttons.entries()).find(([key]) => key.split('|').includes(focusAfterZoomId))?.[1];
-                target?.focus({ preventScroll: true });
+                suppressFocusTooltip = true;
+                try { target?.focus({ preventScroll: true }); }
+                finally { suppressFocusTooltip = false; }
                 focusAfterZoomId = null;
             }
         };

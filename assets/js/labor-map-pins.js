@@ -90,7 +90,83 @@
         return { kind, label: '가까운 ' + counts };
     }
 
-    const exports = { groupMapPins, describeMapPinGroup, planNativeClusterZoom, planGoogleClusterZoom };
+    function formatMapPinTooltip(names, maxItems = 5) {
+        const valid = (Array.isArray(names) ? names : [])
+            .map(name => String(name ?? '').trim())
+            .filter(Boolean);
+        const total = valid.length;
+        if (!total) return { items: [], remaining: 0, moreText: '', total: 0 };
+        const limit = Math.max(1, Number.isInteger(maxItems) ? maxItems : 5);
+        const items = valid.slice(0, limit);
+        const remaining = Math.max(0, total - items.length);
+        return {
+            items,
+            remaining,
+            moreText: remaining > 0 ? '외 ' + remaining + '곳' : '',
+            total,
+        };
+    }
+
+    function fillMapPinTooltip(tooltip, names, maxItems = 5) {
+        const data = formatMapPinTooltip(names, maxItems);
+        if (!tooltip || !data.total) return data;
+        const doc = tooltip.ownerDocument || document;
+        const nodes = data.items.map(name => {
+            const line = doc.createElement('div');
+            line.className = 'map-pin-tooltip-line';
+            line.textContent = name;
+            return line;
+        });
+        if (data.moreText) {
+            const more = doc.createElement('div');
+            more.className = 'map-pin-tooltip-more';
+            more.textContent = data.moreText;
+            nodes.push(more);
+        }
+        tooltip.replaceChildren(...nodes);
+        return data;
+    }
+
+    function positionMapPinTooltip(anchor, tooltipSize, containerSize, options = {}) {
+        const margin = options.margin ?? 8;
+        const offset = anchor.offset ?? 16;
+        const width = Math.max(0, tooltipSize.width || 0);
+        const height = Math.max(0, tooltipSize.height || 0);
+        const maxW = Math.max(0, containerSize.width || 0);
+        const maxH = Math.max(0, containerSize.height || 0);
+        const maxLeft = Math.max(margin, maxW - width - margin);
+        const left = Math.round(Math.max(margin, Math.min(maxLeft, anchor.x - width / 2)));
+        const spaceAbove = anchor.y - offset - margin;
+        const spaceBelow = maxH - (anchor.y + offset) - margin;
+        let placement = 'top';
+        let rawTop;
+        if (height <= spaceAbove) {
+            placement = 'top';
+            rawTop = anchor.y - offset - height;
+        } else if (height <= spaceBelow) {
+            placement = 'bottom';
+            rawTop = anchor.y + offset;
+        } else if (spaceBelow > spaceAbove) {
+            placement = 'bottom';
+            rawTop = maxH - height - margin;
+        } else {
+            placement = 'top';
+            rawTop = margin;
+        }
+        const maxTop = Math.max(margin, maxH - height - margin);
+        const top = Math.round(Math.max(margin, Math.min(maxTop, rawTop)));
+        return { left, top, placement };
+    }
+
+    const exports = {
+        groupMapPins,
+        describeMapPinGroup,
+        planNativeClusterZoom,
+        planGoogleClusterZoom,
+        formatMapPinTooltip,
+        fillMapPinTooltip,
+        positionMapPinTooltip,
+    };
     if (typeof module === 'object' && module.exports) module.exports = exports;
     else Object.assign(window, exports);
 })();
