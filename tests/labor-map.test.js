@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const { test } = require('node:test');
-const { searchKey, matches, distanceKm, distanceOrder, density } = require('../assets/js/labor-map.js');
+const { searchKey, matches, distanceKm, distanceOrder, density, resolveDisplayedEntries } = require('../assets/js/labor-map.js');
 const catalog = require('../includes/labor-map/organizations.json');
 const offices = require('../includes/labor-map/offices.json');
 const googleOnly = require('../includes/labor-map/browser-geocoding.json');
@@ -275,5 +275,76 @@ test('실제 서울·경기 밀집 지역 묶음 핀을 누르면 확대 후 개
         const zoomedScale = 600 / (720 / plan.zoom);
         const zoomedGroups = groupMapPins(cluster.map(p => ({ id: p.id, x: p.rawX * zoomedScale, y: p.rawY * zoomedScale })));
         assert(zoomedGroups.length > 1, '묶음 클릭 확대 후 핀이 여러 개로 분리되어야 한다: ' + regionCode);
+    }
+});
+
+test('묶음 선택 시 목록 우선 표시·건수 일치·pageSize 초과 무잘림·전국 사무실 포함·해제 폴백이 정확하다', () => {
+    const regional = Array.from({ length: 25 }, (_, i) => ({ id: 'org-' + i, order: i }));
+    const nationalOffice = [{ id: 'YL-ABF5B432CB2854', order: 0 }];
+
+    // 1) 묶음 미선택 시 일반 페이지네이션 유지
+    const normal = resolveDisplayedEntries(regional, nationalOffice, null, 10);
+    assert.equal(normal.clusterActive, false);
+    assert.equal(normal.items.length, 25);
+    assert.equal(normal.visibleItems.length, 10);
+    assert.equal(normal.hasMore, true);
+
+    // 2) 숫자 5 묶음 클릭 시 정확히 5곳만 표시되고 중복/없는 ID는 제거됨
+    const five = resolveDisplayedEntries(regional, nationalOffice, ['org-4', 'org-1', 'org-4', 'org-9', 'org-12', 'org-15', 'missing'], 10);
+    assert.equal(five.clusterActive, true);
+    assert.deepEqual(five.items.map(e => e.id), ['org-4', 'org-1', 'org-9', 'org-12', 'org-15']);
+    assert.equal(five.visibleItems.length, 5);
+    assert.equal(five.hasMore, false);
+
+    // 3) pageSize(5 또는 10)보다 큰 묶음(18곳)도 잘리지 않고 18곳 모두 표시
+    const largeIds = regional.slice(0, 18).map(e => e.id);
+    const large = resolveDisplayedEntries(regional, nationalOffice, largeIds, 5);
+    assert.equal(large.clusterActive, true);
+    assert.equal(large.items.length, 18);
+    assert.equal(large.visibleItems.length, 18);
+    assert.equal(large.hasMore, false);
+
+    // 4) 서울 등 지역 묶음에 전국 상담처의 사무실 핀이 함께 묶인 경우에도 핀 숫자(4)와 목록 건수(4)가 일치
+    const withNational = resolveDisplayedEntries(regional, nationalOffice, ['org-0', 'org-1', 'YL-ABF5B432CB2854', 'org-2'], 10);
+    assert.equal(withNational.clusterActive, true);
+    assert.equal(withNational.visibleItems.length, 4);
+    assert(withNational.visibleItems.some(e => e.id === 'YL-ABF5B432CB2854'));
+
+    // 5) 지역·필터 변경 등으로 묶음 ID가 모두 유효하지 않게 되면 안전하게 전체 목록으로 폴백
+    const stale = resolveDisplayedEntries(regional.slice(10), [], ['org-0', 'org-1'], 10);
+    assert.equal(stale.clusterActive, false);
+    assert.equal(stale.items.length, 15);
+    assert.equal(stale.visibleItems.length, 10);
+    assert.equal(stale.hasMore, true);
+});
+
+test('8개 특별시·광역시·특별자치시 이름(○○시) 검색 결과가 해당 지역 선택 결과를 모두 포함한다', () => {
+    const regions = require('../includes/labor-map/regions.json');
+    const aliases = {
+        '11': '서울시', '26': '부산시', '27': '대구시', '28': '인천시',
+        '29': '광주시', '30': '대전시', '31': '울산시',
+        '42': '강원도', '45': '전라북도', '49': '제주도', '50': '세종시',
+    };
+    const searchable = catalog
+        .filter(entry => entry.regions.length > 0 && (entry.channel !== 'office' || offices[entry.id]))
+        .map(entry => {
+            const areaText = entry.regions.map(code => regions[code].name + ' ' + regions[code].label).join(' ');
+            const aliasText = entry.regions.map(code => aliases[code] || '').filter(Boolean).join(' ');
+            const officeAddress = offices[entry.id]?.address || '';
+            return {
+                ...entry,
+                search: searchKey([entry.name, areaText, entry.district, aliasText, officeAddress].join(' ')),
+            };
+        });
+    for (const [code, query] of [
+        ['11', '서울시'], ['26', '부산시'], ['27', '대구시'], ['28', '인천시'],
+        ['29', '광주시'], ['30', '대전시'], ['31', '울산시'], ['50', '세종시'],
+    ]) {
+        const byRegion = searchable.filter(entry => matches(entry, [], code, ''));
+        const bySearch = new Set(searchable.filter(entry => matches(entry, [searchKey(query)], '', '')).map(e => e.id));
+        assert(byRegion.length > 0, '지역 기관이 있어야 한다: ' + query);
+        for (const entry of byRegion) {
+            assert(bySearch.has(entry.id), `${query} 검색 결과에 지역 기관이 누락되었다: ${entry.name} (${entry.id})`);
+        }
     }
 });

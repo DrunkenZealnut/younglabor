@@ -5,7 +5,6 @@ $googleAvailable = laborMapGoogleKey() !== null;
 $geocodingMode = laborMapGeocodingMode();
 $regions = laborMapRegions();
 $initial = laborMapInitialFilters($_GET, $regions);
-if ($initial['region'] !== '') $initial['view'] = 'map';
 require_once __DIR__ . '/../config.php';
 
 $currentPage = 'map';

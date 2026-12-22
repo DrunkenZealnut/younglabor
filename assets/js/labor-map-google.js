@@ -181,7 +181,7 @@
         cancelPendingZoom = null;
         cameraChosen = true;
         focusAfterZoomId = document.activeElement === sourceButton ? ids[0] : null;
-        report('zoom');
+        report('zoom', { ids });
         const bounds = new google.maps.LatLngBounds();
         for (const pin of groupPins) bounds.extend(pin);
         let settled = false;
