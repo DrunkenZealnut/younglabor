@@ -1,0 +1,57 @@
+/* 노동인권 지도 붙이기 매뉴얼(/map/guide): 화면은 반응형, 인쇄는 A4 두 쪽 */
+@page { size: A4; margin: 0; }
+.map-guide { color: #111; word-break: keep-all; }
+.map-guide a { color: #430086; text-underline-offset: .2em; }
+.map-guide .guide-top { background: #430086; color: #fff; }
+.map-guide .guide-top a { color: #fff; }
+.map-guide img { display: block; width: 100%; height: auto; border: 1px solid #ccc; }
+.map-guide table { border-collapse: collapse; }
+.map-guide :is(th, td) { border: 1px solid #bbb; text-align: left; vertical-align: top; }
+.map-guide th { background: #f0edf6; }
+.map-guide th:first-child { width: 33%; }
+.map-guide pre { background: #f4f4f1; border-left: 4px solid #cee84f; white-space: pre-wrap; word-break: break-all; }
+.map-guide code { overflow-wrap: anywhere; }
+
+@media screen {
+    .map-guide { --guide-gutter: clamp(1rem, 4vw, 2rem); }
+    .guide-sheet > * { width: calc(100% - 2 * var(--guide-gutter)); max-width: 56rem; margin-inline: auto; }
+    .guide-sheet:last-child { padding-bottom: 4rem; }
+    .guide-sheet > .guide-top { width: 100%; max-width: none; padding: 1.5rem max(var(--guide-gutter), calc((100% - 56rem) / 2)) 2.5rem; }
+    .guide-back a { display: inline-flex; align-items: center; gap: .35em; min-height: 44px; font-weight: 700; }
+    .guide-top a:focus-visible { outline-color: #fff; }
+    .guide-top h1 { margin: .75rem 0 1rem; font-size: clamp(2.1rem, 6vw, 4rem); line-height: 1.12; letter-spacing: -.045em; }
+    .map-guide h2 { margin-block: 2.75rem .9rem; font-size: clamp(1.4rem, 3vw, 2rem); line-height: 1.25; letter-spacing: -.03em; }
+    .map-guide h3 { margin-block: 1.5rem .5rem; font-size: 1.1rem; }
+    .map-guide ol { padding-left: 1.5rem; }
+    .map-guide li { margin: .4rem 0; }
+    .guide-shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); align-items: start; gap: 0 1.5rem; margin-top: 1rem; }
+    .map-guide :is(th, td) { padding: .65rem .75rem; }
+    .map-guide pre { margin-block: .5rem 1rem; padding: .9rem 1rem; font: .875rem/1.6 ui-monospace, Menlo, monospace; }
+    .guide-contact { margin-top: 2.5rem; }
+    .guide-foot { margin-top: 1.5rem; font-size: .875rem; color: #555; }
+    .guide-page-number, .guide-sheet:first-child .guide-foot { display: none; }
+}
+
+@media print {
+    .skip-link, .header, .footer, .guide-back { display: none !important; }
+    body { background: #fff; }
+    .map-guide { font: 10.5pt/1.55 "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .guide-sheet { position: relative; width: 210mm; min-height: 296mm; margin: 0 auto; padding: 14mm 16mm; break-after: page; }
+    .guide-sheet:last-child { break-after: auto; }
+    .guide-top { margin: -14mm -16mm 7mm; padding: 11mm 16mm 8mm; }
+    .guide-top h1 { font-size: 24pt; line-height: 1.25; }
+    .guide-top p { margin: 2mm 0 0; }
+    .map-guide h2 { margin: 6mm 0 2mm; font-size: 14pt; }
+    .guide-sheet > h2:first-child { margin-top: 0; }
+    .map-guide h3 { margin: 3mm 0 1mm; font-size: 11pt; }
+    .map-guide ol { padding-left: 6mm; }
+    .map-guide li { margin: 1mm 0; }
+    .guide-sheet > p { margin: 1mm 0; }
+    .guide-sheet > .guide-contact { margin-top: 7mm; }
+    .guide-shots { display: flex; align-items: flex-start; gap: 6mm; margin: 4mm 0; }
+    .guide-shots > div { flex: 1; }
+    .map-guide table { width: 100%; }
+    .map-guide :is(th, td) { padding: 1.8mm 2.5mm; }
+    .map-guide pre { margin: 1.5mm 0 3mm; padding: 2.5mm 3mm; font: 8.3pt/1.45 Menlo, monospace; }
+    .guide-foot { position: absolute; right: 16mm; bottom: 8mm; left: 16mm; font-size: 8.5pt; color: #555; }
+}

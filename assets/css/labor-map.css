@@ -340,6 +340,7 @@
 .map-builder > .container > p { margin: .45rem 0 1rem; }
 .map-builder { scroll-margin-top: calc(var(--header-h, 4rem) + .65rem); }
 .map-builder-code .map-result-actions { margin-block-start: .35rem; }
+.map-guide-link { gap: .3em; color: #fff; background: var(--map-purple); border-color: var(--map-purple); }
 .map-builder-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 1rem 1.5rem; }
 .map-builder-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
 .map-builder-code { margin-block-start: .8rem; }
