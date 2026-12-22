@@ -32,6 +32,7 @@ $externalTarget = $embedded ? ' target="_blank" rel="noopener noreferrer"' : ' r
 ?>
 <details class="map-result" data-entry="<?php echo $escape($entry['id']); ?>" data-search="<?php echo $escape($dataSearch); ?>"
     data-regions="<?php echo $escape(implode(' ', $entry['regions'])); ?>" data-topics="<?php echo $escape(implode(' ', $entry['topics'])); ?>"
+    <?php if ($entry['sigungu'] ?? ''): ?>data-sigungu="<?php echo $escape($entry['sigungu']); ?>"<?php endif; ?>
     <?php if ($googlePin): ?>data-map-google-pin<?php endif; ?>
     <?php if ($canVisit): ?>data-map-visit-confirmed<?php endif; ?>
     <?php if ($office): ?>data-map-office="<?php echo $escape($office['region']); ?>"<?php endif; ?>

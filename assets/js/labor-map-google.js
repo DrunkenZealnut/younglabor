@@ -143,7 +143,8 @@
             cancelPendingZoom = null;
             focusAfterZoomId = null;
             cameraChosen = false;
-            if (pointIds.length === 1) {
+            const sameSpot = pointIds.length && pointIds.every(id => pins[id].lat === pins[pointIds[0]].lat && pins[id].lng === pins[pointIds[0]].lng);
+            if (sameSpot) {
                 map.setCenter(pins[pointIds[0]]);
                 map.setZoom(14);
             } else {

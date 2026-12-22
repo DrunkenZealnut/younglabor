@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { test } = require('node:test');
 const vm = require('node:vm');
-const { searchKey, matches, distanceKm, distanceOrder, density, resolveDisplayedEntries, planPinchCamera } = require('../assets/js/labor-map.js');
+const { searchKey, matches, sigunguCounts, distanceKm, distanceOrder, density, resolveDisplayedEntries, planPinchCamera } = require('../assets/js/labor-map.js');
 const catalog = require('../includes/labor-map/organizations.json');
 const offices = require('../includes/labor-map/offices.json');
 const googleOnly = require('../includes/labor-map/browser-geocoding.json');
@@ -387,6 +387,33 @@ test('실제 PHP가 렌더링한 data-search로 8개 시 별칭 검색 시 지�
     assert(namdong.length >= 4, '인천시 남동구 검색 결과가 4곳 이상이어야 한다');
 });
 
+test('17개 시·도의 시·군·구 건수 합과 미확인 수가 시·도 전체와 같다', () => {
+    const html = execFileSync('php', ['-r',
+        '$_GET = ["region" => "41", "sigungu" => "수원시"]; putenv("LABOR_MAP_GOOGLE_ENABLED=0"); require "map/index.php";',
+    ], { cwd: path.resolve(__dirname, '..'), encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
+    const cards = [...html.matchAll(/<details class="map-result"[^>]*>/g)].map(([tag]) => ({
+        regions: (/data-regions="([^"]*)"/.exec(tag)[1]).split(' ').filter(Boolean),
+        sigungu: /data-sigungu="([^"]*)"/.exec(tag)?.[1] ?? '',
+        hidden: /\shidden>$/.test(tag),
+    })).filter(entry => entry.regions.length);
+    const codes = [...html.matchAll(/data-map-boundary="(\d+)"/g)].map(([, code]) => code);
+    assert.equal(codes.length, 17);
+    for (const code of codes) {
+        const result = sigunguCounts(cards, code);
+        const total = cards.filter(entry => entry.regions.includes(code)).length;
+        assert.equal([...result.counts.values()].reduce((sum, count) => sum + count, 0) + result.unknown, total);
+        for (const [name, count] of result.counts) {
+            assert.match(name, Number(code) < 41 ? /[구군]$/ : /[시군]$/);
+            assert.equal(cards.filter(entry => entry.sigungu === code + ':' + name).length, count);
+        }
+    }
+    assert.equal(sigunguCounts(cards, '50').counts.size, 0, '세종은 하위 구분이 없다');
+    assert(sigunguCounts(cards, '11').counts.has('중구') && sigunguCounts(cards, '27').counts.has('중구'));
+    const shown = cards.filter(entry => !entry.hidden);
+    assert.equal(shown.length, sigunguCounts(cards, '41').counts.get('수원시'), '첫 렌더도 같은 시·군·구만 보인다');
+    assert(shown.every(entry => entry.sigungu === '41:수원시'));
+});
+
 test('실제 labor-map.js와 labor-map-google.js가 묶음 클릭·필터 해제·가장자리 클릭·Google zoom ids를 연동한다', async () => {
     const repoRoot = path.resolve(__dirname, '..');
     const pinsSrc = fs.readFileSync(path.join(repoRoot, 'assets/js/labor-map-pins.js'), 'utf8');
@@ -439,6 +466,7 @@ test('실제 labor-map.js와 labor-map-google.js가 묶음 클릭·필터 해제
             this.attrs.set(name, str);
             if (name === 'id') this.id = str;
             if (name === 'hidden') this.hidden = true;
+            if (name === 'value') this.value = str;
             if (name.startsWith('data-')) {
                 const key = name.slice(5).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
                 this.dataset[key] = str;
@@ -547,6 +575,11 @@ test('실제 labor-map.js와 labor-map-google.js가 묶음 클릭·필터 해제
     const regionSelect = new MockElement('select', { 'data-map-region': '' });
     regionSelect.options = [new MockElement('option', { value: '' }, '전국'), new MockElement('option', { value: '11' }, '서울특별시')];
     Object.defineProperty(regionSelect, 'selectedOptions', { get: () => [regionSelect.options.find(o => o.value === regionSelect.value) || regionSelect.options[0]] });
+    const areaRegion = new MockElement('select', { 'data-map-area-region': '' });
+    areaRegion.append(new MockElement('option', { value: '' }, '전국'),
+        new MockElement('option', { value: '11', 'data-label': '서울특별시' }, '서울특별시'));
+    const areaSigungu = new MockElement('select', { 'data-map-area-sigungu': '' });
+    const sigunguNote = new MockElement('p', { 'data-map-sigungu-note': '' });
     const visitOnly = new MockElement('input', { 'data-map-visit-only': '' });
     const controls = new MockElement('div', { 'data-map-control': '' });
     const topicAll = new MockElement('button', { 'data-topic': '' }, '모든 상황');
@@ -575,10 +608,10 @@ test('실제 labor-map.js와 labor-map-google.js가 묶음 클릭·필터 해제
     svg.append(boundary11, regBtn11);
 
     const orgSpecs = [
-        { id: 'c1', name: '기관1', x: '250.0', y: '150.0', lat: 37.56, lng: 126.97, topics: 'wages' },
-        { id: 'c2', name: '기관2', x: '250.8', y: '150.5', lat: 37.562, lng: 126.975, topics: 'wages' },
-        { id: 'c3', name: '기관3', x: '251.5', y: '150.9', lat: 37.564, lng: 126.98, topics: 'injury' },
-        { id: 'edge1', name: '가장자리1', x: '281.0', y: '150.0', lat: 37.55, lng: 127.15, topics: 'wages' },
+        { id: 'c1', name: '기관1', x: '250.0', y: '150.0', lat: 37.56, lng: 126.97, topics: 'wages', sigungu: '11:중구' },
+        { id: 'c2', name: '기관2', x: '250.8', y: '150.5', lat: 37.562, lng: 126.975, topics: 'wages', sigungu: '11:중구' },
+        { id: 'c3', name: '기관3', x: '251.5', y: '150.9', lat: 37.564, lng: 126.98, topics: 'injury', sigungu: '11:종로구' },
+        { id: 'edge1', name: '가장자리1', x: '281.0', y: '150.0', lat: 37.55, lng: 127.15, topics: 'wages', sigungu: '11:강동구' },
         { id: 'edge2', name: '가장자리2', x: '281.2', y: '150.1', lat: 37.551, lng: 127.152, topics: 'wages' },
     ];
     const results = new MockElement('section', { class: 'map-results' });
@@ -625,7 +658,8 @@ test('실제 labor-map.js와 labor-map-google.js가 묶음 클릭·필터 해제
 
         const card = new MockElement('details', {
             'data-entry': spec.id, 'data-search': spec.name + ' 서울특별시 서울 서울시',
-            'data-regions': '11', 'data-topics': spec.topics, 'data-map-visit-confirmed': '',
+            'data-regions': '11', 'data-topics': spec.topics,
+            ...(spec.sigungu ? { 'data-sigungu': spec.sigungu } : {}), 'data-map-visit-confirmed': '',
         });
         card._doc = doc;
         const summary = new MockElement('summary');
@@ -637,7 +671,7 @@ test('실제 labor-map.js와 labor-map-google.js가 묶음 클릭·필터 해제
     nativeLayer.append(svg, zoomIn, zoomOut);
     results.append(resultsTitle, scopeEl, clusterBanner, emptyBox, list, clusterFooter, pagination);
     layout.append(mapTitle, refit, reset, pinSummary, googleStatus, nativeLayer, googleLayer, clusterDock, pinChoices, results);
-    explorer.append(search, regionSelect, visitOnly, controls, viewToggle, skip, layout, announcement);
+    explorer.append(search, regionSelect, areaRegion, areaSigungu, sigunguNote, visitOnly, controls, viewToggle, skip, layout, announcement);
 
     const parentMessageListeners = [];
     const frameMessageListeners = [];
@@ -755,4 +789,36 @@ test('실제 labor-map.js와 labor-map-google.js가 묶음 클릭·필터 해제
     googleClusterBtn.dispatch('click');
     assert.equal(countEl.textContent, '3', 'Google zoom 메시지의 ids로 지도 밖 목록 건수가 3곳으로 바뀌어야 한다');
     assert.equal(clusterBanner.hidden, false);
+
+    // 5) Top district selector shares state with the list, pins, Google ids and the other region controls
+    const options = () => areaSigungu.children.map(option => option.textContent);
+    const choose = (select, value) => { select.value = value; select.dispatch('change'); };
+    const frameMessages = [];
+    frameMessageListeners.push(({ data }) => { if (data.type === 'update') frameMessages.push(data); });
+    assert.deepEqual(options(), ['전체 5곳', '강동구 1곳', '종로구 1곳', '중구 2곳']);
+    choose(areaSigungu, '중구');
+    assert.equal(clusterBanner.hidden, true, '지역이 바뀌면 묶음 선택이 풀려야 한다');
+    assert.equal(countEl.textContent, '2');
+    assert.deepEqual([...frameMessages.at(-1).ids], ['c1', 'c2']);
+    assert.equal(frameMessages.at(-1).camera, 'region');
+    assert.equal(mapTitle.textContent, '서울특별시 중구 지도');
+    assert.match(sigunguNote.textContent, /기관 1곳은 시·도 전체/);
+    refit.dispatch('click');
+    assert.equal(countEl.textContent, '2', '지역 맞추기는 시·군·구 선택을 유지한다');
+    choose(areaSigungu, '종로구');
+    topicWages.dispatch('click');
+    assert.deepEqual(options(), ['전체 4곳', '강동구 1곳', '종로구 0곳', '중구 2곳']);
+    assert.equal(countEl.textContent, '0');
+    assert.deepEqual([...frameMessages.at(-1).ids], []);
+    topicAll.dispatch('click');
+    regBtn11.dispatch('click');
+    assert.equal(areaSigungu.value, '', '시·도를 다시 누르면 시·도 전체로 돌아간다');
+    assert.equal(countEl.textContent, '5');
+    choose(areaSigungu, '중구');
+    reset.dispatch('click');
+    assert.deepEqual([areaRegion.value, regionSelect.value, areaSigungu.value, areaSigungu.disabled], ['', '', '', true]);
+    assert.equal(sigunguNote.hidden, true);
+    choose(areaRegion, '11');
+    assert.equal(regionSelect.value, '11');
+    assert.equal(areaSigungu.disabled, false);
 });

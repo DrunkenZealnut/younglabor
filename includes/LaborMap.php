@@ -2,6 +2,17 @@
 
 const LABOR_MAP_SOURCE = 'https://www.geoboundaries.org/api/current/gbOpen/KOR/ADM1/';
 
+// 공개 주소 첫머리에 쓰인 시·도 표기입니다. 시·도 코드와 맞지 않는 주소는 시·군·구를 정하지 않습니다.
+const LABOR_MAP_PROVINCES = [
+    '11' => ['서울특별시', '서울시', '서울'], '26' => ['부산광역시', '부산시', '부산'],
+    '27' => ['대구광역시', '대구시', '대구'], '28' => ['인천광역시', '인천시', '인천'],
+    '29' => ['광주광역시', '광주시', '광주', '전남광주통합특별시'], '30' => ['대전광역시', '대전시', '대전'],
+    '31' => ['울산광역시', '울산시', '울산'], '41' => ['경기도', '경기'],
+    '42' => ['강원특별자치도', '강원도', '강원'], '43' => ['충청북도', '충북'], '44' => ['충청남도', '충남'],
+    '45' => ['전북특별자치도', '전라북도', '전북'], '46' => ['전라남도', '전남', '전남광주통합특별시'],
+    '47' => ['경상북도', '경북'], '48' => ['경상남도', '경남'], '49' => ['제주특별자치도', '제주도', '제주'],
+];
+
 function laborMapTopics(): array
 {
     return [
@@ -200,6 +211,31 @@ function laborMapWithReviewedVisits(array $catalog, array $offices): array
     return [$catalog, $offices];
 }
 
+// '11:중구'처럼 시·도 코드를 붙여 같은 이름의 시·군·구를 구분합니다. 주소로 정할 수 없으면 빈 문자열입니다.
+function laborMapSigungu(array $entry, ?array $office = null): string
+{
+    $region = $office['region'] ?? (count($entry['regions']) === 1 ? $entry['regions'][0] : '');
+    $parts = preg_split('/\s+/u', trim($entry['address'] ?: ($office['address'] ?? '')));
+    if (!in_array($parts[0], LABOR_MAP_PROVINCES[$region] ?? [], true)) return '';
+    $unit = (int) $region < 41 ? '구군' : '시군';
+    return preg_match('/\A\p{Hangul}+[' . $unit . ']\z/u', $parts[1] ?? '') ? $region . ':' . $parts[1] : '';
+}
+
+function laborMapWithSigungu(array $catalog, array $offices): array
+{
+    return array_map(static fn ($entry) => $entry + ['sigungu' => laborMapSigungu($entry, $offices[$entry['id']] ?? null)], $catalog);
+}
+
+// 초기 주소에서 허용할 시·군·구입니다. 지역 목록에 기관이 있는 곳만 담습니다.
+function laborMapSigunguKeys(): array
+{
+    $baseline = laborMapOrganizations();
+    [$catalog, $offices] = laborMapWithReviewedVisits($baseline, laborMapOffices($baseline));
+    $listed = array_filter(laborMapWithSigungu($catalog, $offices), static fn ($entry) => $entry['regions'] !== []
+        && ($entry['channel'] !== 'office' || isset($offices[$entry['id']])));
+    return array_values(array_unique(array_filter(array_column($listed, 'sigungu'))));
+}
+
 function laborMapGoogleKey(): ?string
 {
     // 웹 서버 프로세스의 값만 사용하고 공개 페이지에는 키를 포함하지 않습니다.
@@ -255,12 +291,18 @@ function laborMapInitialFilters(array $query, array $regions): array
             $filters[$field] = $query[$field];
         }
     }
+    $sigungu = $query['sigungu'] ?? null;
+    if ($filters['region'] !== '' && is_string($sigungu)
+        && in_array($filters['region'] . ':' . $sigungu, laborMapSigunguKeys(), true)) {
+        $filters['sigungu'] = $sigungu;
+    }
     return $filters;
 }
 
 function laborMapMatchesInitialFilters(array $entry, array $filters): bool
 {
     return ($filters['region'] === '' || in_array($filters['region'], $entry['regions'], true))
+        && (($filters['sigungu'] ?? '') === '' || ($entry['sigungu'] ?? '') === $filters['region'] . ':' . $filters['sigungu'])
         && ($filters['topic'] === '' || in_array($filters['topic'], $entry['topics'], true));
 }
 
