@@ -2,6 +2,8 @@
 # http → https 규칙을 실제 Apache로 확인한다. 임시 폴더·임시 설정·별도 포트만 쓰고 기존 XAMPP 설정은 건드리지 않는다.
 # 저장소의 .htaccess와, 내용이 자기 경로인 빈 껍데기 파일만 서빙하므로 PHP·DB·.env가 필요 없다.
 # 사용: bash tests/https-redirect.test.sh   (HTTPD_BIN·HTTPD_MODULES·HTTPS_REDIRECT_TEST_PORT로 바꿀 수 있음)
+# XAMPP(2.4.56)와 2.4.60 이후는 ?가 든 치환을 다르게 다루므로 macOS 기본 Apache로도 돌린다:
+#   HTTPD_BIN=/usr/sbin/httpd HTTPD_MODULES=/usr/libexec/apache2 HTTPS_REDIRECT_TEST_PORT=18974 bash tests/https-redirect.test.sh
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/.." && pwd -P)"
@@ -28,6 +30,7 @@ done < <(git -C "$repo_root" -c core.quotepath=off ls-files -- '*.php' '*.css' '
 mkdir -p "$root/.well-known/acme-challenge" "$root/자료"
 printf 'token' > "$root/.well-known/acme-challenge/token"
 printf 'korean' > "$root/자료/안내 문서.txt"
+printf 'error' > "$root/error.html"
 cp "$repo_root/.htaccess" "$root/.htaccess"
 cp "$repo_root/admin/.htaccess" "$root/admin/.htaccess"
 
@@ -45,6 +48,8 @@ cp "$repo_root/admin/.htaccess" "$root/admin/.htaccess"
     echo "AddType text/css .css"
     echo "DocumentRoot \"$root\""
     echo "DirectoryIndex index.php"
+    echo "ErrorDocument 403 /error.html"
+    echo "ErrorDocument 404 /error.html"
     echo "<Directory \"$root\">"
     echo "    AllowOverride All"
     echo "    Require all granted"
@@ -89,7 +94,7 @@ targets=(
     '/map?q=%EC%84%9C%EC%9A%B8%20%26&sort=near&next=https%3A%2F%2Fexample.com%2F%3Fa%3D1'
     '/%EC%9E%90%EB%A3%8C/%EC%95%88%EB%82%B4%20%EB%AC%B8%EC%84%9C.txt?a=1&a=2+3'
     '/board/a%2520b?x=%2520' '//example.com/%2e%2e' '/x?u=//example.com?b=1'
-    '/assets/css/style.css?v=1'
+    '/a%3Fb' '/a%3Fb?c=%3F' '/assets/css/style.css?v=1'
     '/admin' '/admin/' '/admin/login?next=%2Fadmin%2F' '/admin/login.php' '/admin/api/stats-data.php?d=7'
 )
 for host in younglabor.kr www.younglabor.kr; do

@@ -32,9 +32,10 @@ if (strpos($deploySource, 'respond($success, $msg, $success ? 200 : 500') === fa
 // 실제 Apache 동작은 tests/https-redirect.test.sh
 $httpsRedirectRule = static fn (string $pattern): string => implode("\n", [
     '<IfModule mod_headers.c>',
+    'RewriteCond %{ENV:REDIRECT_STATUS} ^$',
     'RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$',
     'RewriteCond %{HTTP:CF-Visitor} ^\{\s*"scheme"\s*:\s*"http"\s*\}$',
-    'RewriteCond %{HTTP_HOST}\ %{THE_REQUEST} ^((?:www\.)?younglabor\.kr)(?::80)?\ [A-Z]+\ (/\S*)\ HTTP/ [NC]',
+    'RewriteCond %{HTTP_HOST}\ %{THE_REQUEST} ^((?:www\.)?younglabor\.kr)(?::80)?\ [A-Z]+\ (/[^?\s]*)(?:\?\S*)?\ HTTP/ [NC]',
     'RewriteRule ' . $pattern . ' https://%1%2 [R=301,L,NE,E=HTTPS_REDIRECT:1]',
     'Header always set Cache-Control "no-store" env=HTTPS_REDIRECT',
     '</IfModule>',
