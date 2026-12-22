@@ -201,6 +201,18 @@
       "accuracy": "building"
     }
   },
+  "HB-260000-64": {
+    "region": "11",
+    "address": "서울특별시 종로구 성균관로 12, 5층",
+    "source": "https://younglabor.kr/about",
+    "point": {
+      "lat": 37.5839810553336,
+      "lon": 126.998154570384,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
   "HB-260000-9": {
     "region": "41",
     "address": "경기도 수원시 장안구 덕영대로 559, 수원시노동자종합복지관 2층",

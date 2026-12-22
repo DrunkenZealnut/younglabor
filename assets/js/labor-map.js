@@ -11,6 +11,19 @@
             && tokens.every(token => entry.search.includes(token));
     }
 
+    // Unlisted addresses stay in the province total; they are never assigned to a district.
+    function sigunguCounts(entries, region) {
+        const counts = new Map();
+        let unknown = 0;
+        for (const entry of entries) {
+            if (!entry.regions.includes(region)) continue;
+            const [code, name] = entry.sigungu.split(':');
+            if (code === region && name) counts.set(name, (counts.get(name) || 0) + 1);
+            else unknown++;
+        }
+        return { counts, unknown };
+    }
+
     function distanceKm(lat, lon, targetLat, targetLon) {
         const rad = Math.PI / 180;
         const a = Math.sin((targetLat - lat) * rad / 2) ** 2
@@ -81,7 +94,7 @@
     }
 
     if (typeof module === 'object' && module.exports) {
-        module.exports = { searchKey, matches, distanceKm, distanceOrder, density, resolveDisplayedEntries, planPinchCamera };
+        module.exports = { searchKey, matches, sigunguCounts, distanceKm, distanceOrder, density, resolveDisplayedEntries, planPinchCamera };
         return;
     }
 
@@ -92,6 +105,8 @@
     const all = selector => Array.from(explorer.querySelectorAll(selector));
     const search = find('#map-search');
     const regionSelect = find('[data-map-region]');
+    const areaRegion = find('[data-map-area-region]');
+    const areaSigungu = find('[data-map-area-sigungu]');
     const visitOnly = find('[data-map-visit-only]');
     const national = find('.map-national');
     const results = find('.map-results');
@@ -103,9 +118,9 @@
     const boundaries = new Map(all('[data-map-boundary]').map(path => [path.dataset.mapBoundary, path]));
     const pins = new Map(all('[data-map-pin]').map(pin => [pin.dataset.mapPin, pin]));
     function readEntry(element, order) {
-        const { entry: id, search: searchable, regions, topics, lat, lon } = element.dataset;
+        const { entry: id, search: searchable, regions, sigungu = '', topics, lat, lon } = element.dataset;
         return { id, element, order, name: element.querySelector('.map-result-name').textContent,
-            search: searchKey(searchable), regions: regions.split(' ').filter(Boolean),
+            search: searchKey(searchable), regions: regions.split(' ').filter(Boolean), sigungu,
             topics: topics.split(' ').filter(Boolean), lat: Number(lat), lon: Number(lon),
             visitConfirmed: element.hasAttribute('data-map-visit-confirmed'),
             officeRegion: element.dataset.mapOffice,
@@ -162,7 +177,9 @@
     const pageSize = embedded ? 5 : 10;
     const MAX_NATIVE_ZOOM = 200;
     const REGION_FIT_MAX_ZOOM = 10;
+    const SIGUNGU_FIT_MAX_ZOOM = 30;
     let region = explorer.dataset.region;
+    let sigungu = explorer.dataset.sigungu || '';
     let topic = explorer.dataset.topic;
     let showing = pageSize;
     let filtered = [];
@@ -199,6 +216,7 @@
         const target = new URL(embedShell.dataset.mapTarget, window.location.href);
         const filters = new URLSearchParams();
         if (boundaries.has(region)) filters.set('region', region);
+        if (sigungu) filters.set('sigungu', sigungu);
         if (topic && topicButtons.some(button => button.dataset.topic === topic)) filters.set('topic', topic);
         filters.set('view', layout.hasAttribute('data-list-view') ? 'list' : 'map');
         target.search = filters.toString();
@@ -210,11 +228,12 @@
         const tokens = search.value.trim().split(/\s+/).map(searchKey).filter(Boolean);
         const visits = visitOnly?.checked;
         const matchingTopics = entries.filter(entry => (!visits || entry.visitConfirmed) && matches(entry, tokens, '', topic));
-        filtered = region ? matchingTopics.filter(entry => entry.regions.includes(region)) : [...matchingTopics];
+        const regional = region ? matchingTopics.filter(entry => entry.regions.includes(region)) : matchingTopics;
+        filtered = regional.filter(inSigungu);
         // Keep map grouping stable when the same results are sorted by local distance.
         const nationalMatches = nationalEntries.filter(entry => (!visits || entry.visitConfirmed) && matches(entry, tokens, '', topic));
         nationalOfficeMatches = visits ? [] : nationalMatches.filter(entry => Boolean(entry.officeRegion));
-        const regionalNationalOffices = nationalOfficeMatches.filter(entry => entry.officeRegion === region);
+        const regionalNationalOffices = nationalOfficeMatches.filter(entry => entry.officeRegion === region && inSigungu(entry));
         const regionalEntries = [...filtered, ...regionalNationalOffices];
         visiblePins = regionalEntries.filter(entry => pins.has(entry.id) && (!entry.officeRegion || canShowOfficePin(entry)));
         googleEntries = regionalEntries.filter(canShowGooglePin);
@@ -279,8 +298,9 @@
         }
         for (const button of topicButtons) button.setAttribute('aria-pressed', String(button.dataset.topic === topic));
         regionSelect.value = region;
+        const unknownCount = renderAreas(counts, regional);
         mapTitle.textContent = region
-            ? svgRegions.find(button => button.dataset.mapRegionButton === region).dataset.label + ' 지도'
+            ? svgRegions.find(button => button.dataset.mapRegionButton === region).dataset.label + (sigungu ? ' ' + sigungu : '') + ' 지도'
             : '전국 지도';
         layout.toggleAttribute('data-regional-view', Boolean(region));
         refit.hidden = !region;
@@ -324,7 +344,7 @@
             }
         }
         find('[data-map-pagination]').hidden = !displayed.hasMore;
-        const scope = [regionSelect.selectedOptions[0].textContent, topicButtons.find(button => button.dataset.topic === topic).textContent];
+        const scope = [regionSelect.selectedOptions[0].textContent + (sigungu ? ' ' + sigungu : ''), topicButtons.find(button => button.dataset.topic === topic).textContent];
         if (visits) scope.push('방문 확인');
         if (distances) scope.push('방문 거리순');
         if (displayed.clusterActive) scope.push('지도 묶음 ' + displayed.items.length + '곳');
@@ -332,7 +352,8 @@
         const defaultAnnouncement = displayed.clusterActive
             ? scope.join(' · ') + ' 우선 표시'
             : scope.join(' · ') + ' 지역 ' + resultLabel + ' ' + filtered.length + '곳'
-                + (filtered.length === 0 && visibleNationalCount > 0 ? ' · 전국 상담 창구 ' + visibleNationalCount + '곳' : '');
+                + (filtered.length === 0 && visibleNationalCount > 0 ? ' · 전국 상담 창구 ' + visibleNationalCount + '곳' : '')
+                + (sigungu && unknownCount ? ' · 시·군·구 미확인 ' + unknownCount + '곳은 시·도 전체에 있음' : '');
         find('[data-map-announcement]').textContent = options.announcement || defaultAnnouncement;
         if (distances) {
             reportLocation(filtered.some(entry => distances.has(entry.id))
@@ -340,7 +361,7 @@
                 : '이 검색 결과에는 거리를 계산할 수 있는 방문 장소가 없어요. 다른 지역이나 상황을 선택해 보세요.');
         }
         updateFullMapLinks();
-        const view = region ? [region, ...visiblePins.map(entry => entry.id)].join('|') : '';
+        const view = region ? [region, sigungu, ...visiblePins.map(entry => entry.id)].join('|') : '';
         const viewChanged = view !== nativeView;
         const anchor = camera === 'pin' && pins.has(selected?.id) ? pointOf(pins.get(selected.id)) : null;
         nativeView = view;
@@ -352,6 +373,36 @@
         } else {
             drawNativePins();
         }
+    }
+
+    function inSigungu(entry) {
+        return !sigungu || entry.sigungu === region + ':' + sigungu;
+    }
+
+    // Option counts use the active search, topic and visit filters, so each equals its list count.
+    function renderAreas(regionCounts, regional) {
+        for (const option of areaRegion.querySelectorAll('option')) {
+            if (option.value) option.textContent = option.dataset.label + ' ' + (regionCounts.get(option.value) || 0) + '곳';
+        }
+        areaRegion.value = region;
+        const available = Boolean(region) && sigunguCounts(entries, region).counts.size > 0;
+        const { counts, unknown } = sigunguCounts(regional, region);
+        if (sigungu && !counts.has(sigungu)) counts.set(sigungu, 0);
+        const options = available
+            ? [['', '전체 ' + regional.length + '곳'], ...[...counts].sort(([a], [b]) => a.localeCompare(b, 'ko'))
+                .map(([name, count]) => [name, name + ' ' + count + '곳'])]
+            : [['', region ? '구분 없음' : '시·도 먼저 선택']];
+        areaSigungu.replaceChildren(...options.map(([value, textContent]) =>
+            Object.assign(document.createElement('option'), { value, textContent })));
+        areaSigungu.disabled = !available;
+        areaSigungu.value = sigungu;
+        const note = find('[data-map-sigungu-note]');
+        note.hidden = !sigungu;
+        note.textContent = sigungu
+            ? (unknown ? '주소가 없거나 시·군·구를 확인하지 못한 기관 ' + unknown + '곳은 시·도 전체에서 볼 수 있어요. ' : '')
+                + '시·군·구는 기관 소재지 기준이에요. 다른 시·군·구에 있는 기관이 이 지역까지 맡을 수도 있어요.'
+            : '';
+        return unknown;
     }
 
     function canShowGooglePin(entry) {
@@ -375,7 +426,8 @@
         if (officeLegend) officeLegend.hidden = !officeCount && !(googleActive && googleEntries.some(entry => entry.officeRegion));
         summary.textContent = region ? '지도에 표시 · 방문 장소 ' + visitCount + '곳'
             + (officeCount ? ' · 사무실 주소 ' + officeCount + '곳' : '')
-            + (missing ? ' · ' + missing + '곳은 목록에서 확인할 수 있어요.' : '') : '';
+            + (missing ? ' · ' + missing + '곳은 목록에서 확인할 수 있어요.' : '')
+            + (sigungu && !mapped.length ? ' 표시할 핀이 없어 시·도 지도를 보여 드려요.' : '') : '';
         for (const entry of [...filtered, ...nationalOffices]) {
             if (entry.officeRegion && pins.has(entry.id)) {
                 entry.element.querySelector('[data-map-show-location]').hidden =
@@ -418,9 +470,10 @@
         render(camera);
     }
 
-    function setRegion(code, entry = null) {
-        const repeated = Boolean(code) && region === code;
+    function setRegion(code, entry = null, district = '') {
+        const repeated = Boolean(code) && region === code && sigungu === district;
         region = code;
+        sigungu = district;
         const reveal = code && (layout.hasAttribute('data-list-view') || window.innerWidth < 800);
         if (!code) setZoom(1);
         if (code) setView(false);
@@ -470,6 +523,11 @@
         const right = Math.max(...xs);
         const top = Math.min(...ys);
         const bottom = Math.max(...ys);
+        if (sigungu && visiblePins.length) {
+            const fit = Math.min(504 / Math.max(right - left, 1), 451 / Math.max(bottom - top, 1));
+            setZoom(Math.min(SIGUNGU_FIT_MAX_ZOOM, fit), anchor ?? [(left + right) / 2, (top + bottom) / 2]);
+            return;
+        }
         setZoom(Math.min(REGION_FIT_MAX_ZOOM, 720 / (right - left + 60), 645 / (bottom - top + 64)),
             anchor ?? [(left + right) / 2, (top + bottom) / 2]);
     }
@@ -751,6 +809,8 @@
     for (const [code, boundary] of boundaries) boundary.addEventListener('click', () => { if (!isDragging && code !== region) setRegion(code); });
     search.addEventListener('input', () => changeFilters());
     regionSelect.addEventListener('change', () => setRegion(regionSelect.value));
+    areaRegion.addEventListener('change', () => setRegion(areaRegion.value));
+    areaSigungu.addEventListener('change', () => setRegion(region, null, areaSigungu.value));
     visitOnly?.addEventListener('change', () => changeFilters());
     for (const button of topicButtons) button.addEventListener('click', () => { topic = button.dataset.topic; changeFilters(); });
     viewToggle.addEventListener('click', () => {
@@ -759,7 +819,7 @@
         drawNativePins();
     });
     find('[data-map-reset]').addEventListener('click', () => setRegion(''));
-    refit.addEventListener('click', () => setRegion(region));
+    refit.addEventListener('click', () => setRegion(region, null, sigungu));
     find('[data-map-clear]').addEventListener('click', () => {
         topic = '';
         search.value = '';
@@ -797,7 +857,8 @@
         const button = event.target.closest('[data-map-show-location]');
         if (!button) return;
         const entry = entriesById.get(button.closest('[data-entry]').dataset.entry);
-        setRegion(entry.officeRegion || entry.regions[0], entry);
+        const code = entry.officeRegion || entry.regions[0];
+        setRegion(code, entry, code === region && inSigungu(entry) ? sigungu : '');
     });
     zoomIn.addEventListener('click', () => {
         pinChoices.hidden = true;

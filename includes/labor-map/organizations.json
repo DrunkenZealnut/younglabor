@@ -8859,6 +8859,25 @@
   },
   {
     "public": true,
+    "id": "HB-260000-64",
+    "name": "청년노동자인권센터",
+    "regions": [
+      "11"
+    ],
+    "category": "노동인권단체",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "",
+    "infoUrl": "https://younglabor.kr/",
+    "sources": [
+      "https://younglabor.kr/about"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
     "id": "HB-260000-98",
     "name": "서울노동권익센터 영등포 사무소",
     "regions": [

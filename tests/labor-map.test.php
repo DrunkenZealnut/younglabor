@@ -44,6 +44,25 @@ $assert(array_map('laborMapDensity', [0, 1, 9, 10, 19, 20]) === [0, 1, 1, 2, 2, 
 $assert(laborMapInitialFilters(['region' => ['11'], 'topic' => 'free text', 'view' => 'list', 'key' => 'private'], $regions)
     === ['region' => '', 'topic' => '', 'view' => 'list'], '임베드는 지정된 초기 필터만 허용해야 합니다.');
 
+$sigunguOf = static fn (string $region, string $address): string => laborMapSigungu(['regions' => [$region], 'address' => $address]);
+foreach ([
+    ['11', '서울 중구 정동길 1', '11:중구'], ['26', '부산시 중구 대청로 1', '26:중구'],
+    ['41', '경기도 수원시 영통구 덕영대로 1', '41:수원시'], ['41', '경기 광주시 중앙로 1', '41:광주시'],
+    ['29', '광주시 북구 첨단과기로 1', '29:북구'], ['29', '전남광주통합특별시 북구 첨단과기로 1', '29:북구'],
+    ['46', '전남광주통합특별시 목포시 교육로 1', '46:목포시'], ['27', '대구광역시 달성군 논공읍 1', '27:달성군'],
+    ['50', '세종특별자치시 한누리대로 1', ''], ['11', '서울 양천로 10길 38', ''],
+    ['11', '경기도 광주시 중앙로 1', ''], ['41', '', ''],
+] as [$region, $address, $expected]) {
+    $assert($sigunguOf($region, $address) === $expected, '시·군·구 판정이 다릅니다: ' . $region . ' ' . $address);
+}
+$assert(laborMapSigungu(['regions' => [], 'address' => ''], ['region' => '11', 'address' => '서울 영등포구 선유로 1']) === '11:영등포구',
+    '전국 기관의 사무실도 주소의 시·군·구를 사용합니다.');
+$assert(laborMapInitialFilters(['region' => '41', 'sigungu' => '수원시'], $regions)['sigungu'] === '수원시', '등록된 시·군·구를 엽니다.');
+foreach ([['region' => '11', 'sigungu' => '수원시'], ['sigungu' => '수원시'], ['region' => '41', 'sigungu' => ['수원시']],
+    ['region' => '41', 'sigungu' => '<script>'], ['region' => '50', 'sigungu' => '새롬동']] as $query) {
+    $assert(!isset(laborMapInitialFilters($query, $regions)['sigungu']), '시·도에 없는 시·군·구 값은 무시해야 합니다.');
+}
+
 $candidate = $catalog[0];
 $candidate['public'] = true;
 foreach (['internal_notes', 'private_address', 'personal_phone', 'raw'] as $field) {
@@ -147,8 +166,8 @@ $renderEmbed = static function (array $query): string {
 };
 
 $embedDefault = $renderEmbed([]);
-$assert(str_contains($embedDefault, 'data-result-label="기관"'), '공개 임베드도 전체 공개 기관 303곳을 기관 단위로 표시합니다.');
-$assert(str_contains($embedDefault, '<span data-map-count>302</span>'), '공개 임베드의 지역 기관 수는 302곳(전국 1곳 포함 총 303곳)이어야 합니다.');
+$assert(str_contains($embedDefault, 'data-result-label="기관"'), '공개 임베드도 전체 공개 기관 304곳을 기관 단위로 표시합니다.');
+$assert(str_contains($embedDefault, '<span data-map-count>303</span>'), '공개 임베드의 지역 기관 수는 303곳(전국 1곳 포함 총 304곳)이어야 합니다.');
 $assert(str_contains($embedDefault, 'data-map-visit-only'), '공개 임베드에서도 방문 확인 필터를 제공해야 합니다.');
 $assert(str_contains($embedDefault, 'data-map-office-legend') && str_contains($embedDefault, '방문이 확인된 장소'),
     '공개 임베드 범례는 방문 확인 장소와 사무실 주소를 구분해야 합니다.');
@@ -158,17 +177,17 @@ $assert(str_contains($embedDefault, 'Overture Maps Foundation Buildings') && str
     '공개 임베드 하단에도 건물 좌표 라이선스 출처와 Foursquare NOTICE를 표시해야 합니다.');
 
 preg_match_all('~data-entry="([^"]+)"~', $embedDefault, $embedEntries);
-$assert(count($embedEntries[1]) === 303 && count(array_unique($embedEntries[1])) === 303,
-    '공개 임베드에 중복 없이 303개 기관이 렌더링되어야 합니다.');
+$assert(count($embedEntries[1]) === 304 && count(array_unique($embedEntries[1])) === 304,
+    '공개 임베드에 중복 없이 304개 기관이 렌더링되어야 합니다.');
 preg_match_all('~data-map-office="([^"]+)"~', $embedDefault, $embedOffices);
-$assert(count($embedOffices[1]) === 137, '공개 임베드에 사무실 주소 표시 대상 137곳이 포함되어야 합니다.');
+$assert(count($embedOffices[1]) === 138, '공개 임베드에 사무실 주소 표시 대상 138곳이 포함되어야 합니다.');
 preg_match_all('~data-map-visit-confirmed~', $embedDefault, $embedVisits);
 $assert(count($embedVisits[0]) === 136, '공개 임베드에 방문 확인 136곳(기본 125 + 검수 11)이 반영되어야 합니다.');
 preg_match_all('~data-map-pin="([^"]+)"~', $embedDefault, $embedPins);
-$assert(count($embedPins[1]) === 229 && count(array_unique($embedPins[1])) === 229,
-    '공개 임베드 SVG 핀은 공개 라이선스 좌표 229곳이어야 합니다.');
+$assert(count($embedPins[1]) === 230 && count(array_unique($embedPins[1])) === 230,
+    '공개 임베드 SVG 핀은 공개 라이선스 좌표 230곳이어야 합니다.');
 preg_match_all('~data-map-pin="[^"]+"[^>]*data-pin-kind="office"~s', $embedDefault, $embedOfficePins);
-$assert(count($embedOfficePins[0]) === 129, '공개 임베드 사무실 핀은 129곳(방문 핀 100곳과 합쳐 229곳)이어야 합니다.');
+$assert(count($embedOfficePins[0]) === 130, '공개 임베드 사무실 핀은 130곳(방문 핀 100곳과 합쳐 230곳)이어야 합니다.');
 
 $googleOnly = json_decode(file_get_contents(__DIR__ . '/../includes/labor-map/browser-geocoding.json'), true, 512, JSON_THROW_ON_ERROR);
 $assert(count($googleOnly) === 36, 'Google 전용 좌표 대상은 36곳이어야 합니다.');
@@ -187,10 +206,10 @@ $renderFullMap = static function (array $query): string {
 $fullMapDefault = $renderFullMap([]);
 putenv('LABOR_MAP_GOOGLE_ENABLED=1');
 preg_match_all('~data-map-pin="([^"]+)"~', $fullMapDefault, $fullMapPins);
-$assert(count($fullMapPins[1]) === 229 && count(array_unique($fullMapPins[1])) === 229,
-    '전체 지도 SVG 핀도 공개 라이선스 좌표 229곳이어야 합니다.');
+$assert(count($fullMapPins[1]) === 230 && count(array_unique($fullMapPins[1])) === 230,
+    '전체 지도 SVG 핀도 공개 라이선스 좌표 230곳이어야 합니다.');
 preg_match_all('~data-map-pin="[^"]+"[^>]*data-pin-kind="office"~s', $fullMapDefault, $fullMapOfficePins);
-$assert(count($fullMapOfficePins[0]) === 129, '전체 지도 사무실 핀은 129곳(방문 핀 100곳과 합쳐 229곳)이어야 합니다.');
+$assert(count($fullMapOfficePins[0]) === 130, '전체 지도 사무실 핀은 130곳(방문 핀 100곳과 합쳐 230곳)이어야 합니다.');
 
 $newFourteen = [
     'YL-55AD28167C355A' => ['kind' => 'office', 'accuracy' => 'building'],
@@ -236,6 +255,18 @@ foreach (['전체 지도' => $fullMapDefault, '공개 임베드' => $embedDefaul
         "$surface 우리동네노동권찾기는 전화와 사무실 주소를 보여 주고 방문 확인에서 제외해야 합니다.");
     $assert(preg_match('~<g class="map-pin"[^>]*data-map-pin="HB-260000-60"[^>]*data-pin-kind="office"~s', $html) === 1,
         "$surface 우리동네노동권찾기 핀은 사무실 핀이어야 합니다.");
+}
+
+foreach (['전체 지도' => $fullMapDefault, '공개 임베드' => $embedDefault] as $surface => $html) {
+    $card = $extractCard($html, 'HB-260000-64');
+    $assert(str_contains($card, '청년노동자인권센터') && str_contains($card, '서울특별시 종로구 성균관로 12, 5층')
+        && str_contains($card, 'href="https://younglabor.kr/"') && str_contains($card, '사무실 주소 · 방문 전 확인')
+        && !str_contains($card, 'data-map-visit-confirmed'),
+        "$surface 청년노동자인권센터는 사무실 주소와 공식 홈페이지를 보여 주고 방문 확인에서 제외해야 합니다.");
+    $assert(!str_contains($card, 'href="tel:') && !str_contains($card, '전화'),
+        "$surface 전화가 없는 청년노동자인권센터 카드에는 전화 안내가 없어야 합니다.");
+    $assert(preg_match('~<g class="map-pin"[^>]*data-map-pin="HB-260000-64"[^>]*data-pin-kind="office"~s', $html) === 1,
+        "$surface 청년노동자인권센터 핀은 사무실 핀이어야 합니다.");
 }
 
 $googleOnlyOffices = [
