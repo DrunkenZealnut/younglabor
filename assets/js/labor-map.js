@@ -711,13 +711,22 @@
             dist: Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)),
         };
     }
+    function syncMultiTouch(event) {
+        const multi = zoom > 1 && event.touches.length >= 2;
+        svg.toggleAttribute('data-multi-touch', multi);
+        if (multi && event.cancelable) event.preventDefault();
+    }
+    svg.addEventListener('touchstart', syncMultiTouch, { passive: false });
+    svg.addEventListener('touchmove', syncMultiTouch, { passive: false });
+    svg.addEventListener('touchend', syncMultiTouch);
+    svg.addEventListener('touchcancel', syncMultiTouch);
     svg.addEventListener('pointerdown', event => {
         if (zoom === 1 || event.button !== 0) return;
         if (event.pointerType === 'touch') {
             touchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
             if (touchPointers.size === 2) {
                 drag = null;
-                pinch = { ...touchPair(), zoom, center: [...center] };
+                pinch = { ...touchPair(), zoom, scale: svg.getScreenCTM()?.a || 1, center: [...center] };
                 isDragging = true;
                 svg.setAttribute('data-panning', '');
             } else if (touchPointers.size === 1) {
@@ -735,11 +744,10 @@
             touchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
             if (touchPointers.size === 2 && pinch) {
                 const pair = touchPair();
-                const scale = svg.getScreenCTM()?.a || 1;
                 const nextZoom = Math.max(1, Math.min(MAX_NATIVE_ZOOM, pinch.zoom * (pair.dist / pinch.dist)));
                 setZoom(nextZoom, [
-                    pinch.center[0] - (pair.midX - pinch.midX) / scale,
-                    pinch.center[1] - (pair.midY - pinch.midY) / scale,
+                    pinch.center[0] - (pair.midX - pinch.midX) / pinch.scale,
+                    pinch.center[1] - (pair.midY - pinch.midY) / pinch.scale,
                 ]);
                 return;
             }

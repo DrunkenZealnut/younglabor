@@ -139,6 +139,7 @@
 .map-google-status [data-map-geocoding-message] { margin: 0; }
 .map-geography { display: block; width: 100%; height: auto; max-height: 550px; min-height: 270px; margin-inline: auto; overscroll-behavior: contain; touch-action: pan-y pinch-zoom; }
 .map-geography[data-zoomed] { cursor: grab; touch-action: pan-y; }
+.map-geography[data-zoomed][data-multi-touch] { touch-action: none; }
 .map-geography[data-panning] { cursor: grabbing; }
 .map-water-labels { fill: #3d3650; opacity: .85; font-size: 17px; letter-spacing: .18em; }
 .map-boundary { fill: var(--map-density); stroke: #706684; stroke-width: 1.2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }

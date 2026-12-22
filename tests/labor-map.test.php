@@ -388,6 +388,8 @@ $assert(str_contains($fullMapDefault, 'data-map-region-symbol'),
 // H2: SVG 핀 클릭 포커스 시 확대된 기본 outline을 억제해야 한다.
 $assert(str_contains($mapCss, '.map-pin[tabindex]:focus { outline: none; }'),
     '확대된 SVG 핀 클릭 시 브라우저 기본 포커스 링이 확대되지 않도록 억제해야 합니다.');
+$assert(str_contains($mapCss, '.map-geography[data-zoomed][data-multi-touch] { touch-action: none; }'),
+    '두 손가락 터치 중에는 브라우저 세로 스크롤이 지도 이동을 가로채지 않아야 합니다.');
 
 // L6: /map?region=11은 지도를 펼치고, /map?region=11&view=list는 목록 보기를 존중해야 한다.
 $fullMapRegionDefault = $renderFullMap(['region' => '11']);
