@@ -196,9 +196,11 @@
     let center = [360, 322.5];
     let isDragging = false;
     let tooltipPinId = null;
+    let escapedPinId = null;
     let suppressFocusTooltip = false;
+    let mouseInsideSvg = false;
     let lastMousePoint = null;
-    let suppressedMousePoint = null;
+    let isPointerDown = false;
     let googleFrame;
     let googleState = '';
     let googleSignature;
@@ -534,25 +536,51 @@
 
     function rememberMouse(event) {
         if (event?.pointerType !== 'mouse') return;
-        if (!Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return;
-        lastMousePoint = { x: event.clientX, y: event.clientY };
-        if (suppressedMousePoint && Math.hypot(event.clientX - suppressedMousePoint.x, event.clientY - suppressedMousePoint.y) >= 3) {
-            suppressedMousePoint = null;
+        mouseInsideSvg = true;
+        if (Number.isFinite(event.clientX) && Number.isFinite(event.clientY)) {
+            lastMousePoint = { x: event.clientX, y: event.clientY };
         }
     }
 
-    function isMouseSuppressed(event) {
-        if (!suppressedMousePoint) return false;
-        if (!Number.isFinite(event?.clientX) || !Number.isFinite(event?.clientY)) return false;
-        return Math.hypot(event.clientX - suppressedMousePoint.x, event.clientY - suppressedMousePoint.y) < 3;
-    }
-
-    function hidePinTooltip(suppressAtCurrent = false) {
-        if (suppressAtCurrent && lastMousePoint) suppressedMousePoint = { ...lastMousePoint };
+    function hidePinTooltip() {
         tooltipPinId = null;
         if (!pinTooltip) return;
         pinTooltip.hidden = true;
         pinTooltip.removeAttribute('data-placement');
+    }
+
+    function pinIdAtPoint(point) {
+        if (!point || typeof document.elementFromPoint !== 'function') return null;
+        const hit = document.elementFromPoint(point.x, point.y)?.closest?.('.map-pin');
+        if (!hit || hit.hasAttribute('hidden') || !svg.contains(hit)) return null;
+        const id = hit.dataset.mapPin;
+        return id && nativeGroups.has(id) ? id : null;
+    }
+
+    function syncPinTooltipAfterDraw() {
+        if (!pinTooltip || isDragging || isPointerDown
+            || nativeLayer?.classList.contains('is-covered') || layout.hasAttribute('data-list-view')) {
+            hidePinTooltip();
+            return;
+        }
+        if (mouseInsideSvg && lastMousePoint && typeof document.elementFromPoint === 'function') {
+            const hitId = pinIdAtPoint(lastMousePoint);
+            if (hitId) {
+                if (escapedPinId === hitId) hidePinTooltip();
+                else showPinTooltip(hitId);
+                return;
+            }
+            escapedPinId = null;
+        }
+        const active = document.activeElement;
+        if (!suppressFocusTooltip && active?.classList?.contains('map-pin') && active.matches?.(':focus-visible')) {
+            const activeId = active.dataset.mapPin;
+            if (activeId && nativeGroups.has(activeId) && escapedPinId !== activeId) {
+                showPinTooltip(activeId);
+                return;
+            }
+        }
+        hidePinTooltip();
     }
 
     function showPinTooltip(id) {
@@ -595,7 +623,6 @@
     }
 
     function drawNativePins() {
-        hidePinTooltip(true);
         const rawScale = svg.getScreenCTM()?.a;
         const scale = Number.isFinite(rawScale) && rawScale > 0 ? rawScale : 1;
         const labelScale = zoom > 1 ? 1 / zoom : 1;
@@ -630,6 +657,7 @@
         }
         for (const [id, pin] of pins) pin.toggleAttribute('hidden', !nativeGroups.has(id));
         highlight();
+        syncPinTooltipAfterDraw();
     }
 
     function setView(listOnly) {
@@ -710,7 +738,7 @@
     }
 
     function activateNativePin(id) {
-        hidePinTooltip(true);
+        hidePinTooltip();
         const ids = [...(nativeGroups.get(id) ?? [])];
         if (!ids.length) return;
         if (ids.length === 1) {
@@ -732,14 +760,17 @@
             return;
         }
         pinChoices.hidden = true;
-        setZoom(plan.zoom, plan.center);
-        const visibleFromGroup = ids.filter(member => nativeGroups.has(member));
-        selectCluster(ids, { zoomed: true, pinCount: visibleFromGroup.length });
-        if (hadFocus) {
-            const target = pins.get(id)?.hasAttribute('hidden') ? pins.get(visibleFromGroup[0]) : pins.get(id);
-            suppressFocusTooltip = true;
-            try { target?.focus({ preventScroll: true }); }
-            finally { suppressFocusTooltip = false; }
+        suppressFocusTooltip = hadFocus;
+        try {
+            setZoom(plan.zoom, plan.center);
+            const visibleFromGroup = ids.filter(member => nativeGroups.has(member));
+            selectCluster(ids, { zoomed: true, pinCount: visibleFromGroup.length });
+            if (hadFocus) {
+                const target = pins.get(id)?.hasAttribute('hidden') ? pins.get(visibleFromGroup[0]) : pins.get(id);
+                target?.focus({ preventScroll: true });
+            }
+        } finally {
+            suppressFocusTooltip = false;
         }
     }
 
@@ -789,20 +820,39 @@
         mapButton(pin, () => activateNativePin(id));
         pin.addEventListener('pointerenter', event => {
             rememberMouse(event);
-            if (event.pointerType === 'mouse' && !isDragging && !isMouseSuppressed(event)) showPinTooltip(id);
+            if (event.pointerType !== 'mouse' || (event.buttons ?? 0) !== 0 || isDragging || isPointerDown) return;
+            if (escapedPinId && escapedPinId !== id) escapedPinId = null;
+            if (escapedPinId === id) return;
+            showPinTooltip(id);
+        });
+        pin.addEventListener('pointermove', event => {
+            rememberMouse(event);
+            if (event.pointerType !== 'mouse' || (event.buttons ?? 0) !== 0 || isDragging || isPointerDown) return;
+            if (escapedPinId === id) return;
+            if (tooltipPinId !== id) showPinTooltip(id);
         });
         pin.addEventListener('pointerleave', () => {
+            if (escapedPinId === id) escapedPinId = null;
             if (tooltipPinId === id) hidePinTooltip();
         });
         pin.addEventListener('pointerdown', event => {
-            rememberMouse(event);
-            hidePinTooltip(true);
+            if (event.pointerType === 'mouse') {
+                rememberMouse(event);
+                isPointerDown = true;
+            } else {
+                mouseInsideSvg = false;
+                lastMousePoint = null;
+            }
+            hidePinTooltip();
         });
         pin.addEventListener('focus', () => {
             if (suppressFocusTooltip || !pin.matches(':focus-visible')) return;
+            if (escapedPinId && escapedPinId !== id) escapedPinId = null;
+            if (escapedPinId === id) return;
             showPinTooltip(id);
         });
         pin.addEventListener('blur', () => {
+            if (escapedPinId === id) escapedPinId = null;
             if (tooltipPinId === id) hidePinTooltip();
         });
     }
@@ -896,6 +946,8 @@
         if (multi && event.cancelable) event.preventDefault();
     }
     svg.addEventListener('touchstart', event => {
+        mouseInsideSvg = false;
+        lastMousePoint = null;
         hidePinTooltip();
         syncMultiTouch(event);
     }, { passive: false });
@@ -903,8 +955,14 @@
     svg.addEventListener('touchend', syncMultiTouch);
     svg.addEventListener('touchcancel', syncMultiTouch);
     svg.addEventListener('pointerdown', event => {
-        rememberMouse(event);
-        hidePinTooltip(true);
+        if (event.pointerType === 'mouse') {
+            rememberMouse(event);
+            isPointerDown = true;
+        } else {
+            mouseInsideSvg = false;
+            lastMousePoint = null;
+        }
+        hidePinTooltip();
         if (zoom === 1 || event.button !== 0) return;
         if (event.pointerType === 'touch') {
             touchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
@@ -962,28 +1020,49 @@
         setZoom(zoom, [drag.center[0] - dx / scale, drag.center[1] - dy / scale]);
     });
     const stopDrag = event => {
+        const wasDragging = isDragging;
         if (event?.pointerType === 'touch') {
             touchPointers.delete(event.pointerId);
             if (touchPointers.size < 2) pinch = null;
+        } else if (event?.pointerType === 'mouse') {
+            isPointerDown = false;
+            rememberMouse(event);
         }
         drag = null;
         svg.removeAttribute('data-panning');
-        setTimeout(() => { isDragging = false; }, 0);
+        setTimeout(() => {
+            isDragging = false;
+            if (wasDragging && mouseInsideSvg && !isPointerDown) syncPinTooltipAfterDraw();
+        }, 0);
     };
     svg.addEventListener('pointerup', stopDrag);
     svg.addEventListener('pointerleave', event => {
+        mouseInsideSvg = false;
+        lastMousePoint = null;
+        escapedPinId = null;
         hidePinTooltip();
         if (!svg.hasPointerCapture(event.pointerId)) stopDrag(event);
     });
     svg.addEventListener('pointercancel', stopDrag);
+    window.addEventListener?.('pointerup', event => {
+        if (event?.pointerType === 'mouse') isPointerDown = false;
+    });
+    window.addEventListener?.('pointercancel', () => { isPointerDown = false; });
     document.addEventListener?.('keydown', event => {
         if (event.key !== 'Escape') return;
-        hidePinTooltip(true);
+        if (tooltipPinId) escapedPinId = tooltipPinId;
+        hidePinTooltip();
         if (googleLayer?.classList.contains('is-active') && googleFrame && googleState === 'ready') {
             googleFrame.contentWindow.postMessage({ channel: googleChannel, type: 'hide-tooltip' }, '*');
         }
     });
-    window.addEventListener?.('blur', hidePinTooltip);
+    window.addEventListener?.('blur', () => {
+        isPointerDown = false;
+        mouseInsideSvg = false;
+        lastMousePoint = null;
+        escapedPinId = null;
+        hidePinTooltip();
+    });
 
     function reportLocation(message) {
         locationStatus.hidden = !message;
@@ -1209,6 +1288,29 @@
     }
 
     if (googleLayer) {
+        let pointerOutsideGoogle = true;
+        const notifyGoogleLeave = (force = false) => {
+            if (!force && pointerOutsideGoogle) return;
+            pointerOutsideGoogle = true;
+            if (googleLayer.classList.contains('is-active') && googleFrame && googleState === 'ready') {
+                googleFrame.contentWindow.postMessage({ channel: googleChannel, type: 'leave-map' }, '*');
+            }
+        };
+        googleLayer.addEventListener('pointerenter', () => { pointerOutsideGoogle = false; });
+        googleLayer.addEventListener('pointerleave', () => notifyGoogleLeave(true));
+        document.addEventListener?.('pointerout', event => {
+            if (!event.relatedTarget || googleLayer.contains(event.relatedTarget)) pointerOutsideGoogle = false;
+        });
+        document.addEventListener?.('pointerover', event => {
+            if (googleLayer.contains(event.target)) pointerOutsideGoogle = false;
+            else notifyGoogleLeave();
+        });
+        document.addEventListener?.('pointermove', event => {
+            if (!pointerOutsideGoogle && !googleLayer.contains(event.target)) notifyGoogleLeave();
+        });
+        document.addEventListener?.('keydown', event => {
+            if (event.key === 'Escape' && googleLayer.classList.contains('is-active')) pointerOutsideGoogle = false;
+        });
         geocodingRetry?.addEventListener('click', () => {
             if (browserGeocoding) syncGoogle(true);
             else loadGoogleCoordinates(true);

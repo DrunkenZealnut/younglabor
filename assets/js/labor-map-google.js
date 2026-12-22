@@ -30,31 +30,68 @@
     let cancelPendingZoom = null;
     let focusAfterZoomId = null;
     let tooltipKey = null;
+    let escapedKey = null;
     let suppressFocusTooltip = false;
+    let mouseInsideMap = false;
     let lastMousePoint = null;
-    let suppressedMousePoint = null;
+    let isPointerDown = false;
+    let isMapDragging = false;
+    const buttonMeta = new WeakMap();
 
     function rememberMouse(event) {
         if (event?.pointerType !== 'mouse') return;
-        if (!Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return;
-        lastMousePoint = { x: event.clientX, y: event.clientY };
-        if (suppressedMousePoint && Math.hypot(event.clientX - suppressedMousePoint.x, event.clientY - suppressedMousePoint.y) >= 3) {
-            suppressedMousePoint = null;
+        mouseInsideMap = true;
+        if (Number.isFinite(event.clientX) && Number.isFinite(event.clientY)) {
+            lastMousePoint = { x: event.clientX, y: event.clientY };
         }
     }
 
-    function isMouseSuppressed(event) {
-        if (!suppressedMousePoint) return false;
-        if (!Number.isFinite(event?.clientX) || !Number.isFinite(event?.clientY)) return false;
-        return Math.hypot(event.clientX - suppressedMousePoint.x, event.clientY - suppressedMousePoint.y) < 3;
-    }
-
-    function hideTooltip(suppressAtCurrent = false) {
-        if (suppressAtCurrent && lastMousePoint) suppressedMousePoint = { ...lastMousePoint };
+    function hideTooltip() {
         tooltipKey = null;
         if (!tooltip) return;
         tooltip.hidden = true;
         tooltip.removeAttribute('data-placement');
+    }
+
+    function dismissByEscape() {
+        if (tooltipKey) escapedKey = tooltipKey;
+        hideTooltip();
+    }
+
+    function syncTooltipAfterDraw(buttons) {
+        if (!tooltip || isPointerDown || isMapDragging) {
+            hideTooltip();
+            return;
+        }
+        if (mouseInsideMap && lastMousePoint && typeof document.elementFromPoint === 'function') {
+            const hitBtn = document.elementFromPoint(lastMousePoint.x, lastMousePoint.y)?.closest?.('.map-place-pin');
+            const meta = hitBtn ? buttonMeta.get(hitBtn) : null;
+            if (meta && buttons.get(meta.key) === hitBtn) {
+                if (escapedKey === meta.key) hideTooltip();
+                else showTooltip(meta.key, meta.ids, hitBtn);
+                return;
+            }
+            escapedKey = null;
+            hideTooltip();
+            return;
+        }
+        if (tooltipKey) {
+            const existing = buttons.get(tooltipKey);
+            const meta = existing ? buttonMeta.get(existing) : null;
+            if (meta && escapedKey !== tooltipKey) {
+                showTooltip(meta.key, meta.ids, existing);
+                return;
+            }
+        }
+        const active = document.activeElement;
+        if (!suppressFocusTooltip && active?.classList?.contains('map-place-pin') && active.matches?.(':focus-visible')) {
+            const meta = buttonMeta.get(active);
+            if (meta && buttons.get(meta.key) === active && escapedKey !== meta.key) {
+                showTooltip(meta.key, meta.ids, active);
+                return;
+            }
+        }
+        hideTooltip();
     }
 
     function showTooltip(key, ids, button) {
@@ -103,33 +140,70 @@
         if (state.camera === 'pin' && !pins[state.selected]) state.camera = null;
     };
     container.addEventListener('pointerdown', event => {
-        rememberMouse(event);
-        hideTooltip(true);
+        if (event.pointerType === 'mouse') {
+            rememberMouse(event);
+            isPointerDown = true;
+        } else {
+            mouseInsideMap = false;
+            lastMousePoint = null;
+        }
+        hideTooltip();
         keepCamera();
     }, true);
     container.addEventListener('pointermove', rememberMouse, { capture: true, passive: true });
-    container.addEventListener('touchstart', () => hideTooltip(), { capture: true, passive: true });
-    container.addEventListener('pointerleave', () => hideTooltip());
+    container.addEventListener('touchstart', () => {
+        mouseInsideMap = false;
+        lastMousePoint = null;
+        hideTooltip();
+    }, { capture: true, passive: true });
+    const clearPointer = () => {
+        mouseInsideMap = false;
+        lastMousePoint = null;
+        escapedKey = null;
+        hideTooltip();
+    };
+    container.addEventListener('pointerleave', clearPointer);
+    document.documentElement?.addEventListener?.('pointerleave', clearPointer);
+    window.addEventListener?.('mouseout', event => {
+        if (!event.relatedTarget) clearPointer();
+    });
     container.addEventListener('wheel', () => {
-        hideTooltip(true);
+        hideTooltip();
         cancelPendingZoom?.();
         cancelPendingZoom = null;
         keepCamera();
     }, { capture: true, passive: true });
     container.addEventListener('keydown', event => {
         if (event.key === 'Escape') {
-            hideTooltip(true);
+            dismissByEscape();
             return;
         }
         if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', '+', '-', '=', 'Enter', ' '].includes(event.key)) {
-            hideTooltip(true);
+            hideTooltip();
             keepCamera();
         }
     }, true);
-    document.addEventListener?.('keydown', event => {
-        if (event.key === 'Escape') hideTooltip(true);
+    window.addEventListener?.('pointerup', event => {
+        if (event?.pointerType === 'mouse') {
+            isPointerDown = false;
+            isMapDragging = false;
+        }
     });
-    window.addEventListener?.('blur', () => hideTooltip());
+    window.addEventListener?.('pointercancel', () => {
+        isPointerDown = false;
+        isMapDragging = false;
+    });
+    document.addEventListener?.('keydown', event => {
+        if (event.key === 'Escape') dismissByEscape();
+    });
+    window.addEventListener?.('blur', () => {
+        isPointerDown = false;
+        isMapDragging = false;
+        mouseInsideMap = false;
+        lastMousePoint = null;
+        escapedKey = null;
+        hideTooltip();
+    });
 
     function fail() {
         failed = true;
@@ -156,7 +230,11 @@
             return;
         }
         if (message.type === 'hide-tooltip') {
-            hideTooltip(true);
+            dismissByEscape();
+            return;
+        }
+        if (message.type === 'leave-map') {
+            clearPointer();
             return;
         }
         const camera = message?.camera ?? null;
@@ -216,10 +294,16 @@
             overlay = createPins();
             overlay.setMap(map);
             google.maps.event.addListenerOnce(map, 'tilesloaded', () => report('ready'));
-            google.maps.event.addListener?.(map, 'idle', () => overlay?.draw());
-            google.maps.event.addListener?.(map, 'dragstart', () => hideTooltip(true));
-            google.maps.event.addListener?.(map, 'zoom_changed', () => hideTooltip(true));
-            google.maps.event.addListener?.(map, 'center_changed', () => hideTooltip(true));
+            google.maps.event.addListener?.(map, 'idle', () => {
+                isMapDragging = false;
+                overlay?.draw();
+            });
+            google.maps.event.addListener?.(map, 'dragstart', () => {
+                isMapDragging = true;
+                hideTooltip();
+            });
+            google.maps.event.addListener?.(map, 'zoom_changed', () => hideTooltip());
+            google.maps.event.addListener?.(map, 'center_changed', () => hideTooltip());
         }
         const pointIds = state.ids.filter(id => Object.hasOwn(pins, id));
         const selectedPin = pins[state.selected];
@@ -259,7 +343,7 @@
     }
 
     function activateGroup(ids, sourceButton) {
-        hideTooltip(true);
+        hideTooltip();
         if (!ids.length) return;
         if (ids.length === 1) {
             report('pick', { ids });
@@ -323,7 +407,6 @@
         };
         layer.onRemove = () => layer.element?.remove();
         layer.draw = () => {
-            hideTooltip(true);
             const projection = layer.getProjection();
             if (!projection || !layer.element) return;
             const points = [];
@@ -364,22 +447,42 @@
                     });
                     button.addEventListener('pointerenter', event => {
                         rememberMouse(event);
-                        if (event.pointerType === 'mouse' && !isMouseSuppressed(event)) showTooltip(key, ids, button);
+                        if (event.pointerType !== 'mouse' || (event.buttons ?? 0) !== 0 || isPointerDown || isMapDragging) return;
+                        if (escapedKey && escapedKey !== key) escapedKey = null;
+                        if (escapedKey === key) return;
+                        showTooltip(key, ids, button);
+                    });
+                    button.addEventListener('pointermove', event => {
+                        rememberMouse(event);
+                        if (event.pointerType !== 'mouse' || (event.buttons ?? 0) !== 0 || isPointerDown || isMapDragging) return;
+                        if (escapedKey === key) return;
+                        if (tooltipKey !== key) showTooltip(key, ids, button);
                     });
                     button.addEventListener('pointerleave', () => {
+                        if (escapedKey === key) escapedKey = null;
                         if (tooltipKey === key) hideTooltip();
                     });
                     button.addEventListener('pointerdown', event => {
-                        rememberMouse(event);
-                        hideTooltip(true);
+                        if (event.pointerType === 'mouse') {
+                            rememberMouse(event);
+                            isPointerDown = true;
+                        } else {
+                            mouseInsideMap = false;
+                            lastMousePoint = null;
+                        }
+                        hideTooltip();
                     });
                     button.addEventListener('focus', () => {
                         if (suppressFocusTooltip || !button.matches?.(':focus-visible')) return;
+                        if (escapedKey && escapedKey !== key) escapedKey = null;
+                        if (escapedKey === key) return;
                         showTooltip(key, ids, button);
                     });
                     button.addEventListener('blur', () => {
+                        if (escapedKey === key) escapedKey = null;
                         if (tooltipKey === key) hideTooltip();
                     });
+                    buttonMeta.set(button, { key, ids });
                     buttons.set(key, button);
                     layer.element.append(button);
                 }
@@ -396,13 +499,19 @@
                     buttons.delete(key);
                 }
             }
+            let restoredFocus = false;
             if (focusAfterZoomId && (removedFocused || document.activeElement === document.body)) {
                 const target = buttons.get(focusAfterZoomId)
                     ?? Array.from(buttons.entries()).find(([key]) => key.split('|').includes(focusAfterZoomId))?.[1];
+                restoredFocus = Boolean(target);
                 suppressFocusTooltip = true;
                 try { target?.focus({ preventScroll: true }); }
-                finally { suppressFocusTooltip = false; }
-                focusAfterZoomId = null;
+                finally { focusAfterZoomId = null; }
+            }
+            try {
+                syncTooltipAfterDraw(buttons);
+            } finally {
+                if (restoredFocus) suppressFocusTooltip = false;
             }
         };
         return layer;

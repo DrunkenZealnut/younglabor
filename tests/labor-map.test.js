@@ -573,7 +573,12 @@ test('실제 labor-map.js와 labor-map-google.js가 묶음 클릭·필터 해제
             }
             return false;
         }
-        focus() { this._doc && (this._doc.activeElement = this); }
+        focus() {
+            if (this._doc && this._doc.activeElement !== this) {
+                this._doc.activeElement = this;
+                this.dispatch('focus');
+            }
+        }
         scrollIntoView() {}
         getBBox() { return { x: 240, y: 145, width: 30, height: 25 }; }
         getScreenCTM() { return { a: 1, d: 1, e: 0, f: 0 }; }
@@ -1045,7 +1050,12 @@ test('자체 지도와 Google 지도의 마우스·키보드·터치·Esc·재�
             }
             return false;
         }
-        focus() { this._doc && (this._doc.activeElement = this); }
+        focus() {
+            if (this._doc && this._doc.activeElement !== this) {
+                this._doc.activeElement = this;
+                this.dispatch('focus');
+            }
+        }
         scrollIntoView() {}
         getBoundingClientRect() { return this._rect; }
         getBBox() { return { x: 240, y: 145, width: 30, height: 25 }; }
@@ -1074,6 +1084,11 @@ test('자체 지도와 Google 지도의 마우스·키보드·터치·Esc·재�
     const regionSelect = new MockElement('select', { 'data-map-region': '' });
     regionSelect.options = [new MockElement('option', { value: '' }, '전국'), new MockElement('option', { value: '11' }, '서울특별시')];
     Object.defineProperty(regionSelect, 'selectedOptions', { get: () => [regionSelect.options.find(o => o.value === regionSelect.value) || regionSelect.options[0]] });
+    const areaRegion = new MockElement('select', { 'data-map-area-region': '' });
+    areaRegion.append(new MockElement('option', { value: '' }, '전국'),
+        new MockElement('option', { value: '11', 'data-label': '서울특별시' }, '서울특별시'));
+    const areaSigungu = new MockElement('select', { 'data-map-area-sigungu': '' });
+    const sigunguNote = new MockElement('p', { 'data-map-sigungu-note': '' });
     const visitOnly = new MockElement('input', { 'data-map-visit-only': '' });
     const controls = new MockElement('div', { 'data-map-control': '' });
     const topicAll = new MockElement('button', { 'data-topic': '' }, '모든 상황');
@@ -1093,6 +1108,7 @@ test('자체 지도와 Google 지도의 마우스·키보드·터치·Esc·재�
     nativeTooltip.ownerDocument = doc;
     nativeTooltip.hidden = true;
     const svg = new MockElement('svg', { 'data-map-svg': '' });
+    svg.hasPointerCapture = () => false;
     svg.getScreenCTM = () => {
         const vb = (svg.getAttribute('viewBox') || '0 0 720 645').split(' ').map(Number);
         const s = 600 / (vb[2] || 720);
@@ -1105,16 +1121,16 @@ test('자체 지도와 Google 지도의 마우스·키보드·터치·Esc·재�
     regBtn11.append(regSym11);
     svg.append(boundary11, regBtn11);
 
-    // 7 clustered pins + 1 single pin with HTML-like characters to verify textContent-only safety
+    // 7 clustered pins (중구) + 1 single pin (강남구) with HTML-like characters to verify textContent-only safety
     const orgSpecs = [
-        { id: 'g1', name: '묶음기관 1', x: '250.0', y: '150.0', lat: 37.5600, lng: 126.9700, topics: 'wages' },
-        { id: 'g2', name: '묶음기관 2', x: '250.2', y: '150.1', lat: 37.5602, lng: 126.9702, topics: 'wages' },
-        { id: 'g3', name: '묶음기관 3', x: '250.4', y: '150.2', lat: 37.5604, lng: 126.9704, topics: 'wages' },
-        { id: 'g4', name: '묶음기관 4', x: '250.6', y: '150.3', lat: 37.5606, lng: 126.9706, topics: 'wages' },
-        { id: 'g5', name: '묶음기관 5', x: '250.8', y: '150.4', lat: 37.5608, lng: 126.9708, topics: 'wages' },
-        { id: 'g6', name: '묶음기관 6', x: '251.0', y: '150.5', lat: 37.5610, lng: 126.9710, topics: 'injury' },
-        { id: 'g7', name: '묶음기관 7', x: '251.2', y: '150.6', lat: 37.5612, lng: 126.9712, topics: 'injury' },
-        { id: 's1', name: '<b>단독기관</b> & 센터', x: '285.0', y: '155.0', lat: 37.5500, lng: 127.1800, topics: 'wages' },
+        { id: 'g1', name: '묶음기관 1', x: '250.0', y: '150.0', lat: 37.5600, lng: 126.9700, topics: 'wages', sigungu: '11:중구' },
+        { id: 'g2', name: '묶음기관 2', x: '250.2', y: '150.1', lat: 37.5602, lng: 126.9702, topics: 'wages', sigungu: '11:중구' },
+        { id: 'g3', name: '묶음기관 3', x: '250.4', y: '150.2', lat: 37.5604, lng: 126.9704, topics: 'wages', sigungu: '11:중구' },
+        { id: 'g4', name: '묶음기관 4', x: '250.6', y: '150.3', lat: 37.5606, lng: 126.9706, topics: 'wages', sigungu: '11:중구' },
+        { id: 'g5', name: '묶음기관 5', x: '250.8', y: '150.4', lat: 37.5608, lng: 126.9708, topics: 'wages', sigungu: '11:중구' },
+        { id: 'g6', name: '묶음기관 6', x: '251.0', y: '150.5', lat: 37.5610, lng: 126.9710, topics: 'injury', sigungu: '11:중구' },
+        { id: 'g7', name: '묶음기관 7', x: '251.2', y: '150.6', lat: 37.5612, lng: 126.9712, topics: 'injury', sigungu: '11:중구' },
+        { id: 's1', name: '<b>단독기관</b> & 센터', x: '285.0', y: '155.0', lat: 37.5500, lng: 127.1800, topics: 'wages', sigungu: '11:강남구' },
     ];
     const results = new MockElement('section', { class: 'map-results' });
     const resultsTitle = new MockElement('h2', { id: 'map-results-title' });
@@ -1150,7 +1166,7 @@ test('자체 지도와 Google 지도의 마우스·키보드·터치·Esc·재�
 
     const pinEls = new Map();
     for (const spec of orgSpecs) {
-        const pin = new MockElement('g', { 'data-map-pin': spec.id, 'data-x': spec.x, 'data-y': spec.y });
+        const pin = new MockElement('g', { class: 'map-pin', 'data-map-pin': spec.id, 'data-x': spec.x, 'data-y': spec.y });
         pin._doc = doc;
         const sym = new MockElement('g', { 'data-map-pin-symbol': '' });
         const hit = new MockElement('circle', { class: 'map-pin-hit' });
@@ -1164,7 +1180,7 @@ test('자체 지도와 Google 지도의 마우스·키보드·터치·Esc·재�
 
         const card = new MockElement('details', {
             'data-entry': spec.id, 'data-search': spec.name + ' 서울특별시',
-            'data-regions': '11', 'data-topics': spec.topics, 'data-map-visit-confirmed': '',
+            'data-regions': '11', 'data-topics': spec.topics, 'data-sigungu': spec.sigungu, 'data-map-visit-confirmed': '',
         });
         card._doc = doc;
         const summary = new MockElement('summary');
@@ -1176,14 +1192,23 @@ test('자체 지도와 Google 지도의 마우스·키보드·터치·Esc·재�
     nativeLayer.append(svg, zoomIn, zoomOut, nativeTooltip);
     results.append(resultsTitle, scopeEl, clusterBanner, emptyBox, list, clusterFooter, pagination);
     layout.append(mapTitle, refit, reset, pinSummary, googleStatus, nativeLayer, googleLayer, clusterDock, pinChoices, results);
-    explorer.append(search, regionSelect, visitOnly, controls, viewToggle, skip, layout, announcement);
+    explorer.append(search, regionSelect, areaRegion, areaSigungu, sigunguNote, visitOnly, controls, viewToggle, skip, layout, announcement);
 
+    const parentWindowListeners = new Map();
+    const frameWindowListeners = new Map();
     const parentMessageListeners = [];
     const frameMessageListeners = [];
     const parentWindow = {
         innerWidth: 1280,
         location: { href: 'http://127.0.0.1/younglabor/map', origin: 'http://127.0.0.1' },
-        addEventListener: (type, fn) => { if (type === 'message') parentMessageListeners.push(fn); },
+        addEventListener: (type, fn) => {
+            if (type === 'message') parentMessageListeners.push(fn);
+            if (!parentWindowListeners.has(type)) parentWindowListeners.set(type, []);
+            parentWindowListeners.get(type).push(fn);
+        },
+        dispatch: (type, ev = {}) => {
+            for (const fn of (parentWindowListeners.get(type) ?? [])) fn(ev);
+        },
         postMessage(data) {
             for (const fn of parentMessageListeners) fn({ source: iframeWindow, origin: 'null', data });
         },
@@ -1191,11 +1216,20 @@ test('자체 지도와 Google 지도의 마우스·키보드·터치·Esc·재�
     const iframeWindow = {
         location: { origin: 'http://127.0.0.1' },
         parent: parentWindow,
-        addEventListener: (type, fn) => { if (type === 'message') frameMessageListeners.push(fn); },
+        addEventListener: (type, fn) => {
+            if (type === 'message') frameMessageListeners.push(fn);
+            if (!frameWindowListeners.has(type)) frameWindowListeners.set(type, []);
+            frameWindowListeners.get(type).push(fn);
+        },
+        dispatch: (type, ev = {}) => {
+            for (const fn of (frameWindowListeners.get(type) ?? [])) fn(ev);
+        },
         postMessage(data) {
             for (const fn of frameMessageListeners) fn({ source: parentWindow, origin: 'http://127.0.0.1', data });
         },
     };
+    let nativeHitTarget = null;
+    doc.elementFromPoint = () => nativeHitTarget;
     doc.querySelector = sel => sel === '[data-map-explorer]' ? explorer : explorer.querySelector(sel);
     doc.createElement = tag => {
         const el = new MockElement(tag);
@@ -1216,7 +1250,7 @@ test('자체 지도와 Google 지도의 마우스·키보드·터치·Esc·재�
     // 1) Native single pin hover (mouse): shows literal textContent, clamps top-right edge, no title attribute
     const singlePin = pinEls.get('s1');
     assert.equal(singlePin.getAttribute('title'), null);
-    singlePin.dispatch('pointerenter', { pointerType: 'mouse' });
+    singlePin.dispatch('pointerenter', { pointerType: 'mouse', clientX: 560, clientY: 32, buttons: 0 });
     assert.equal(nativeTooltip.hidden, false);
     assert.equal(nativeTooltip.getAttribute('aria-hidden'), 'true');
     assert.equal(nativeTooltip.children.length, 1);
@@ -1224,18 +1258,22 @@ test('자체 지도와 Google 지도의 마우스·키보드·터치·Esc·재�
     assert.equal(nativeTooltip.dataset.placement, 'bottom', '상단 가장자리 핀은 툴팁이 아래로 뒤집혀야 한다');
     assert(parseInt(nativeTooltip.style.left, 10) + nativeTooltip.offsetWidth <= 600 - 8, '우측 가장자리에서 잘리지 않아야 한다');
 
-    // 2) pointerleave hides tooltip
+    // 2) pointerleave on pin and svg hides tooltip (Gap 5)
     singlePin.dispatch('pointerleave');
     assert.equal(nativeTooltip.hidden, true);
+    singlePin.dispatch('pointerenter', { pointerType: 'mouse', clientX: 560, clientY: 32, buttons: 0 });
+    assert.equal(nativeTooltip.hidden, false);
+    svg.dispatch('pointerleave', { pointerId: 1 });
+    assert.equal(nativeTooltip.hidden, true, '자체 SVG 밖으로 나갈 때 툴팁이 사라져야 한다');
 
-    // 3) Native touch pointerenter must NOT open tooltip; tap click opens card directly
+    // 3) Native touch pointerenter must NOT open tooltip
     singlePin.dispatch('pointerenter', { pointerType: 'touch' });
     assert.equal(nativeTooltip.hidden, true);
 
     // 4) Native cluster pin (7 orgs): shows 5 lines + '외 2곳' (5 + 2 === 7)
     const clusterPin = pinEls.get('g1');
     assert.equal(clusterPin.querySelector('.map-pin-count').textContent, '7');
-    clusterPin.dispatch('pointerenter', { pointerType: 'mouse' });
+    clusterPin.dispatch('pointerenter', { pointerType: 'mouse', clientX: 220, clientY: 220, buttons: 0 });
     assert.equal(nativeTooltip.hidden, false);
     const nativeLines = nativeTooltip.children.filter(c => c.classList.contains('map-pin-tooltip-line'));
     const nativeMore = nativeTooltip.children.find(c => c.classList.contains('map-pin-tooltip-more'));
@@ -1243,15 +1281,34 @@ test('자체 지도와 Google 지도의 마우스·키보드·터치·Esc·재�
     assert.equal(nativeMore.textContent, '외 2곳');
     assert.equal(nativeLines.length + 2, 7);
 
-    // 5) Escape, pointerdown, zoom, filter change all dismiss tooltip cleanly
+    // 5) Escape keeps tooltip closed while cursor moves inside the SAME pin, reopens after pointerleave -> pointerenter
     doc.dispatch('keydown', { key: 'Escape' });
     assert.equal(nativeTooltip.hidden, true);
-    clusterPin.dispatch('pointerenter', { pointerType: 'mouse' });
-    assert.equal(nativeTooltip.hidden, false);
-    clusterPin.dispatch('pointerdown');
-    assert.equal(nativeTooltip.hidden, true);
+    clusterPin.dispatch('pointermove', { pointerType: 'mouse', clientX: 225, clientY: 222, buttons: 0 });
+    assert.equal(nativeTooltip.hidden, true, 'Esc로 닫은 뒤 같은 핀 안에서 움직여도 다시 뜨지 않아야 한다');
+    clusterPin.dispatch('pointerleave');
+    clusterPin.dispatch('pointerenter', { pointerType: 'mouse', clientX: 225, clientY: 222, buttons: 0 });
+    assert.equal(nativeTooltip.hidden, false, 'Esc 뒤 핀을 벗어났다가 다시 올리면 툴팁이 열려야 한다');
 
-    // 6) Keyboard :focus-visible opens tooltip; non-focus-visible does not; blur & zoom dismiss
+    // 6) pointerdown hides tooltip; after pointerup, pointermove inside same pin with buttons=0 restores tooltip (Defect 1)
+    clusterPin.dispatch('pointerdown', { pointerType: 'mouse', clientX: 225, clientY: 222, buttons: 1 });
+    assert.equal(nativeTooltip.hidden, true);
+    clusterPin.dispatch('pointermove', { pointerType: 'mouse', clientX: 228, clientY: 222, buttons: 1 });
+    assert.equal(nativeTooltip.hidden, true, '마우스 단추를 누른 상태의 이동에서는 뜨지 않아야 한다');
+    parentWindow.dispatch('pointerup', { pointerType: 'mouse' });
+    clusterPin.dispatch('pointermove', { pointerType: 'mouse', clientX: 230, clientY: 222, buttons: 0 });
+    assert.equal(nativeTooltip.hidden, false, '단추를 놓은 뒤 같은 핀 안에서 움직이면 이름이 다시 보여야 한다');
+
+    // 7) Redraw (zoom) updates tooltip to the new pin under cursor, or closes if no pin under cursor (Defect 1)
+    nativeHitTarget = singlePin;
+    zoomIn.dispatch('click');
+    assert.equal(nativeTooltip.hidden, false, '다시 그린 뒤 커서 아래 핀이 있으면 새 핀 이름을 보여야 한다');
+    assert.equal(nativeTooltip.children[0].textContent, '<b>단독기관</b> & 센터');
+    nativeHitTarget = null;
+    zoomOut.dispatch('click');
+    assert.equal(nativeTooltip.hidden, true, '다시 그린 뒤 커서 아래 핀이 없으면 툴팁을 닫아야 한다');
+
+    // 8) Keyboard :focus-visible opens tooltip; non-focus-visible does not; blur dismisses
     clusterPin._focusVisible = false;
     clusterPin.dispatch('focus');
     assert.equal(nativeTooltip.hidden, true);
@@ -1261,13 +1318,40 @@ test('자체 지도와 Google 지도의 마우스·키보드·터치·Esc·재�
     clusterPin.dispatch('blur');
     assert.equal(nativeTooltip.hidden, true);
 
-    clusterPin.dispatch('pointerenter', { pointerType: 'mouse' });
+    // 9) PR #43 sigungu change clears old tooltip and preserves sigungu options/counts
+    clusterPin.dispatch('pointerenter', { pointerType: 'mouse', clientX: 220, clientY: 220, buttons: 0 });
+    assert.equal(nativeTooltip.hidden, false);
+    nativeHitTarget = null;
+    areaSigungu.value = '강남구';
+    areaSigungu.dispatch('change');
+    assert.equal(nativeTooltip.hidden, true, '시·군·구 변경 시 옛 툴팁이 남지 않아야 한다');
+    assert.equal(countEl.textContent, '1', 'PR #43 시·군·구 선택 건수가 그대로 유지되어야 한다');
+    areaSigungu.value = '';
+    areaSigungu.dispatch('change');
+    assert.equal(countEl.textContent, '8');
+
+    // 10) Filter change clears tooltip
+    clusterPin.dispatch('pointerenter', { pointerType: 'mouse', clientX: 220, clientY: 220, buttons: 0 });
     assert.equal(nativeTooltip.hidden, false);
     topicWages.dispatch('click');
     assert.equal(nativeTooltip.hidden, true, '필터 변경 시 툴팁이 남지 않아야 한다');
     topicAll.dispatch('click');
 
-    // 7) Google iframe tooltip: single + cluster (7 -> 5 + '외 2곳'), touch ignored, keyboard focus, Esc & map drag/zoom/parent Esc dismiss
+    // 11) List view toggle (setView) hides tooltip even if cursor coordinates remain over a pin (Gap 3)
+    nativeHitTarget = singlePin;
+    singlePin.dispatch('pointerenter', { pointerType: 'mouse', clientX: 560, clientY: 32, buttons: 0 });
+    assert.equal(nativeTooltip.hidden, false);
+    viewToggle.dispatch('click');
+    assert.equal(nativeTooltip.hidden, true, '목록으로 접을 때 툴팁이 사라져야 한다');
+    viewToggle.dispatch('click');
+    nativeHitTarget = null;
+
+    // 12) Switching to Google map (syncGoogle active=true) hides native tooltip (Gap 4)
+    nativeHitTarget = singlePin;
+    singlePin.dispatch('pointerenter', { pointerType: 'mouse', clientX: 560, clientY: 32, buttons: 0 });
+    assert.equal(nativeTooltip.hidden, false);
+
+    // 13) Google iframe tooltip: single + cluster, idle persistence & draw cleanup, pointermove, focus guards, Esc & message validation
     const googleContainer = new MockElement('main', { id: 'google-region', 'data-map-source': 'https://maps.googleapis.com/mock' });
     googleContainer._rect = { left: 0, top: 0, right: 600, bottom: 450, width: 600, height: 450 };
     const googleTooltip = new MockElement('div', { id: 'google-pin-tooltip', class: 'map-pin-tooltip', 'aria-hidden': 'true' });
@@ -1277,15 +1361,20 @@ test('자체 지도와 Google 지도의 마우스·키보드·터치·Esc·재�
         pins: Object.fromEntries(orgSpecs.map(s => [s.id, { name: s.name, region: '11', lat: s.lat, lng: s.lng }])),
         candidates: {},
     }));
+    let googleHitTarget = null;
+    let googleKeyboardMode = false;
     const googleDocListeners = new Map();
     const googleDoc = {
         activeElement: null,
         body: new MockElement('body'),
         head: new MockElement('head'),
+        elementFromPoint: () => googleHitTarget,
         getElementById: id => id === 'google-region' ? googleContainer : id === 'google-regional-points' ? googlePointsEl : id === 'google-pin-tooltip' ? googleTooltip : null,
         createElement: tag => {
             const el = new MockElement(tag);
             el.ownerDocument = googleDoc;
+            el._doc = googleDoc;
+            if (tag === 'button') el._focusVisible = googleKeyboardMode;
             return el;
         },
         addEventListener: (type, fn) => {
@@ -1298,6 +1387,7 @@ test('자체 지도와 Google 지도의 마우스·키보드·터치·Esc·재�
     };
     googleTooltip.ownerDocument = googleDoc;
     const mapEvents = new Map();
+    let projectionScale = 500;
     const mockGoogleApi = {
         maps: {
             LatLng: class { constructor(lat, lng) { this._lat = lat; this._lng = lng; } lat() { return this._lat; } lng() { return this._lng; } },
@@ -1325,7 +1415,7 @@ test('자체 지도와 Google 지도의 마우스·키보드·터치·Esc·재�
                     setMap(m) { this.map = m; if (m) this.onAdd(); }
                     getPanes() { return { overlayMouseTarget: googleContainer }; }
                     getProjection() {
-                        return { fromLatLngToDivPixel: ll => ({ x: (ll.lng() - 126.97) * 500, y: (37.56 - ll.lat()) * 500 }) };
+                        return { fromLatLngToDivPixel: ll => ({ x: (ll.lng() - 126.97) * projectionScale, y: (37.56 - ll.lat()) * projectionScale }) };
                     }
                 },
             }),
@@ -1336,6 +1426,9 @@ test('자체 지도와 Google 지도의 마우스·키보드·터치·Esc·재�
     vm.runInNewContext(googleSrc, googleCtx);
     await iframeWindow.younglaborGoogleInit();
 
+    assert.equal(nativeTooltip.hidden, true, 'Google 지도로 전환될 때 자체 지도 툴팁이 즉시 닫혀야 한다');
+    nativeHitTarget = null;
+
     const googleClusterBtn = googleContainer.querySelectorAll('button').find(btn => btn.hasAttribute('data-group') && btn.textContent === '7');
     const googleSingleBtn = googleContainer.querySelectorAll('button').find(btn => !btn.hasAttribute('data-group'));
     assert(googleClusterBtn && googleSingleBtn, 'Google 모의 오버레이에 묶음(7) 핀과 단독 핀이 모두 생성되어야 한다');
@@ -1343,45 +1436,110 @@ test('자체 지도와 Google 지도의 마우스·키보드·터치·Esc·재�
     assert.equal(googleSingleBtn.getAttribute('title'), null);
 
     // Google single pin mouse hover
-    googleSingleBtn.dispatch('pointerenter', { pointerType: 'mouse' });
+    googleHitTarget = googleSingleBtn;
+    googleSingleBtn.dispatch('pointerenter', { pointerType: 'mouse', clientX: 105, clientY: 5, buttons: 0 });
     assert.equal(googleTooltip.hidden, false);
     assert.equal(googleTooltip.children.length, 1);
     assert.equal(googleTooltip.children[0].textContent, '<b>단독기관</b> & 센터');
-    googleSingleBtn.dispatch('pointerleave');
-    assert.equal(googleTooltip.hidden, true);
+
+    // Google idle keeps tooltip visible while cursor stays on pin (Defect 1)
+    for (const fn of (mapEvents.get('idle') ?? [])) fn();
+    assert.equal(googleTooltip.hidden, false, 'Google idle 뒤 커서가 핀 위에 남아 있으면 툴팁이 유지되어야 한다');
+
+    // Google idle switches tooltip to new pin under cursor, or hides when no pin under cursor (Defect 1)
+    googleHitTarget = googleClusterBtn;
+    for (const fn of (mapEvents.get('idle') ?? [])) fn();
+    assert.equal(googleTooltip.hidden, false);
+    assert.equal(googleTooltip.children.filter(c => c.classList.contains('map-pin-tooltip-line')).length, 5);
+    assert.equal(googleTooltip.children.find(c => c.classList.contains('map-pin-tooltip-more')).textContent, '외 2곳');
+
+    googleHitTarget = null;
+    for (const fn of (mapEvents.get('idle') ?? [])) fn();
+    assert.equal(googleTooltip.hidden, true, 'Google idle 뒤 커서 아래 핀이 없으면 툴팁을 닫아야 한다');
 
     // Google touch ignored
     googleSingleBtn.dispatch('pointerenter', { pointerType: 'touch' });
     assert.equal(googleTooltip.hidden, true);
 
-    // Google cluster pin (7 -> 5 + '외 2곳')
-    googleClusterBtn.dispatch('pointerenter', { pointerType: 'mouse' });
-    assert.equal(googleTooltip.hidden, false);
-    const gLines = googleTooltip.children.filter(c => c.classList.contains('map-pin-tooltip-line'));
-    const gMore = googleTooltip.children.find(c => c.classList.contains('map-pin-tooltip-more'));
-    assert.equal(gLines.length, 5);
-    assert.equal(gMore.textContent, '외 2곳');
-    assert.equal(gLines.length + 2, 7);
-
-    // Google dragstart hides tooltip
-    for (const fn of (mapEvents.get('dragstart') ?? [])) fn();
+    // Google pointerdown -> pointerup -> pointermove inside pin restores tooltip (Defect 1)
+    googleHitTarget = googleSingleBtn;
+    googleSingleBtn.dispatch('pointerenter', { pointerType: 'mouse', clientX: 105, clientY: 5, buttons: 0 });
+    googleSingleBtn.dispatch('pointerdown', { pointerType: 'mouse', clientX: 105, clientY: 5, buttons: 1 });
     assert.equal(googleTooltip.hidden, true);
+    googleSingleBtn.dispatch('pointermove', { pointerType: 'mouse', clientX: 108, clientY: 5, buttons: 1 });
+    assert.equal(googleTooltip.hidden, true);
+    iframeWindow.dispatch('pointerup', { pointerType: 'mouse' });
+    googleSingleBtn.dispatch('pointermove', { pointerType: 'mouse', clientX: 110, clientY: 5, buttons: 0 });
+    assert.equal(googleTooltip.hidden, false, 'Google 핀에서 놓은 뒤 같은 핀 안에서 움직이면 툴팁이 다시 열려야 한다');
 
-    // Google keyboard focus + iframe Escape
-    googleClusterBtn._focusVisible = true;
-    googleClusterBtn.dispatch('focus');
-    assert.equal(googleTooltip.hidden, false);
+    // Google Escape keeps tooltip closed until leaving the pin and returning
     googleDoc.dispatch('keydown', { key: 'Escape' });
     assert.equal(googleTooltip.hidden, true);
+    googleSingleBtn.dispatch('pointermove', { pointerType: 'mouse', clientX: 112, clientY: 5, buttons: 0 });
+    assert.equal(googleTooltip.hidden, true, 'Esc 뒤 같은 Google 핀 안에서 움직여도 다시 뜨지 않아야 한다');
+    for (const fn of (mapEvents.get('idle') ?? [])) fn();
+    assert.equal(googleTooltip.hidden, true, 'Esc 뒤 idle이 와도 같은 Google 핀에서 다시 뜨지 않아야 한다');
+    googleSingleBtn.dispatch('pointerleave');
+    googleSingleBtn.dispatch('pointerenter', { pointerType: 'mouse', clientX: 112, clientY: 5, buttons: 0 });
+    assert.equal(googleTooltip.hidden, false);
 
-    // Parent Escape closes active Google iframe tooltip via validated message
-    googleClusterBtn.dispatch('pointerenter', { pointerType: 'mouse' });
+    // Google dragstart hides tooltip; idle ends drag state
+    for (const fn of (mapEvents.get('dragstart') ?? [])) fn();
+    assert.equal(googleTooltip.hidden, true);
+    googleSingleBtn.dispatch('pointerleave');
+    googleContainer.dispatch('pointerleave');
+    googleHitTarget = null;
+    for (const fn of (mapEvents.get('idle') ?? [])) fn();
+
+    // Google keyboard focus guards (:focus-visible & suppressFocusTooltip after cluster zoom) (Gap 2)
+    googleSingleBtn._focusVisible = false;
+    googleSingleBtn.dispatch('focus');
+    assert.equal(googleTooltip.hidden, true, 'Google 핀의 비키보드 포커스는 툴팁을 열지 않아야 한다');
+    googleSingleBtn._focusVisible = true;
+    googleSingleBtn.dispatch('focus');
+    assert.equal(googleTooltip.hidden, false);
+    googleSingleBtn.dispatch('blur');
+    assert.equal(googleTooltip.hidden, true);
+
+    // Keyboard Enter/click zoom on Google cluster restores focus silently via suppressFocusTooltip (Gap 2)
+    googleDoc.activeElement = googleClusterBtn;
+    googleClusterBtn._focusVisible = true;
+    googleKeyboardMode = true;
+    projectionScale = 200000;
+    googleClusterBtn.dispatch('click');
+    googleKeyboardMode = false;
+    const focusedAfterZoom = googleDoc.activeElement;
+    assert(focusedAfterZoom && focusedAfterZoom !== googleClusterBtn, 'Google 묶음 확대 뒤 분할된 핀으로 포커스가 이동해야 한다');
+    assert.equal(googleTooltip.hidden, true, 'Google 묶음 확대 직후 복원된 포커스는 툴팁을 자동으로 띄우지 않아야 한다');
+    projectionScale = 500;
+    // Redraw back to 7-cluster
+    for (const fn of (mapEvents.get('idle') ?? [])) fn();
+    const googleClusterBtn2 = googleContainer.querySelectorAll('button').find(btn => btn.hasAttribute('data-group') && btn.textContent === '7');
+
+    // Google draw() removes stale tooltip when hovered pin disappears on filter change (Gap 1)
+    googleClusterBtn2.dispatch('pointerenter', { pointerType: 'mouse', clientX: 0, clientY: 0, buttons: 0 });
+    assert.equal(googleTooltip.hidden, false);
+    googleDoc.elementFromPoint = undefined;
+    topicWages.dispatch('click');
+    assert.equal(googleTooltip.hidden, true, '필터 변경으로 기존 Google 핀이 사라지면 draw()가 옛 툴팁을 닫아야 한다');
+    googleDoc.elementFromPoint = () => googleHitTarget;
+    topicAll.dispatch('click');
+    const googleClusterBtn3 = googleContainer.querySelectorAll('button').find(btn => btn.hasAttribute('data-group') && btn.textContent === '7');
+
+    // Parent Escape closes active Google iframe tooltip via validated message; leaving googleLayer clears Esc state via leave-map
+    googleHitTarget = googleClusterBtn3;
+    googleClusterBtn3.dispatch('pointerenter', { pointerType: 'mouse', clientX: 0, clientY: 0, buttons: 0 });
     assert.equal(googleTooltip.hidden, false);
     doc.dispatch('keydown', { key: 'Escape' });
     assert.equal(googleTooltip.hidden, true);
+    googleLayer.dispatch('pointerleave');
+    googleClusterBtn3.dispatch('pointerenter', { pointerType: 'mouse', clientX: 0, clientY: 0, buttons: 0 });
+    assert.equal(googleTooltip.hidden, false, '상위 googleLayer 이탈 뒤 다시 진입하면 Google 툴팁이 열려야 한다');
+    googleLayer.dispatch('pointerleave');
+    assert.equal(googleTooltip.hidden, true, '상위 googleLayer 이탈 시 Google 툴팁이 즉시 닫혀야 한다');
 
     // Invalid cross-origin hide-tooltip message is ignored
-    googleClusterBtn.dispatch('pointerenter', { pointerType: 'mouse' });
+    googleClusterBtn3.dispatch('pointerenter', { pointerType: 'mouse', clientX: 0, clientY: 0, buttons: 0 });
     assert.equal(googleTooltip.hidden, false);
     for (const fn of frameMessageListeners) {
         fn({ source: parentWindow, origin: 'https://evil.example', data: { channel: 'younglabor-regional-map', type: 'hide-tooltip' } });
