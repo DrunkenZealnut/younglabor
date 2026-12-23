@@ -121,6 +121,7 @@
         const { entry: id, search: searchable, regions, sigungu = '', topics, lat, lon } = element.dataset;
         return { id, element, order, name: element.querySelector('.map-result-name').textContent,
             search: searchKey(searchable), regions: regions.split(' ').filter(Boolean), sigungu,
+            orgType: element.dataset.org, orgLabel: element.dataset.orgLabel,
             topics: topics.split(' ').filter(Boolean), lat: Number(lat), lon: Number(lon),
             visitConfirmed: element.hasAttribute('data-map-visit-confirmed'),
             officeRegion: element.dataset.mapOffice,
@@ -597,7 +598,8 @@
             hidePinTooltip();
             return;
         }
-        const names = group.map(member => entriesById.get(member)?.name).filter(Boolean);
+        const names = group.map(member => entriesById.get(member)).filter(Boolean)
+            .map(entry => window.mapPinOrgName(entry.name, entry.orgLabel));
         const rendered = window.fillMapPinTooltip(pinTooltip, names);
         if (!rendered.total) {
             hidePinTooltip();
@@ -614,7 +616,7 @@
             const anchor = {
                 x: (pinRect.left + pinRect.right) / 2 - hostRect.left,
                 y: (pinRect.top + pinRect.bottom) / 2 - hostRect.top,
-                offset: group.length > 1 ? 20 : 16,
+                offset: group.length > 1 ? 22 : 16,
             };
             const pos = window.positionMapPinTooltip(
                 anchor,
@@ -625,6 +627,24 @@
             pinTooltip.style.top = pos.top + 'px';
             pinTooltip.dataset.placement = pos.placement;
         }
+    }
+
+    // 한 성격이면 그 색으로 칠하고, 섞인 묶음은 흰 바탕에 성격별 비율 고리를 그립니다.
+    function paintPinOrg(pin, types, round) {
+        pin.dataset.orgType = window.mapPinOrgType(types);
+        const mix = pin.querySelector('[data-map-pin-mix]');
+        if (!mix) return;
+        const ring = pin.dataset.orgType === 'mixed' ? window.planMapPinOrgRing(types) : [];
+        const key = (round ? 'o' : 's') + ring.map(({ type, count }) => type + count).join();
+        if (mix.dataset.ring === key) return;
+        mix.dataset.ring = key;
+        mix.replaceChildren(...ring.map(({ type, start, length }) => {
+            const arc = document.createElementNS('http://www.w3.org/2000/svg', round ? 'circle' : 'rect');
+            const shape = round ? { r: 12.75, transform: 'rotate(-90)' } : { x: -12.75, y: -12.75, width: 25.5, height: 25.5, rx: 2 };
+            for (const [name, value] of Object.entries({ ...shape, 'data-org-type': type, pathLength: 100,
+                'stroke-dasharray': (length - 2) + ' ' + (102 - length), 'stroke-dashoffset': -start })) arc.setAttribute(name, value);
+            return arc;
+        }));
     }
 
     function drawNativePins() {
@@ -653,10 +673,11 @@
                 : null;
             const { kind, label } = window.describeMapPinGroup(group.map(({ id: member }) => ({
                 name: entriesById.get(member).name, office: Boolean(entriesById.get(member).officeRegion),
-                officeOnly: entriesById.get(member).officeOnly,
+                officeOnly: entriesById.get(member).officeOnly, orgLabel: entriesById.get(member).orgLabel,
                 accuracy: pins.get(member).dataset.pinAccuracy,
             })), zoomPlan ? { canZoom: zoomPlan.action === 'zoom', sameLocation: !zoomPlan.distinct } : undefined);
             pin.dataset.pinKind = kind;
+            paintPinOrg(pin, group.map(point => entriesById.get(point.id).orgType), kind === 'visit');
             pin.setAttribute('aria-label', label);
             nativeGroups.set(id, group.map(point => point.id));
         }

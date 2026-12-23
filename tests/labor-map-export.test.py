@@ -1,6 +1,7 @@
 from collections import Counter
 import importlib.util
 from pathlib import Path
+import re
 import sqlite3
 from tempfile import TemporaryDirectory
 import unittest
@@ -509,6 +510,30 @@ class HanbinetTest(unittest.TestCase):
         old = {**current, "row": "44", "id": "HB-240306-44", "name": "여주노동권익센터"}
         self.assertEqual(exporter.hanbinet_2024_only([old], [current]), [])
         self.assertEqual(exporter.hanbinet_2024_only([old], []), [old])
+
+
+class OrgTypeTest(unittest.TestCase):
+    def setUp(self):
+        self.entries = [{"id": "a", "name": "기관 가", "category": "여성", "channel": "consult"},
+                        {"id": "b", "name": "기관 나", "category": "이주", "channel": "consult"}]
+
+    def test_published_and_reviewed_types_are_attached_by_id(self):
+        exporter.apply_org_types(self.entries, [{"id": "a", "orgType": "union"}, {"id": "b", "orgType": "union"}],
+                                 [{"id": "b", "org_type": "target"}])
+        self.assertEqual([entry["orgType"] for entry in self.entries], ["union", "target"])
+        self.assertEqual(list(self.entries[0]), ["id", "name", "category", "orgType", "channel"])
+
+    def test_missing_unknown_or_duplicate_types_stop_the_export(self):
+        published = [{"id": "a", "orgType": "union"}]
+        for reviewed in ([], [{"id": "b", "org_type": ""}], [{"id": "b", "org_type": "노동조합"}],
+                         [{"id": "b", "org_type": "civic"}] * 2):
+            with self.subTest(reviewed=reviewed), self.assertRaises(ValueError):
+                exporter.apply_org_types([dict(entry) for entry in self.entries], published, reviewed)
+
+    def test_allowed_types_match_the_site(self):
+        source = (path.parent.parent / "includes/LaborMap.php").read_text(encoding="utf-8")
+        keys = re.findall(r"^        '(\w+)' => \['label' => .*'color' =>", source, re.M)
+        self.assertEqual(set(keys), exporter.ORG_TYPES)
 
 
 if __name__ == "__main__":

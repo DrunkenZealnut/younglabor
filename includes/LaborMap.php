@@ -26,6 +26,32 @@ function laborMapTopics(): array
     ];
 }
 
+// 기관 성격(organizations.json의 orgType)입니다. 핀·범례·목록이 같은 이름과 색을 씁니다.
+// 색은 적·녹색각 이상에서도 모든 쌍이 구분되게 골랐고, ink는 색 위에 놓는 숫자·점의 색입니다. 바꾸면 runbook의 검증을 다시 합니다.
+function laborMapOrgTypes(): array
+{
+    return [
+        'government' => ['label' => '정부·교육청', 'color' => '#5bb8f5', 'ink' => '#111111'],
+        'union' => ['label' => '노동조합', 'color' => '#7d1628', 'ink' => '#ffffff'],
+        'center' => ['label' => '지역 노동센터', 'color' => '#0b7f3a', 'ink' => '#ffffff'],
+        'health' => ['label' => '노동건강', 'color' => '#f59a2c', 'ink' => '#111111'],
+        'target' => ['label' => '이주·여성·청소년', 'color' => '#c94fa6', 'ink' => '#111111'],
+        'civic' => ['label' => '민간 노동단체', 'color' => '#430086', 'ink' => '#ffffff'],
+    ];
+}
+
+// 자체 지도와 Google 지도 프레임이 함께 쓰는 색 규칙입니다. 섞인 묶음은 흰 바탕에 검은 숫자를 씁니다.
+function laborMapOrgTypeCss(): string
+{
+    $variables = '';
+    $rules = '';
+    foreach (laborMapOrgTypes() as $key => $type) {
+        $variables .= "--org-{$key}:{$type['color']};";
+        $rules .= "[data-org-type=\"{$key}\"]{--org-color:var(--org-{$key});--org-ink:{$type['ink']}}";
+    }
+    return ":root{{$variables}}[data-org-type=\"mixed\"]{--org-color:#fff;--org-ink:#111111}{$rules}";
+}
+
 function laborMapRegions(): array
 {
     static $regions = null;
@@ -46,7 +72,7 @@ function laborMapUrl($value): bool
 
 function laborMapPublicOrganization(array $row, array $regions): ?array
 {
-    $textFields = ['id', 'name', 'district', 'category', 'channel', 'visit', 'address', 'phone',
+    $textFields = ['id', 'name', 'district', 'category', 'orgType', 'channel', 'visit', 'address', 'phone',
         'phoneLabel', 'representativePhone', 'laborConsultPhone', 'audience', 'topicText', 'hours', 'cost', 'reservation', 'checked'];
     if (($row['public'] ?? false) !== true) {
         return null;
@@ -61,6 +87,7 @@ function laborMapPublicOrganization(array $row, array $regions): ?array
     }
     if (!preg_match('/\A[A-Za-z0-9-]{2,64}\z/', $entry['id']) || $entry['name'] === ''
         || !preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $entry['checked'])
+        || !isset(laborMapOrgTypes()[$entry['orgType']])
         || !in_array($entry['channel'], ['consult', 'report', 'office'], true)
         || !in_array($entry['visit'], ['confirmed', 'check'], true)
         || ($entry['channel'] === 'office' && $entry['visit'] !== 'check')

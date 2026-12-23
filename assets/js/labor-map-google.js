@@ -11,9 +11,10 @@
         tooltip.hidden = true;
         document.body.append(tooltip);
     }
-    const { areas, pins, candidates = {} } = JSON.parse(document.getElementById('google-regional-points').textContent);
+    const { areas, pins, candidates = {}, orgTypes = {}, orgLabels = {} } = JSON.parse(document.getElementById('google-regional-points').textContent);
     const locations = { ...pins, ...candidates };
     const pinCount = Object.keys(locations).length;
+    const orgLabel = id => orgLabels[orgTypes[id]];
     const origin = window.location.origin;
     const channel = 'younglabor-regional-map';
     const MAX_GOOGLE_ZOOM = 17;
@@ -94,7 +95,7 @@
 
     function showTooltip(key, ids, button) {
         if (!tooltip || !button) return;
-        const names = ids.map(id => pins[id]?.name).filter(Boolean);
+        const names = ids.map(id => window.mapPinOrgName(pins[id]?.name, orgLabel(id))).filter(Boolean);
         const rendered = window.fillMapPinTooltip(tooltip, names);
         if (!rendered.total) {
             hideTooltip();
@@ -110,7 +111,7 @@
             const anchor = {
                 x: (btnRect.left + btnRect.right) / 2 - hostRect.left,
                 y: (btnRect.top + btnRect.bottom) / 2 - hostRect.top,
-                offset: ids.length > 1 ? 20 : 16,
+                offset: ids.length > 1 ? 22 : 16,
             };
             const pos = window.positionMapPinTooltip(
                 anchor,
@@ -388,6 +389,12 @@
         }
     }
 
+    function ringGradient(types) {
+        return 'conic-gradient(' + window.planMapPinOrgRing(types).map(({ type, start, length }) =>
+            'var(--org-' + type + ') ' + start + '% ' + (start + length - 2) + '%, #fff ' + (start + length - 2) + '% ' + (start + length) + '%'
+        ).join(', ') + ')';
+    }
+
     function createPins() {
         const layer = new api.OverlayView();
         const buttons = new Map();
@@ -417,7 +424,7 @@
                     ? window.planGoogleClusterZoom(ids.map(id => pins[id]).filter(Boolean), currentZoom, MAX_GOOGLE_ZOOM)
                     : null;
                 const { kind, label } = window.describeMapPinGroup(
-                    ids.map(id => ({ ...pins[id], google: Object.hasOwn(candidates, id) })),
+                    ids.map(id => ({ ...pins[id], google: Object.hasOwn(candidates, id), orgLabel: orgLabel(id) })),
                     zoomPlan ? { canZoom: zoomPlan.action === 'zoom', sameLocation: !zoomPlan.distinct } : undefined
                 );
                 let button = buttons.get(key);
@@ -429,6 +436,9 @@
                     badge.setAttribute('aria-hidden', 'true');
                     badge.textContent = group.length > 1 ? group.length : '•';
                     button.append(badge);
+                    const types = ids.map(id => orgTypes[id]);
+                    button.dataset.orgType = window.mapPinOrgType(types);
+                    if (button.dataset.orgType === 'mixed') badge.style.setProperty('--org-mix', ringGradient(types));
                     button.toggleAttribute('data-group', group.length > 1);
                     api.OverlayView.preventMapHitsFrom(button);
                     button.addEventListener('click', event => {
