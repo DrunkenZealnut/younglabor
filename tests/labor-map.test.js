@@ -869,7 +869,7 @@ test('기관 성격은 한 곳에 하나씩 자료에 적혀 있고 핀 색·글
     const { planMapPinOrgRing, mapPinOrgType, mapPinOrgName, describeMapPinGroup } = require('../assets/js/labor-map-pins.js');
     const counts = {};
     for (const { orgType } of catalog) counts[orgType] = (counts[orgType] ?? 0) + 1;
-    assert.deepEqual(counts, { government: 67, union: 69, center: 58, health: 50, target: 46, civic: 14 });
+    assert.deepEqual(counts, { government: 67, union: 68, center: 58, health: 50, target: 46, civic: 15 });
 
     assert.equal(mapPinOrgType(['union']), 'union');
     assert.equal(mapPinOrgType(['union', 'union']), 'union');

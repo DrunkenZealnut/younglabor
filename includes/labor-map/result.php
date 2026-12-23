@@ -42,10 +42,9 @@ $externalTarget = $embedded ? ' target="_blank" rel="noopener noreferrer"' : ' r
     <?php if ($point !== null): ?>data-lat="<?php echo $point['lat']; ?>" data-lon="<?php echo $point['lon']; ?>"<?php endif; ?>
     <?php if ($entry['regions'] && !laborMapMatchesInitialFilters($entry, $initial)): ?>hidden<?php endif; ?>>
     <summary>
-        <span class="map-summary-meta"><span><?php echo $escape(trim($locality . ' ' . $entry['district'])); ?></span><span class="map-distance" data-map-distance hidden></span></span>
+        <span class="map-summary-meta"><span><?php echo $escape(trim($locality . ' ' . $entry['district'])); ?></span><span class="map-org-tag" data-org-type="<?php echo $escape($entry['orgType']); ?>"><i class="map-org-swatch" aria-hidden="true"></i><?php echo $escape($orgType['label']); ?></span><span class="map-distance" data-map-distance hidden></span></span>
         <span class="map-result-name"><?php echo $escape($entry['name']); ?></span>
         <span class="map-result-meta">
-            <span class="map-org-tag" data-org-type="<?php echo $escape($entry['orgType']); ?>"><i class="map-org-swatch" aria-hidden="true"></i><?php echo $escape($orgType['label']); ?></span>
             <?php if (!$officeOnly): ?><span class="map-visit-tag<?php echo $canVisit ? ' map-visit-tag-confirmed' : ''; ?>"><?php
                 echo $isReport ? ($canVisit ? '신고 · 방문 접수 확인' : '신고 전용') : ($canVisit ? '방문 상담 확인' : '상담·연락 확인');
             ?></span><?php endif; ?>

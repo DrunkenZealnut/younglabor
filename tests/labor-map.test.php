@@ -79,7 +79,7 @@ foreach ([null, '', 'unknown', '노동조합', ['union']] as $invalid) {
 $assert(laborMapPublicOrganization(array_diff_key($candidate, ['orgType' => 1]), $regions) === null, '기관 성격이 빠진 행은 발행할 수 없습니다.');
 $byName = array_column($catalog, 'orgType', 'name');
 foreach (['청년노동자인권센터' => 'civic', '사단법인 희망씨' => 'civic', '전태일재단' => 'civic', '우리동네노동권찾기' => 'civic',
-    '반올림 · 서울 사무국' => 'civic', '청년유니온 · 부설 유니온센터' => 'union', '경주지부 부설 경주이주노동자 센터' => 'union',
+    '반올림 · 서울 사무국' => 'civic', '울산 노동인권센터' => 'civic', '충북 호죽 노동인권센터' => 'civic', '평택안성비정규노동센터' => 'civic', '청년유니온 · 부설 유니온센터' => 'union', '경주지부 부설 경주이주노동자 센터' => 'union',
     '수원시여성노동자복지센터' => 'target', '서울시 직장맘지원센터 · 동부권' => 'target', '공감직업환경의학센터' => 'health',
     '직업트라우마센터 · 경북북부' => 'health', '서울노동권익센터 영등포 사무소' => 'center'] as $name => $expected) {
     $assert(($byName[$name] ?? null) === $expected, "$name 의 기관 성격이 분류 기준과 다릅니다.");
