@@ -440,7 +440,7 @@ test('실제 labor-map.js와 labor-map-google.js가 묶음 클릭·필터 해제
             this.checked = false;
             this.value = '';
             this.scrollTop = 0;
-            this.style = {};
+            this.style = { setProperty(name, value) { this[name] = value; }, getPropertyValue(name) { return this[name] ?? ''; } };
             this._text = text;
             this._listeners = new Map();
             this._focusVisible = false;
@@ -630,6 +630,8 @@ test('실제 labor-map.js와 labor-map-google.js가 묶음 클릭·필터 해제
         { id: 'edge1', name: '가장자리1', x: '281.0', y: '150.0', lat: 37.55, lng: 127.15, topics: 'wages', sigungu: '11:강동구' },
         { id: 'edge2', name: '가장자리2', x: '281.2', y: '150.1', lat: 37.551, lng: 127.152, topics: 'wages' },
     ];
+    const orgTypes = { c1: 'union', c2: 'health', c3: 'union', edge1: 'civic', edge2: 'civic' };
+    const orgLabels = { union: '노동조합', health: '노동건강', civic: '민간 노동단체' };
     const results = new MockElement('section', { class: 'map-results' });
     const resultsTitle = new MockElement('h2', { id: 'map-results-title' });
     const countEl = new MockElement('span', { 'data-map-count': '' });
@@ -667,7 +669,7 @@ test('실제 labor-map.js와 labor-map-google.js가 묶음 클릭·필터 해제
         const pin = new MockElement('g', { 'data-map-pin': spec.id, 'data-x': spec.x, 'data-y': spec.y });
         pin._doc = doc;
         const sym = new MockElement('g', { 'data-map-pin-symbol': '' });
-        sym.append(new MockElement('text', { class: 'map-pin-count' }));
+        sym.append(new MockElement('text', { class: 'map-pin-count' }), new MockElement('g', { 'data-map-pin-mix': '' }));
         pin.append(sym);
         svg.append(pin);
         pinEls.set(spec.id, pin);
@@ -675,6 +677,7 @@ test('실제 labor-map.js와 labor-map-google.js가 묶음 클릭·필터 해제
         const card = new MockElement('details', {
             'data-entry': spec.id, 'data-search': spec.name + ' 서울특별시 서울 서울시',
             'data-regions': '11', 'data-topics': spec.topics,
+            'data-org': orgTypes[spec.id], 'data-org-label': orgLabels[orgTypes[spec.id]],
             ...(spec.sigungu ? { 'data-sigungu': spec.sigungu } : {}), 'data-map-visit-confirmed': '',
         });
         card._doc = doc;
@@ -714,6 +717,8 @@ test('실제 labor-map.js와 labor-map-google.js가 묶음 클릭·필터 해제
         return el;
     };
 
+    doc.createElementNS = (_, tag) => new MockElement(tag);
+
     const pendingTimers = [];
     const flushTimers = () => {
         while (pendingTimers.length) pendingTimers.shift()();
@@ -734,6 +739,12 @@ test('실제 labor-map.js와 labor-map-google.js가 묶음 클릭·필터 해제
     // 1) Native SVG cluster click -> list count matches exact cluster count (3)
     const clusterPin = pinEls.get('c1');
     assert.equal(clusterPin.querySelector('.map-pin-count').textContent, '3');
+    assert.equal(clusterPin.dataset.orgType, 'mixed', '성격이 섞인 묶음은 중립색이다');
+    const ringTypes = () => clusterPin.querySelector('[data-map-pin-mix]').children.map(arc => arc.tagName.toLowerCase() + ':' + arc.dataset.orgType);
+    assert.deepEqual(ringTypes(), ['circle:union', 'circle:health'], '고리에 든 성격만 많은 순으로 그린다');
+    assert.match(clusterPin.getAttribute('aria-label'), /\(노동조합 2곳, 노동건강 1곳\)/);
+    assert.equal(pinEls.get('edge1').dataset.orgType, 'civic', '한 성격뿐인 묶음은 그 색을 쓴다');
+    assert.match(pinEls.get('edge1').getAttribute('aria-label'), /\(모두 민간 노동단체\)/);
     clusterPin.dispatch('click');
     assert.equal(countEl.textContent, '3');
     assert.equal(list.children.filter(c => !c.hidden).length, 3);
@@ -741,6 +752,8 @@ test('실제 labor-map.js와 labor-map-google.js가 묶음 클릭·필터 해제
 
     // 2) Filter change (topic button) -> clears cluster & restores filtered list
     topicWages.dispatch('click');
+    assert.equal(clusterPin.dataset.orgType, 'mixed');
+    assert.deepEqual(ringTypes(), ['circle:union', 'circle:health'], '필터 뒤 남은 기관으로 고리를 다시 그린다');
     assert.equal(clusterBanner.hidden, true);
     assert.equal(countEl.textContent, '4');
     topicAll.dispatch('click');
@@ -764,7 +777,7 @@ test('실제 labor-map.js와 labor-map-google.js가 묶음 클릭·필터 해제
     const googlePointsEl = new MockElement('script', { id: 'google-regional-points' }, JSON.stringify({
         areas: { 11: { south: 37.4, north: 37.7, west: 126.7, east: 127.2 } },
         pins: Object.fromEntries(orgSpecs.map(s => [s.id, { name: s.name, region: '11', lat: s.lat, lng: s.lng }])),
-        candidates: {},
+        candidates: {}, orgTypes, orgLabels,
     }));
     const googleHead = new MockElement('head');
     const googleDoc = {
@@ -810,6 +823,11 @@ test('실제 labor-map.js와 labor-map-google.js가 묶음 클릭·필터 해제
 
     const googleClusterBtn = googleContainer.querySelectorAll('button').find(btn => btn.hasAttribute('data-group') && btn.textContent === '3');
     assert(googleClusterBtn, 'Google 모의 오버레이에 3곳 묶음 핀 버튼이 생성되어야 한다');
+    assert.equal(googleClusterBtn.dataset.orgType, clusterPin.dataset.orgType, '두 지도는 같은 규칙으로 색을 정한다');
+    assert.match(googleClusterBtn.children[0].style.getPropertyValue('--org-mix'), /--org-union\).*--org-health\)/);
+    assert.match(googleClusterBtn.getAttribute('aria-label'), /\(노동조합 2곳, 노동건강 1곳\)/);
+    const googleEdgeBtn = googleContainer.querySelectorAll('button').find(btn => btn.textContent === '2');
+    assert.equal(googleEdgeBtn.dataset.orgType, 'civic');
     googleClusterBtn.dispatch('click');
     assert.equal(countEl.textContent, '3', 'Google zoom 메시지의 ids로 지도 밖 목록 건수가 3곳으로 바뀌어야 한다');
     assert.equal(clusterBanner.hidden, false);
@@ -845,6 +863,28 @@ test('실제 labor-map.js와 labor-map-google.js가 묶음 클릭·필터 해제
     choose(areaRegion, '11');
     assert.equal(regionSelect.value, '11');
     assert.equal(areaSigungu.disabled, false);
+});
+
+test('기관 성격은 한 곳에 하나씩 자료에 적혀 있고 핀 색·글자를 정한다', () => {
+    const { planMapPinOrgRing, mapPinOrgType, mapPinOrgName, describeMapPinGroup } = require('../assets/js/labor-map-pins.js');
+    const counts = {};
+    for (const { orgType } of catalog) counts[orgType] = (counts[orgType] ?? 0) + 1;
+    assert.deepEqual(counts, { government: 67, union: 69, center: 58, health: 50, target: 46, civic: 14 });
+
+    assert.equal(mapPinOrgType(['union']), 'union');
+    assert.equal(mapPinOrgType(['union', 'union']), 'union');
+    assert.equal(mapPinOrgType(['union', 'civic']), 'mixed');
+    assert.equal(mapPinOrgType(['union', undefined]), '', '성격을 모르는 기관이 있으면 색을 추정하지 않는다');
+
+    const ring = planMapPinOrgRing(['health', ...Array(39).fill('union')]);
+    assert.deepEqual(ring.map(({ type, count }) => [type, count]), [['union', 39], ['health', 1]]);
+    assert(ring[1].length > 5, '한 곳뿐인 성격도 고리에서 보인다');
+    assert(Math.abs(ring.reduce((sum, { length }) => sum + length, 0) - 100) < 1e-9);
+    assert.deepEqual(planMapPinOrgRing(['union', 'civic', 'union', 'civic']).map(({ start, length }) => [start, length]), [[0, 50], [50, 50]]);
+
+    assert.equal(mapPinOrgName('전태일재단', '민간 노동단체'), '전태일재단 (민간 노동단체)');
+    assert.equal(describeMapPinGroup([{ name: '전태일재단', office: true, officeOnly: true, orgLabel: '민간 노동단체' }]).label,
+        '전태일재단 (민간 노동단체) 사무실 주소 · 방문 전 확인');
 });
 
 test('핀 툴팁 포맷과 4면 가장자리 위치 보정 규칙을 검증한다', () => {

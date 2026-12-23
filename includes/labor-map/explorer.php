@@ -47,6 +47,7 @@ foreach ($catalog as $entry) {
     }
 }
 ?>
+<style><?php echo laborMapOrgTypeCss(); ?></style>
 <section class="container map-explorer" aria-label="노동인권 기관 찾기" data-map-explorer data-result-label="<?php echo $resultLabel; ?>"
     data-region="<?php echo $escape($initial['region']); ?>" data-sigungu="<?php echo $escape($initialSigungu); ?>" data-topic="<?php echo $escape($initial['topic']); ?>"
     data-view="<?php echo $escape($initial['view']); ?>"<?php if ($embedded): ?> data-embedded<?php endif; ?>>
@@ -153,9 +154,9 @@ foreach ($catalog as $entry) {
                         if ($mapPoint === null) continue;
                         [$x, $y] = laborMapProject($mapPoint['lat'], $mapPoint['lon']);
                         $locationEntry = $office ? array_replace($entry, ['regions' => [$office['region']]]) : $entry;
-                        $pinLabel = $entry['name'] . ($office ? ' 사무실 주소 · 방문 전 확인' : ' 방문 지점'); ?>
+                        $pinLabel = $entry['name'] . ' (' . laborMapOrgTypes()[$entry['orgType']]['label'] . ')' . ($office ? ' 사무실 주소 · 방문 전 확인' : ' 방문 지점'); ?>
                     <g class="map-pin" transform="translate(<?php echo $x . ' ' . $y; ?>)" data-map-pin="<?php echo $escape($entry['id']); ?>"
-                        data-x="<?php echo $x; ?>" data-y="<?php echo $y; ?>" aria-label="<?php echo $escape($pinLabel); ?>"
+                        data-x="<?php echo $x; ?>" data-y="<?php echo $y; ?>" aria-label="<?php echo $escape($pinLabel); ?>" data-org-type="<?php echo $escape($entry['orgType']); ?>"
                         <?php if ($office): ?>data-pin-kind="office"<?php endif; ?>
                         <?php if (isset($mapPoint['accuracy'])): ?>data-pin-accuracy="<?php echo $escape($mapPoint['accuracy']); ?>"<?php endif; ?>
                         <?php if (!laborMapMatchesInitialFilters($locationEntry, $initial)): ?> hidden<?php endif; ?>>
@@ -163,8 +164,11 @@ foreach ($catalog as $entry) {
                             <circle class="map-pin-hit" r="22"/>
                             <circle class="map-pin-focus-halo" r="16"/>
                             <circle class="map-pin-focus" r="16"/>
+                            <circle class="map-pin-edge map-pin-spot-edge" r="12"/>
+                            <rect class="map-pin-edge map-pin-square-edge" x="-12" y="-12" width="24" height="24" rx="3"/>
                             <circle class="map-pin-spot" r="10"/>
                             <rect class="map-pin-square" x="-10" y="-10" width="20" height="20" rx="2"/>
+                            <g class="map-pin-mix" data-map-pin-mix aria-hidden="true"></g>
                             <circle class="map-pin-center" r="2.5"/>
                             <text class="map-pin-count" text-anchor="middle" dy=".35em" aria-hidden="true"></text>
                         </g>
@@ -194,6 +198,12 @@ foreach ($catalog as $entry) {
                 <div data-map-pin-options></div>
             </div>
             <div class="map-legend">
+                <ul class="map-org-legend" aria-label="핀 색 · 기관 성격">
+                    <?php foreach (laborMapOrgTypes() as $key => $type): ?>
+                    <li data-org-type="<?php echo $escape($key); ?>"><i class="map-org-swatch" aria-hidden="true"></i><?php echo $escape($type['label']); ?></li>
+                    <?php endforeach; ?>
+                    <li><i class="map-org-swatch map-org-swatch-mix" aria-hidden="true"></i>섞인 묶음(고리는 비율)</li>
+                </ul>
                 <div class="map-density-legend" aria-label="지역별 창구 수">
                     <span>창구 수</span>
                     <span><i data-density="0" aria-hidden="true"></i> 0</span>

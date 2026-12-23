@@ -47,6 +47,9 @@ HANBINET_INFO_URLS = {"HB-260000-64": "https://younglabor.kr/"}
 YONGSAN_CONTACT = ("YL-730E4743CEAE5C", "02-2199-7226", "02-2199-7220")
 YONGSAN_LABOR_CONSULT_PHONE = "02-2199-7227"
 ULSAN_EXPIRED_OFFICE_ID = "YL-905CCBB0722454"
+# 기관 성격. includes/LaborMap.php의 laborMapOrgTypes()와 같은 값을 쓴다.
+ORG_TYPES = {"government", "union", "center", "health", "target", "civic"}
+ORG_TYPE_FIELDS = {"id", "org_type"}
 OFFICE_PRECISIONS = {"building", "complex"}
 OFFICE_VISITS = {"방문상담 가능": "consult", "사전 신청 대면상담": "appointment", "직접 방문 신고 가능": "report"}
 # The Overture point was almost 2 km from the documented building.
@@ -590,6 +593,23 @@ def hanbinet_2024_only(reviews_2024, reviews_2026):
             and (place_key(normalize("NFKC", row["name"])), hanbinet_region(row["region"])) not in current_names]
 
 
+def apply_org_types(entries, published, reviewed=()):
+    """이름으로 추측하지 않고, 공개 중인 분류와 검수 CSV의 분류만 ID로 붙인다."""
+    org_types = {entry["id"]: entry.get("orgType") for entry in published}
+    counts = Counter(clean(row["id"]) for row in reviewed)
+    if any(count > 1 for count in counts.values()):
+        raise ValueError("기관 성격 CSV에 같은 ID가 두 번 있습니다")
+    org_types.update((clean(row["id"]), clean(row["org_type"])) for row in reviewed)
+    missing = [f"{entry['id']} {entry['name']}" for entry in entries if org_types.get(entry["id"]) not in ORG_TYPES]
+    if missing:
+        raise ValueError("기관 성격이 없거나 허용값이 아닙니다. --org-types CSV에 추가하세요: " + ", ".join(missing))
+    for index, entry in enumerate(entries):
+        fields = [(key, value) for key, value in entry.items() if key != "orgType"]
+        position = [key for key, _ in fields].index("category") + 1
+        fields.insert(position, ("orgType", org_types[entry["id"]]))
+        entries[index] = dict(fields)
+
+
 def read_office_csv(path, fields):
     with path.open(encoding="utf-8-sig", newline="") as source:
         reader = csv.DictReader(source)
@@ -614,6 +634,7 @@ def main():
     parser.add_argument("sqlite", type=Path)
     parser.add_argument("--locations", type=Path, help="defaults to adjacent verified_locations.csv if present")
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--org-types", type=Path, help="reviewed organization types (id,org_type) for new or reclassified entries")
     parser.add_argument("--office-review", type=Path, help="explicitly opt in to the reviewed office CSV")
     parser.add_argument("--office-coordinates", type=Path, help="licensed coordinates for offices already in the snapshot")
     parser.add_argument("--office-addresses", type=Path, help="verified addresses for offices with no address in the snapshot")
@@ -639,11 +660,13 @@ def main():
     if (bool(args.hanbinet_2024_review) != bool(args.hanbinet_2024_coordinates)
             or args.hanbinet_2024_review and not args.hanbinet_review):
         parser.error("2024년 단독 확인분의 검토 및 좌표 CSV는 2026년 자료와 함께 지정해야 합니다")
-    paths = [path.resolve() for path in (args.sqlite, location_path, args.output, args.office_output, *inputs,
+    paths = [path.resolve() for path in (args.sqlite, location_path, args.output, args.office_output, args.org_types, *inputs,
                                         args.hanbinet_review, args.hanbinet_coordinates,
                                         args.hanbinet_2024_review, args.hanbinet_2024_coordinates) if path]
     if len(paths) != len(set(paths)):
         parser.error("원본과 출력 경로는 서로 달라야 합니다")
+    published = json.loads((DATA / "organizations.json").read_text(encoding="utf-8"))
+    reviewed_types = read_office_csv(args.org_types, ORG_TYPE_FIELDS) if args.org_types else []
     extra = json.loads((DATA / "reviewed-overrides.json").read_text(encoding="utf-8"))
     locations = []
     if args.locations or location_path.is_file():
@@ -676,6 +699,8 @@ def main():
                 legacy_stats = Counter()
                 apply_hanbinet(entries, offices, snapshot, legacy_only, legacy_coordinates, checked, legacy_stats, year=2024)
                 stats.update({key.replace("hanbinet_", "hanbinet_2024_", 1): value for key, value in legacy_stats.items()})
+    apply_org_types(entries, published, reviewed_types)
+    if args.office_output:
         write_json(args.office_output, dict(sorted(offices.items())))
     write_json(args.output, entries)
     print(json.dumps(dict(stats), ensure_ascii=False, sort_keys=True), file=sys.stderr)

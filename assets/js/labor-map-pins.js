@@ -69,18 +69,52 @@
         };
     }
 
+    // 묶음에 든 기관 성격별 수를 많은 순으로 셉니다. 하나라도 성격을 모르면 빈 배열입니다.
+    function countMapPinOrgTypes(types) {
+        if (!types.length || types.some(type => !type)) return [];
+        const counts = new Map();
+        for (const type of types) counts.set(type, (counts.get(type) ?? 0) + 1);
+        return Array.from(counts, ([type, count]) => ({ type, count })).sort((a, b) => b.count - a.count);
+    }
+
+    // 고리 한 바퀴를 100으로 나눈 조각입니다. 한 곳뿐인 성격도 보이도록 최소 6을 줍니다.
+    function planMapPinOrgRing(types) {
+        const counts = countMapPinOrgTypes(types);
+        const sizes = counts.map(({ count }) => Math.max(6, count / types.length * 100));
+        const total = sizes.reduce((sum, size) => sum + size, 0);
+        let start = 0;
+        return counts.map(({ type, count }, index) => {
+            const length = sizes[index] / total * 100;
+            const segment = { type, count, start, length };
+            start += length;
+            return segment;
+        });
+    }
+
+    function mapPinOrgType(types) {
+        const counts = countMapPinOrgTypes(types);
+        return counts.length > 1 ? 'mixed' : counts[0]?.type ?? '';
+    }
+
+    function mapPinOrgName(name, orgLabel) {
+        return name && orgLabel ? name + ' (' + orgLabel + ')' : name;
+    }
+
     function describeMapPinGroup(pins, options = {}) {
         const officeCount = pins.filter(pin => pin.office).length;
         const visitCount = pins.length - officeCount;
         const kind = officeCount ? (visitCount ? 'mixed' : 'office') : 'visit';
         if (pins.length === 1) {
-            const [{ name, office, officeOnly, accuracy, google }] = pins;
+            const [{ name, office, officeOnly, accuracy, google, orgLabel }] = pins;
             const place = office ? (officeOnly ? ' 사무실 주소 · 방문 전 확인' : ' 사무실 주소 · 방문 전 전화 확인') : ' 방문 장소';
             const precision = accuracy === 'complex' ? '단지 위치' : accuracy ? '건물 위치' : '';
-            return { kind, label: name + place + (precision ? ' · ' + (google ? 'Google 주소 ' : '') + precision : '') };
+            return { kind, label: mapPinOrgName(name, orgLabel) + place + (precision ? ' · ' + (google ? 'Google 주소 ' : '') + precision : '') };
         }
+        const orgCounts = countMapPinOrgTypes(pins.map(pin => pin.orgLabel));
+        const orgText = orgCounts.length > 1 ? orgCounts.map(({ type, count }) => type + ' ' + count + '곳').join(', ')
+            : orgCounts.length ? '모두 ' + orgCounts[0].type : '';
         const counts = [visitCount ? '방문 장소 ' + visitCount + '곳' : '', officeCount ? '사무실 주소 ' + officeCount + '곳' : '']
-            .filter(Boolean).join(' · ');
+            .filter(Boolean).join(' · ') + (orgText ? ' (' + orgText + ')' : '');
         if (options.canZoom === true) {
             return { kind, label: '가까운 ' + counts + ' · 확대해서 보기' };
         }
@@ -161,6 +195,9 @@
     const exports = {
         groupMapPins,
         describeMapPinGroup,
+        planMapPinOrgRing,
+        mapPinOrgType,
+        mapPinOrgName,
         planNativeClusterZoom,
         planGoogleClusterZoom,
         formatMapPinTooltip,

@@ -21,6 +21,7 @@ $officeOnly = $entry['channel'] === 'office';
 $officeLabel = $officeOnly ? '사무실 주소 · 방문 전 확인' : '사무실 주소 · 방문 전 전화 확인';
 $reviewedAddress = isset($entry['visitSource']) ? $entry['address'] : ($office['address'] ?? '');
 $dataSearch = implode(' ', [$entry['name'], $areaText, $entry['district'], implode(' ', $aliases), $reviewedAddress]);
+$orgType = laborMapOrgTypes()[$entry['orgType']];
 $isReport = $entry['channel'] === 'report';
 $phoneLabel = $entry['phoneLabel'] ?: ($entry['phone'] === '1350' ? '고용노동부 제도 문의' : ($isReport ? '신고 문의' : '전화'));
 $point = $entry['point'];
@@ -32,6 +33,7 @@ $externalTarget = $embedded ? ' target="_blank" rel="noopener noreferrer"' : ' r
 ?>
 <details class="map-result" data-entry="<?php echo $escape($entry['id']); ?>" data-search="<?php echo $escape($dataSearch); ?>"
     data-regions="<?php echo $escape(implode(' ', $entry['regions'])); ?>" data-topics="<?php echo $escape(implode(' ', $entry['topics'])); ?>"
+    data-org="<?php echo $escape($entry['orgType']); ?>" data-org-label="<?php echo $escape($orgType['label']); ?>"
     <?php if ($entry['sigungu'] ?? ''): ?>data-sigungu="<?php echo $escape($entry['sigungu']); ?>"<?php endif; ?>
     <?php if ($googlePin): ?>data-map-google-pin<?php endif; ?>
     <?php if ($canVisit): ?>data-map-visit-confirmed<?php endif; ?>
@@ -43,6 +45,7 @@ $externalTarget = $embedded ? ' target="_blank" rel="noopener noreferrer"' : ' r
         <span class="map-summary-meta"><span><?php echo $escape(trim($locality . ' ' . $entry['district'])); ?></span><span class="map-distance" data-map-distance hidden></span></span>
         <span class="map-result-name"><?php echo $escape($entry['name']); ?></span>
         <span class="map-result-meta">
+            <span class="map-org-tag" data-org-type="<?php echo $escape($entry['orgType']); ?>"><i class="map-org-swatch" aria-hidden="true"></i><?php echo $escape($orgType['label']); ?></span>
             <?php if (!$officeOnly): ?><span class="map-visit-tag<?php echo $canVisit ? ' map-visit-tag-confirmed' : ''; ?>"><?php
                 echo $isReport ? ($canVisit ? '신고 · 방문 접수 확인' : '신고 전용') : ($canVisit ? '방문 상담 확인' : '상담·연락 확인');
             ?></span><?php endif; ?>

@@ -70,6 +70,31 @@ foreach (['internal_notes', 'private_address', 'personal_phone', 'raw'] as $fiel
 }
 $clean = laborMapPublicOrganization($candidate, $regions);
 $assert($clean !== null, '공개용 행을 변환할 수 있어야 합니다.');
+$orgTypes = laborMapOrgTypes();
+$assert(array_keys($orgTypes) === ['government', 'union', 'center', 'health', 'target', 'civic'], '기관 성격은 여섯 가지입니다.');
+$assert($clean['orgType'] === $candidate['orgType'], '기관 성격은 자료에 적힌 값을 씁니다.');
+foreach ([null, '', 'unknown', '노동조합', ['union']] as $invalid) {
+    $assert(laborMapPublicOrganization(['orgType' => $invalid] + $candidate, $regions) === null, '허용하지 않은 기관 성격은 발행할 수 없습니다.');
+}
+$assert(laborMapPublicOrganization(array_diff_key($candidate, ['orgType' => 1]), $regions) === null, '기관 성격이 빠진 행은 발행할 수 없습니다.');
+$byName = array_column($catalog, 'orgType', 'name');
+foreach (['청년노동자인권센터' => 'civic', '사단법인 희망씨' => 'civic', '전태일재단' => 'civic', '우리동네노동권찾기' => 'civic',
+    '반올림 · 서울 사무국' => 'civic', '청년유니온 · 부설 유니온센터' => 'union', '경주지부 부설 경주이주노동자 센터' => 'union',
+    '수원시여성노동자복지센터' => 'target', '서울시 직장맘지원센터 · 동부권' => 'target', '공감직업환경의학센터' => 'health',
+    '직업트라우마센터 · 경북북부' => 'health', '서울노동권익센터 영등포 사무소' => 'center'] as $name => $expected) {
+    $assert(($byName[$name] ?? null) === $expected, "$name 의 기관 성격이 분류 기준과 다릅니다.");
+}
+$luminance = static function (string $hex): float {
+    $parts = array_map(static function ($part) {
+        $value = hexdec($part) / 255;
+        return $value <= .04045 ? $value / 12.92 : (($value + .055) / 1.055) ** 2.4;
+    }, str_split(substr($hex, 1), 2));
+    return $parts[0] * .2126 + $parts[1] * .7152 + $parts[2] * .0722;
+};
+foreach ($orgTypes as $key => $type) {
+    $levels = [$luminance($type['color']), $luminance($type['ink'])];
+    $assert((max($levels) + .05) / (min($levels) + .05) >= 4.5, "$key 핀 안의 숫자·점 대비는 4.5:1 이상이어야 합니다.");
+}
 $assert(!str_contains(json_encode($clean, JSON_UNESCAPED_UNICODE), '비공개 기록'), '허용 목록 외 필드는 제거해야 합니다.');
 $candidate['public'] = false;
 $assert(laborMapPublicOrganization($candidate, $regions) === null, '공개 승인 없는 행은 제외해야 합니다.');
@@ -452,6 +477,23 @@ foreach (['전체 지도' => $fullMapDefault, '공개 임베드' => $embedDefaul
         "$surface 에 화면용 핀 툴팁 요소가 있어야 합니다.");
     $assert(preg_match('~<g class="map-pin"[^>]*\btitle=~', $html) === 0,
         "$surface SVG 핀에 브라우저 기본 title 속성이 없어야 합니다.");
+    $assert(str_contains($html, laborMapOrgTypeCss()), "$surface 는 공통 성격 색을 써야 합니다.");
+    foreach ($orgTypes as $key => $type) {
+        $assert(str_contains($html, '<li data-org-type="' . $key . '"><i class="map-org-swatch" aria-hidden="true"></i>' . $type['label'] . '</li>'),
+            "$surface 범례에 {$type['label']} 색과 이름이 있어야 합니다.");
+    }
+    preg_match_all('~<details class="map-result" data-entry="([^"]+)".*?</details>~s', $html, $cards, PREG_SET_ORDER);
+    $assert(count($cards) === count($catalog), "$surface 목록에 모든 기관이 있어야 합니다.");
+    $typeOf = array_column($catalog, 'orgType', 'id');
+    foreach ($cards as [$card, $id]) {
+        $key = $typeOf[$id];
+        $assert(str_contains($card, 'data-org="' . $key . '" data-org-label="' . $orgTypes[$key]['label'] . '"')
+            && str_contains($card, 'data-org-type="' . $key . '"><i class="map-org-swatch" aria-hidden="true"></i>' . $orgTypes[$key]['label']),
+            "$surface 목록의 성격 표시가 자료와 다릅니다: $id");
+    }
+    preg_match_all('~data-map-pin="([^"]+)"[^>]*? data-org-type="([^"]+)"~s', $html, $typedPins, PREG_SET_ORDER);
+    $assert(count($typedPins) === count($embedPins[1]), "$surface 핀마다 성격이 있어야 합니다.");
+    foreach ($typedPins as [, $id, $key]) $assert($key === $typeOf[$id], "$surface 핀 색이 자료와 다릅니다: $id");
 }
 $assert(str_contains($mapCss, '.map-pin-tooltip') && str_contains($mapCss, 'pointer-events: none')
     && str_contains($mapCss, 'overflow-wrap: anywhere'),

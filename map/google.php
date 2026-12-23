@@ -25,11 +25,13 @@ $reviewedOffices = laborMapOffices($baseline);
 [$catalog, $offices] = laborMapWithReviewedVisits($baseline, $reviewedOffices);
 $approved = $geocodingMode === 'server' ? laborMapGeocodingApproved(laborMapGeocodingDirectory(), $baseline) : [];
 $pinData = ['areas' => array_map('laborMapRegionBounds', laborMapRegions()),
-    'pins' => laborMapGoogleCatalog($catalog, $offices), 'candidates' => []];
+    'pins' => laborMapGoogleCatalog($catalog, $offices), 'candidates' => [],
+    'orgLabels' => array_map(static fn ($type) => $type['label'], laborMapOrgTypes())];
 foreach (laborMapGeocodingCandidates($baseline) as $id => $entry) {
     if (isset($approved[$id])) $pinData['candidates'][$id] = ['name' => $entry['name'], 'region' => $entry['regions'][0]];
 }
 if ($geocodingMode === 'browser') $pinData['candidates'] = laborMapBrowserGeocodingCandidates($baseline, $reviewedOffices);
+$pinData['orgTypes'] = array_intersect_key(array_column($catalog, 'orgType', 'id'), $pinData['pins'] + $pinData['candidates']);
 ?>
 <!doctype html>
 <html lang="ko">
@@ -39,6 +41,8 @@ if ($geocodingMode === 'browser') $pinData['candidates'] = laborMapBrowserGeocod
     <meta name="robots" content="noindex">
     <title>지역별 노동인권 기관 Google 지도</title>
     <style>
+        <?php echo laborMapOrgTypeCss(); ?>
+
         html, body { height: 100%; margin: 0; }
         body { position: relative; overflow: hidden; }
         main { height: 100%; }
@@ -47,12 +51,14 @@ if ($geocodingMode === 'browser') $pinData['candidates'] = laborMapBrowserGeocod
             padding: 0; border: 0; background: transparent; cursor: pointer; font: 700 14px system-ui, sans-serif; }
         .map-place-pin span { display: grid; place-items: center; box-sizing: border-box; min-width: 22px; width: max-content;
             height: 22px; margin: auto; padding: 0 4px; border: 2px solid white; border-radius: 50%;
-            color: white; background: #430086; box-shadow: 0 0 0 1px #430086; pointer-events: none; }
-        .office-pin span { border-radius: 3px; background: #165753; box-shadow: 0 0 0 1px #165753; }
+            color: var(--org-ink); background: var(--org-color); box-shadow: 0 0 0 1px #111; pointer-events: none; }
+        .office-pin span { border-radius: 3px; }
         .mixed-pin span { border-radius: 5px; border-color: #d5f4ec; }
         .map-place-pin[data-group] span { min-width: 30px; height: 30px; }
+        .map-place-pin[data-org-type="mixed"] span { min-width: 34px; height: 34px; padding: 0 1px; border: 5px solid transparent;
+            background: linear-gradient(#fff, #fff) padding-box, var(--org-mix) border-box; box-shadow: 0 0 0 2px #fff, 0 0 0 3px #111; }
         .map-place-pin[aria-pressed="true"] { z-index: 1; }
-        .map-place-pin[aria-pressed="true"] span, .map-place-pin:hover span { color: #111; background: #cee84f; }
+        .map-place-pin[aria-pressed="true"] span, .map-place-pin:hover span { box-shadow: 0 0 0 1px #111, 0 0 0 4px #cee84f, 0 0 0 5px #111; }
         .map-place-pin:focus-visible { outline: 2px solid #430086; outline-offset: -3px; border-radius: 50%; }
         .map-pin-tooltip {
             position: absolute;
