@@ -11,7 +11,9 @@
         tooltip.hidden = true;
         document.body.append(tooltip);
     }
-    const { areas, pins, candidates = {}, orgTypes = {}, orgLabels = {} } = JSON.parse(document.getElementById('google-regional-points').textContent);
+    const { areas, pins, candidates = {}, orgTypes = {}, orgLabels = {}, logos = {} } = JSON.parse(document.getElementById('google-regional-points').textContent);
+    const loadedLogos = new Set();
+    const failedLogos = new Set();
     const locations = { ...pins, ...candidates };
     const pinCount = Object.keys(locations).length;
     const orgLabel = id => orgLabels[orgTypes[id]];
@@ -111,7 +113,7 @@
             const anchor = {
                 x: (btnRect.left + btnRect.right) / 2 - hostRect.left,
                 y: (btnRect.top + btnRect.bottom) / 2 - hostRect.top,
-                offset: ids.length > 1 ? 22 : 16,
+                offset: ids.length > 1 ? 22 : (button.classList.contains('has-logo') ? 20 : 16),
             };
             const pos = window.positionMapPinTooltip(
                 anchor,
@@ -440,6 +442,30 @@
                     button.dataset.orgType = window.mapPinOrgType(types);
                     if (button.dataset.orgType === 'mixed') badge.style.setProperty('--org-mix', ringGradient(types));
                     button.toggleAttribute('data-group', group.length > 1);
+                    if (group.length === 1) {
+                        const logoUrl = logos[ids[0]];
+                        if (logoUrl && !failedLogos.has(logoUrl)) {
+                            const img = document.createElement('img');
+                            img.alt = '';
+                            img.decoding = 'async';
+                            img.setAttribute('aria-hidden', 'true');
+                            const applyLogo = () => {
+                                if (failedLogos.has(logoUrl)) return;
+                                loadedLogos.add(logoUrl);
+                                button.classList.add('has-logo');
+                                if (badge.children[0] !== img) badge.replaceChildren(img);
+                            };
+                            img.addEventListener('load', applyLogo);
+                            img.addEventListener('error', () => {
+                                failedLogos.add(logoUrl);
+                                loadedLogos.delete(logoUrl);
+                                button.classList.remove('has-logo');
+                                badge.textContent = '•';
+                            });
+                            img.src = logoUrl;
+                            if (loadedLogos.has(logoUrl) || (img.complete && img.naturalWidth > 0)) applyLogo();
+                        }
+                    }
                     api.OverlayView.preventMapHitsFrom(button);
                     button.addEventListener('click', event => {
                         event.stopPropagation();

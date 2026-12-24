@@ -19,6 +19,9 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "includes/labor-map"
+LOGO_DIR = ROOT / "assets/images/labor-map/logos"
+LOGO_FILE = re.compile(r"[a-z0-9-]{2,64}\.(?:webp|png|svg)")
+LOGO_FIELDS = {"id", "logo"}
 REGION_DATA = json.loads((DATA / "regions.json").read_text())
 REGIONS = {region["name"]: key for key, region in REGION_DATA.items()}
 REGION_NAMES = {**REGIONS, **{region["label"]: key for key, region in REGION_DATA.items()},
@@ -610,6 +613,35 @@ def apply_org_types(entries, published, reviewed=()):
         entries[index] = dict(fields)
 
 
+def apply_logos(entries, published, reviewed=(), logo_dir=LOGO_DIR):
+    """공개 중인 로고 매핑과 검수 CSV(id,logo)를 ID로 붙이고 실제 파일 존재를 확인한다."""
+    logos = {entry["id"]: clean(entry.get("logo", "")) for entry in published if entry.get("logo")}
+    counts = Counter(clean(row["id"]) for row in reviewed)
+    if any(count > 1 for count in counts.values()):
+        raise ValueError("기관 로고 CSV에 같은 ID가 두 번 있습니다")
+    for row in reviewed:
+        organization_id = clean(row["id"])
+        logo = clean(row["logo"])
+        if logo:
+            logos[organization_id] = logo
+        else:
+            logos.pop(organization_id, None)
+    invalid = []
+    for entry in entries:
+        logo = logos.get(entry["id"], "")
+        if logo and (not LOGO_FILE.fullmatch(logo) or not (logo_dir / logo).is_file()):
+            invalid.append(f"{entry['id']} ({logo})")
+    if invalid:
+        raise ValueError("기관 로고 파일이 없거나 형식이 올바르지 않습니다: " + ", ".join(invalid))
+    for index, entry in enumerate(entries):
+        fields = [(key, value) for key, value in entry.items() if key != "logo"]
+        logo = logos.get(entry["id"], "")
+        if logo:
+            position = [key for key, _ in fields].index("orgType") + 1
+            fields.insert(position, ("logo", logo))
+        entries[index] = dict(fields)
+
+
 def read_office_csv(path, fields):
     with path.open(encoding="utf-8-sig", newline="") as source:
         reader = csv.DictReader(source)
@@ -635,6 +667,7 @@ def main():
     parser.add_argument("--locations", type=Path, help="defaults to adjacent verified_locations.csv if present")
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--org-types", type=Path, help="reviewed organization types (id,org_type) for new or reclassified entries")
+    parser.add_argument("--logos", type=Path, help="reviewed organization logos (id,logo) stored under assets/images/labor-map/logos/")
     parser.add_argument("--office-review", type=Path, help="explicitly opt in to the reviewed office CSV")
     parser.add_argument("--office-coordinates", type=Path, help="licensed coordinates for offices already in the snapshot")
     parser.add_argument("--office-addresses", type=Path, help="verified addresses for offices with no address in the snapshot")
@@ -660,13 +693,14 @@ def main():
     if (bool(args.hanbinet_2024_review) != bool(args.hanbinet_2024_coordinates)
             or args.hanbinet_2024_review and not args.hanbinet_review):
         parser.error("2024년 단독 확인분의 검토 및 좌표 CSV는 2026년 자료와 함께 지정해야 합니다")
-    paths = [path.resolve() for path in (args.sqlite, location_path, args.output, args.office_output, args.org_types, *inputs,
+    paths = [path.resolve() for path in (args.sqlite, location_path, args.output, args.office_output, args.org_types, args.logos, *inputs,
                                         args.hanbinet_review, args.hanbinet_coordinates,
                                         args.hanbinet_2024_review, args.hanbinet_2024_coordinates) if path]
     if len(paths) != len(set(paths)):
         parser.error("원본과 출력 경로는 서로 달라야 합니다")
     published = json.loads((DATA / "organizations.json").read_text(encoding="utf-8"))
     reviewed_types = read_office_csv(args.org_types, ORG_TYPE_FIELDS) if args.org_types else []
+    reviewed_logos = read_office_csv(args.logos, LOGO_FIELDS) if args.logos else []
     extra = json.loads((DATA / "reviewed-overrides.json").read_text(encoding="utf-8"))
     locations = []
     if args.locations or location_path.is_file():
@@ -700,6 +734,7 @@ def main():
                 apply_hanbinet(entries, offices, snapshot, legacy_only, legacy_coordinates, checked, legacy_stats, year=2024)
                 stats.update({key.replace("hanbinet_", "hanbinet_2024_", 1): value for key, value in legacy_stats.items()})
     apply_org_types(entries, published, reviewed_types)
+    apply_logos(entries, published, reviewed_logos)
     if args.office_output:
         write_json(args.office_output, dict(sorted(offices.items())))
     write_json(args.output, entries)

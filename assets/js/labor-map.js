@@ -190,6 +190,8 @@
     let googleVisibleIds = [];
     let nativeView = '';
     const nativeGroups = new Map();
+    const loadedLogos = new Set();
+    const failedLogos = new Set();
     let activeClusterIds = null;
     let selected = null;
     let distances = null;
@@ -616,7 +618,7 @@
             const anchor = {
                 x: (pinRect.left + pinRect.right) / 2 - hostRect.left,
                 y: (pinRect.top + pinRect.bottom) / 2 - hostRect.top,
-                offset: group.length > 1 ? 22 : 16,
+                offset: group.length > 1 ? 22 : (pin.hasAttribute('data-has-logo') ? 20 : 16),
             };
             const pos = window.positionMapPinTooltip(
                 anchor,
@@ -627,6 +629,48 @@
             pinTooltip.style.top = pos.top + 'px';
             pinTooltip.dataset.placement = pos.placement;
         }
+    }
+
+    // 로고가 있는 개별 핀에만 로고 이미지를 붙이고, 로드 실패 시 기존 색·모양 핀으로 폴백합니다.
+    function syncNativePinLogo(pin, isSingle, isOffice) {
+        const logoUrl = pin.dataset.pinLogo;
+        const symbol = pin.querySelector('[data-map-pin-symbol]');
+        let img = pin.querySelector('.map-pin-logo');
+        if (!isSingle || !logoUrl || failedLogos.has(logoUrl)) {
+            pin.removeAttribute('data-has-logo');
+            if (img) img.setAttribute('display', 'none');
+            return;
+        }
+        if (!img && symbol && typeof document.createElementNS === 'function') {
+            img = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+            img.setAttribute('class', 'map-pin-logo');
+            img.setAttribute('x', '-11');
+            img.setAttribute('y', '-11');
+            img.setAttribute('width', '22');
+            img.setAttribute('height', '22');
+            img.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+            img.setAttribute('aria-hidden', 'true');
+            img.addEventListener('load', () => {
+                if (failedLogos.has(logoUrl)) return;
+                loadedLogos.add(logoUrl);
+                if (!pin.hasAttribute('data-group') && pin.dataset.pinLogo === logoUrl) {
+                    pin.setAttribute('data-has-logo', '');
+                }
+            });
+            img.addEventListener('error', () => {
+                failedLogos.add(logoUrl);
+                loadedLogos.delete(logoUrl);
+                pin.removeAttribute('data-has-logo');
+                img.remove();
+            });
+            img.setAttribute('href', logoUrl);
+            symbol.append(img);
+        }
+        if (img) {
+            img.setAttribute('clip-path', isOffice ? 'url(#map-pin-clip-square)' : 'url(#map-pin-clip-circle)');
+            img.removeAttribute('display');
+        }
+        pin.toggleAttribute('data-has-logo', loadedLogos.has(logoUrl));
     }
 
     // 한 성격이면 그 색으로 칠하고, 섞인 묶음은 흰 바탕에 성격별 비율 고리를 그립니다.
@@ -678,6 +722,7 @@
             })), zoomPlan ? { canZoom: zoomPlan.action === 'zoom', sameLocation: !zoomPlan.distinct } : undefined);
             pin.dataset.pinKind = kind;
             paintPinOrg(pin, group.map(point => entriesById.get(point.id).orgType), kind === 'visit');
+            syncNativePinLogo(pin, group.length === 1, kind !== 'visit');
             pin.setAttribute('aria-label', label);
             nativeGroups.set(id, group.map(point => point.id));
         }
