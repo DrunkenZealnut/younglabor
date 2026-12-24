@@ -606,6 +606,30 @@ class CuratedAdditionsTest(unittest.TestCase):
         self.assertEqual(stats["curated_additions"], 1)
         self.assertEqual(stats["curated_points"], 1)
 
+    def test_accepts_open_license_office_point_for_national_and_regional_curated_entries(self):
+        office_entry = {
+            **{k: v for k, v in self.base.items() if k not in ("point", "pinRegion")},
+            "id": "LM-TEST-OFFICE", "regions": [], "district": "", "visit": "check", "address": "",
+            "office": {
+                "region": "11", "address": "서울특별시 종로구 성균관로 12, 5층",
+                "source": "https://laborhealth.or.kr/",
+                "point": {
+                    "lat": 37.5839810553336, "lon": 126.998154570384,
+                    "source": "https://www.data.go.kr/data/15083033/fileData.do",
+                    "license": "이용허락범위 제한 없음",
+                    "accuracy": "building",
+                    "checked": "2026-12-24",
+                },
+            },
+        }
+        entries, offices, stats = [], {}, Counter()
+        exporter.apply_curated_additions(entries, offices, [office_entry], stats)
+        self.assertEqual(offices["LM-TEST-OFFICE"]["point"]["accuracy"], "building")
+        self.assertEqual(stats["curated_office_points"], 1)
+        bad_office = {**office_entry, "office": {**office_entry["office"], "point": {**office_entry["office"]["point"], "accuracy": "approximate"}}}
+        with self.assertRaises(ValueError):
+            exporter.apply_curated_additions([], {}, [bad_office], Counter())
+
     def test_rejects_non_open_coordinate_invalid_pin_region_and_private_phone(self):
         bad_cases = [
             {**self.base, "point": {**self.base["point"], "source": "https://maps.googleapis.com/place"}},

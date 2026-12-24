@@ -717,6 +717,16 @@ def apply_curated_additions(entries, offices, additions, stats):
                     raise ValueError(f"추가 기관 사무실 방문 근거가 올바르지 않습니다: {organization_id}")
                 office["visit"] = o_visit
                 office["visitSource"] = o_visit_source
+            if office_raw.get("point") is not None:
+                o_point = curated_point(office_raw["point"])
+                o_accuracy = clean(office_raw["point"].get("accuracy"))
+                if not o_point or o_accuracy not in OFFICE_PRECISIONS:
+                    raise ValueError(f"추가 기관 사무실 공개 좌표가 라이선스 또는 정밀도 요건을 충족하지 않습니다: {organization_id}")
+                office["point"] = {
+                    "lat": o_point["lat"], "lon": o_point["lon"],
+                    "source": o_point["source"], "license": o_point["license"], "accuracy": o_accuracy,
+                }
+                stats["curated_office_points"] += 1
             offices[organization_id] = office
             stats["curated_offices"] += 1
         entries.append(entry)
