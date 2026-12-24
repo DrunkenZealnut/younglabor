@@ -17,6 +17,12 @@ $regionAliases = [
 $aliases = array_intersect_key($regionAliases, array_flip($entry['regions']));
 $canVisit = $entry['visit'] === 'confirmed';
 $office = $offices[$entry['id']] ?? null;
+$pinRegion = laborMapPinRegion($entry, $office);
+$isMultiRegion = count($entry['regions']) > 1 && $pinRegion !== '';
+$pinLabel = $isMultiRegion ? $regions[$pinRegion]['label'] : '';
+$summaryLocality = $isMultiRegion
+    ? trim($pinLabel . ' ' . $entry['district']) . ' · ' . $locality . ' 관할'
+    : trim($locality . ' ' . $entry['district']);
 $officeOnly = $entry['channel'] === 'office';
 $officeLabel = $officeOnly ? '사무실 주소 · 방문 전 확인' : '사무실 주소 · 방문 전 전화 확인';
 $reviewedAddress = isset($entry['visitSource']) ? $entry['address'] : ($office['address'] ?? '');
@@ -35,6 +41,7 @@ $externalTarget = $embedded ? ' target="_blank" rel="noopener noreferrer"' : ' r
     data-regions="<?php echo $escape(implode(' ', $entry['regions'])); ?>" data-topics="<?php echo $escape(implode(' ', $entry['topics'])); ?>"
     data-org="<?php echo $escape($entry['orgType']); ?>" data-org-label="<?php echo $escape($orgType['label']); ?>"
     <?php if ($entry['sigungu'] ?? ''): ?>data-sigungu="<?php echo $escape($entry['sigungu']); ?>"<?php endif; ?>
+    <?php if ($pinRegion !== ''): ?>data-map-pin-region="<?php echo $escape($pinRegion); ?>"<?php endif; ?>
     <?php if ($googlePin): ?>data-map-google-pin<?php endif; ?>
     <?php if ($canVisit): ?>data-map-visit-confirmed<?php endif; ?>
     <?php if ($office): ?>data-map-office="<?php echo $escape($office['region']); ?>"<?php endif; ?>
@@ -42,7 +49,7 @@ $externalTarget = $embedded ? ' target="_blank" rel="noopener noreferrer"' : ' r
     <?php if ($point !== null): ?>data-lat="<?php echo $point['lat']; ?>" data-lon="<?php echo $point['lon']; ?>"<?php endif; ?>
     <?php if ($entry['regions'] && !laborMapMatchesInitialFilters($entry, $initial)): ?>hidden<?php endif; ?>>
     <summary>
-        <span class="map-summary-meta"><span><?php echo $escape(trim($locality . ' ' . $entry['district'])); ?></span><span class="map-org-tag" data-org-type="<?php echo $escape($entry['orgType']); ?>"><i class="map-org-swatch" aria-hidden="true"></i><?php echo $escape($orgType['label']); ?></span><span class="map-distance" data-map-distance hidden></span></span>
+        <span class="map-summary-meta"><span><?php echo $escape($summaryLocality); ?></span><span class="map-org-tag" data-org-type="<?php echo $escape($entry['orgType']); ?>"><i class="map-org-swatch" aria-hidden="true"></i><?php echo $escape($orgType['label']); ?></span><span class="map-distance" data-map-distance hidden></span></span>
         <span class="map-result-name"><?php echo $escape($entry['name']); ?></span>
         <span class="map-result-meta">
             <?php if (!$officeOnly): ?><span class="map-visit-tag<?php echo $canVisit ? ' map-visit-tag-confirmed' : ''; ?>"><?php
@@ -57,6 +64,7 @@ $externalTarget = $embedded ? ' target="_blank" rel="noopener noreferrer"' : ' r
     <div class="map-result-body">
         <?php if (!$officeOnly && $entry['topicText']): ?><p class="map-result-topics"><?php echo $escape($entry['topicText']); ?></p><?php endif; ?>
         <dl>
+            <?php if ($isMultiRegion): ?><div><dt>관할 구역</dt><dd><?php echo $escape($locality); ?> (소재지: <?php echo $escape(trim($pinLabel . ' ' . $entry['district'])); ?>)</dd></div><?php endif; ?>
             <?php if (!$officeOnly): ?>
             <div><dt><?php echo $isReport ? '신고 대상' : '상담 대상'; ?></dt><dd><?php echo $escape($entry['audience'] ?: '창구에 확인'); ?></dd></div>
             <div><dt><?php echo $isReport ? '문의 시간' : '상담 시간'; ?></dt><dd><?php echo $escape($entry['hours'] ?: '문의 후 확인'); ?></dd></div>

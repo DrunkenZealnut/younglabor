@@ -322,6 +322,7 @@
 .map-result { border-bottom: var(--map-line); }
 .map-national { background: var(--map-wash); }
 .map-national h3 { font-size: .84rem; font-weight: 770; margin: 0; padding: .55rem 1rem 0; }
+.map-national-more { padding: .15rem 1rem .35rem; border-bottom: var(--map-line); }
 .map-national summary { padding-top: .35rem; }
 .map-national .map-summary-meta > span:first-child { display: none; }
 .map-result summary {
@@ -415,11 +416,14 @@
 }
 /* 위젯 자동 높이의 상한(2400px) 안에 들도록, 좁은 삽입판에서는 글자·단추 크기를 두고 줄 간격과 여백만 줄입니다. */
 @media (max-width: 480px) {
+    .map-embedded .map-explorer { padding-bottom: .65rem; }
     .map-embedded :is(.map-legend, .map-pin-summary, .map-selection-help, .map-attribution, .map-national h3, .map-summary-meta, .map-result-meta) { line-height: 1.4; }
     .map-embedded .map-legend { gap: .15rem .8rem; padding-block: .45rem .3rem; }
     .map-embedded .map-org-legend { gap: .15rem .7rem; }
-    .map-embedded .map-pin-summary { padding-block: .5rem; }
+    .map-embedded .map-pin-summary { padding-block: .45rem; }
     .map-embedded .map-region-grid { margin-bottom: .4rem; }
-    .map-embedded .map-result summary { padding-block: .6rem; gap: .28rem; }
-    .map-embedded .map-national summary { padding-top: .3rem; }
+    .map-embedded .map-national h3 { padding-top: .4rem; }
+    .map-embedded .map-national-more { padding-block: 0; }
+    .map-embedded .map-result summary { padding-block: .5rem; gap: .22rem; }
+    .map-embedded .map-national summary { padding-top: .25rem; }
 }

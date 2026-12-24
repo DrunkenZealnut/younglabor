@@ -159,7 +159,8 @@ foreach ($catalog as $entry) {
                         $mapPoint = $entry['point'] ?? $office['point'] ?? null;
                         if ($mapPoint === null) continue;
                         [$x, $y] = laborMapProject($mapPoint['lat'], $mapPoint['lon']);
-                        $locationEntry = $office ? array_replace($entry, ['regions' => [$office['region']]]) : $entry;
+                        $pinRegion = laborMapPinRegion($entry, $office);
+                        $locationEntry = $pinRegion !== '' ? array_replace($entry, ['regions' => [$pinRegion]]) : $entry;
                         $logoPath = $entry['logo'] !== '' ? laborMapLogoRelativePath($entry['logo']) : null;
                         $pinLabel = $entry['name'] . ' (' . laborMapOrgTypes()[$entry['orgType']]['label'] . ')' . ($office ? ' 사무실 주소 · 방문 전 확인' : ' 방문 지점'); ?>
                     <g class="map-pin" transform="translate(<?php echo $x . ' ' . $y; ?>)" data-map-pin="<?php echo $escape($entry['id']); ?>"
@@ -277,8 +278,13 @@ foreach ($catalog as $entry) {
             </div>
             <?php if ($national): ?>
             <section class="map-national" aria-labelledby="map-national-title">
-                <h3 id="map-national-title">전국 상담 창구 <?php echo count($national); ?>곳</h3>
+                <h3 id="map-national-title">전국 상담 창구 <span data-map-national-count><?php echo count($national); ?></span>곳</h3>
                 <?php foreach ($national as $entry): require __DIR__ . '/result.php'; endforeach; ?>
+                <?php if ($embedded && count($national) > 1): ?>
+                <div class="map-national-more" data-map-national-more-wrap data-map-control hidden>
+                    <button type="button" class="map-text-button" data-map-national-more aria-expanded="false"></button>
+                </div>
+                <?php endif; ?>
             </section>
             <?php endif; ?>
             <div class="map-empty" data-map-empty hidden>
