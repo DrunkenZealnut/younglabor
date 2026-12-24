@@ -2025,3 +2025,503 @@ test('자체 지도와 Google 지도가 로고 있는 개별 핀만 로고로 �
     assert.equal(gBroken.classList.contains('has-logo'), false, 'Google 핀도 로고 로드 실패 시 has-logo를 끄고 기본 핀으로 폴백한다');
     assert.equal(gBroken.textContent, '•');
 });
+
+test('선택된 기관 스포트라이트 카드·최상단 핀·묶음 도크 전환·Esc·로고 폴백·Google 연동을 검증한다', async () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const pinsSrc = fs.readFileSync(path.join(repoRoot, 'assets/js/labor-map-pins.js'), 'utf8');
+    const mapSrc = fs.readFileSync(path.join(repoRoot, 'assets/js/labor-map.js'), 'utf8');
+    const googleSrc = fs.readFileSync(path.join(repoRoot, 'assets/js/labor-map-google.js'), 'utf8');
+
+    class MockElement {
+        constructor(tag, attrs = {}, text = '') {
+            this.tagName = tag.toUpperCase();
+            this.attrs = new Map();
+            this.dataset = {};
+            this.children = [];
+            this.parentElement = null;
+            this.hidden = false;
+            this.open = false;
+            this.disabled = false;
+            this.checked = false;
+            this.value = '';
+            this.scrollTop = 0;
+            this.scrollHeight = 0;
+            this.clientHeight = 0;
+            this.offsetTop = 0;
+            this.style = { setProperty(n, v) { this[n] = v; }, getPropertyValue(n) { return this[n] ?? ''; } };
+            this._text = text;
+            this._listeners = new Map();
+            this._focusVisible = false;
+            this.classList = {
+                _set: new Set(),
+                add: (...cls) => cls.forEach(c => this.classList._set.add(c)),
+                remove: (...cls) => cls.forEach(c => this.classList._set.delete(c)),
+                toggle: (c, force) => {
+                    const on = force === undefined ? !this.classList._set.has(c) : Boolean(force);
+                    if (on) this.classList._set.add(c); else this.classList._set.delete(c);
+                    return on;
+                },
+                contains: c => this.classList._set.has(c),
+            };
+            for (const [k, v] of Object.entries(attrs)) {
+                if (k === 'class') v.split(' ').filter(Boolean).forEach(c => this.classList._set.add(c));
+                else this.setAttribute(k, v);
+            }
+        }
+        get className() { return Array.from(this.classList._set).join(' '); }
+        set className(val) { this.classList._set = new Set(String(val ?? '').split(/\s+/).filter(Boolean)); }
+        get textContent() { return this.children.length ? this.children.map(c => c.textContent).join('') : this._text; }
+        set textContent(val) { this.children = []; this._text = String(val ?? ''); }
+        setAttribute(name, val) {
+            const str = String(val);
+            this.attrs.set(name, str);
+            if (name === 'id') this.id = str;
+            if (name === 'class') this.className = str;
+            if (name === 'hidden') this.hidden = true;
+            if (name === 'src') this.src = str;
+            if (name.startsWith('data-')) {
+                const key = name.slice(5).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
+                this.dataset[key] = str;
+            }
+        }
+        getAttribute(name) { return this.attrs.has(name) ? this.attrs.get(name) : null; }
+        hasAttribute(name) { return name === 'hidden' ? (this.hidden || this.attrs.has('hidden')) : this.attrs.has(name); }
+        removeAttribute(name) {
+            this.attrs.delete(name);
+            if (name === 'hidden') this.hidden = false;
+            if (name === 'src') this.src = '';
+            if (name.startsWith('data-')) {
+                const key = name.slice(5).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
+                delete this.dataset[key];
+            }
+        }
+        toggleAttribute(name, force) {
+            const on = force === undefined ? !this.hasAttribute(name) : Boolean(force);
+            if (on) this.setAttribute(name, ''); else this.removeAttribute(name);
+            return on;
+        }
+        append(...nodes) {
+            for (const node of nodes) {
+                if (node.parentElement) {
+                    const idx = node.parentElement.children.indexOf(node);
+                    if (idx >= 0) node.parentElement.children.splice(idx, 1);
+                }
+                node.parentElement = this;
+                this.children.push(node);
+            }
+        }
+        replaceChildren(...nodes) { this.children = []; this._text = ''; this.append(...nodes); }
+        remove() {
+            if (!this.parentElement) return;
+            const idx = this.parentElement.children.indexOf(this);
+            if (idx >= 0) this.parentElement.children.splice(idx, 1);
+            this.parentElement = null;
+        }
+        addEventListener(type, fn) {
+            if (!this._listeners.has(type)) this._listeners.set(type, []);
+            this._listeners.get(type).push(fn);
+        }
+        dispatch(type, event = {}) {
+            const ev = { type, target: this, preventDefault() {}, stopPropagation() {}, ...event };
+            for (const fn of (this._listeners.get(type) ?? [])) fn(ev);
+        }
+        matches(sel) {
+            if (sel === ':focus-visible') return this._focusVisible;
+            return sel.split(',').some(part => {
+                const s = part.trim();
+                if (s.includes(':not([hidden])')) return !this.hasAttribute('hidden') && this.matches(s.replace(':not([hidden])', ''));
+                if (s.startsWith('#')) return this.id === s.slice(1);
+                if (s.startsWith('.')) return this.classList.contains(s.slice(1));
+                const attrEq = s.match(/^\[([a-z0-9-]+)="([^"]*)"\]$/i);
+                if (attrEq) return this.getAttribute(attrEq[1]) === attrEq[2];
+                const attrOnly = s.match(/^\[([a-z0-9-]+)\]$/i);
+                if (attrOnly) return this.hasAttribute(attrOnly[1]);
+                return this.tagName.toLowerCase() === s.toLowerCase();
+            });
+        }
+        querySelectorAll(sel) {
+            const out = [];
+            const parts = sel.trim().split(/\s+/);
+            const visit = (node, depth) => {
+                for (const child of node.children) {
+                    if (child.matches && child.matches(parts[depth])) {
+                        if (depth === parts.length - 1) out.push(child);
+                        else visit(child, depth + 1);
+                    }
+                    visit(child, depth);
+                }
+            };
+            visit(this, 0);
+            return out;
+        }
+        querySelector(sel) { return this.querySelectorAll(sel)[0] ?? null; }
+        closest(sel) { let c = this; while (c) { if (c.matches?.(sel)) return c; c = c.parentElement; } return null; }
+        contains(other) { let c = other; while (c) { if (c === this) return true; c = c.parentElement; } return false; }
+        focus() {
+            if (this._doc && this._doc.activeElement !== this) {
+                this._doc.activeElement = this;
+                this.dispatch('focus');
+            }
+        }
+        scrollIntoView() {}
+        getBoundingClientRect() { return { top: 100, bottom: 320, left: 0, right: 500, width: 500, height: 220 }; }
+        getBBox() { return { x: 240, y: 145, width: 30, height: 25 }; }
+        getScreenCTM() { return { a: 1, d: 1, e: 0, f: 0 }; }
+    }
+
+    const docListeners = new Map();
+    const doc = {
+        activeElement: null,
+        createElement: tag => {
+            const el = new MockElement(tag);
+            el._doc = doc;
+            el.ownerDocument = doc;
+            if (tag === 'iframe') el.contentWindow = iframeWindow;
+            return el;
+        },
+        createElementNS: (_, tag) => new MockElement(tag),
+        createTextNode: text => ({ textContent: String(text), children: [] }),
+        addEventListener: (type, fn) => {
+            if (!docListeners.has(type)) docListeners.set(type, []);
+            docListeners.get(type).push(fn);
+        },
+        dispatch: (type, ev = {}) => {
+            for (const fn of (docListeners.get(type) ?? [])) fn(ev);
+        },
+    };
+    const explorer = new MockElement('section', { 'data-map-explorer': '', 'data-result-label': '기관', 'data-region': '11', 'data-topic': '', 'data-view': 'map' });
+    const search = new MockElement('input', { id: 'map-search' });
+    const regionSelect = new MockElement('select', { 'data-map-region': '' });
+    regionSelect.options = [new MockElement('option', { value: '' }, '전국'), new MockElement('option', { value: '11' }, '서울특별시')];
+    Object.defineProperty(regionSelect, 'selectedOptions', { get: () => [regionSelect.options.find(o => o.value === regionSelect.value) || regionSelect.options[0]] });
+    const areaRegion = new MockElement('select', { 'data-map-area-region': '' });
+    areaRegion.append(new MockElement('option', { value: '' }, '전국'), new MockElement('option', { value: '11', 'data-label': '서울특별시' }, '서울특별시'));
+    const areaSigungu = new MockElement('select', { 'data-map-area-sigungu': '' });
+    const sigunguNote = new MockElement('p', { 'data-map-sigungu-note': '' });
+    const visitOnly = new MockElement('input', { 'data-map-visit-only': '' });
+    const controls = new MockElement('div', { 'data-map-control': '' });
+    controls.append(new MockElement('button', { 'data-topic': '' }, '모든 상황'));
+    const viewToggle = new MockElement('button', { 'data-map-view-toggle': '' });
+    const skip = new MockElement('a', { 'data-map-skip': '' });
+    const layout = new MockElement('div', { class: 'map-layout' });
+    const mapTitle = new MockElement('h2', { 'data-map-title': '' });
+    mapTitle._doc = doc;
+    const refit = new MockElement('button', { 'data-map-refit': '' });
+    const reset = new MockElement('button', { 'data-map-reset': '' });
+    const pinSummary = new MockElement('p', { 'data-map-pin-summary': '' });
+    const googleStatus = new MockElement('p', { 'data-map-google-status': '' });
+    const nativeLayer = new MockElement('div', { 'data-map-native': '' });
+    const nativeTooltip = new MockElement('div', { class: 'map-pin-tooltip', 'data-map-tooltip': '', 'aria-hidden': 'true' });
+    nativeTooltip.hidden = true;
+    nativeTooltip.ownerDocument = doc;
+    const svg = new MockElement('svg', { 'data-map-svg': '' });
+    svg.getScreenCTM = () => {
+        const vb = (svg.getAttribute('viewBox') || '0 0 720 645').split(' ').map(Number);
+        const s = 600 / (vb[2] || 720);
+        return { a: s, d: s, e: -vb[0] * s, f: -vb[1] * s };
+    };
+    const boundary11 = new MockElement('path', { 'data-map-boundary': '11' });
+    const regBtn11 = new MockElement('g', { 'data-map-region-button': '11', 'data-x': '255', 'data-y': '155', 'data-label': '서울특별시' });
+    const regSym11 = new MockElement('g', { 'data-map-region-symbol': '' });
+    regSym11.append(new MockElement('span', { 'data-map-region-count': '' }));
+    regBtn11.append(regSym11);
+    svg.append(boundary11, regBtn11);
+
+    // Build spotlight card
+    const selectedCard = new MockElement('section', { 'data-map-selected-card': '', hidden: '' });
+    const selectedLocality = new MockElement('span', { 'data-map-selected-locality': '' });
+    const selectedClose = new MockElement('button', { 'data-map-selected-close': '' });
+    selectedClose._doc = doc;
+    const selectedLogoWrap = new MockElement('span', { 'data-map-selected-logo-wrap': '', hidden: '' });
+    const selectedLogo = new MockElement('img', { 'data-map-selected-logo': '' });
+    selectedLogoWrap.append(selectedLogo);
+    const selectedBadges = new MockElement('div', { 'data-map-selected-badges': '' });
+    const selectedName = new MockElement('h3', { 'data-map-selected-name': '' });
+    selectedName._doc = doc;
+    const selectedJurisdiction = new MockElement('p', { 'data-map-selected-jurisdiction': '', hidden: '' });
+    const selectedPhones = new MockElement('div', { 'data-map-selected-phones': '', hidden: '' });
+    const selectedTopic = new MockElement('p', { 'data-map-selected-topic': '', hidden: '' });
+    const selectedFacts = new MockElement('dl', { 'data-map-selected-facts': '', hidden: '' });
+    const selectedInfo = new MockElement('a', { 'data-map-selected-info': '', hidden: '' });
+    const selectedDetail = new MockElement('button', { 'data-map-selected-detail': '' });
+    selectedCard.append(selectedLocality, selectedClose, selectedLogoWrap, selectedBadges, selectedName, selectedJurisdiction, selectedPhones, selectedTopic, selectedFacts, selectedInfo, selectedDetail);
+
+    const clusterDock = new MockElement('div', { 'data-map-cluster-dock': '', hidden: '' });
+    const clusterDockText = new MockElement('p', { 'data-map-cluster-dock-text': '' });
+    const clusterJump = new MockElement('button', { 'data-map-cluster-jump': '' });
+    clusterDock.append(clusterDockText, clusterJump);
+    const pinChoices = new MockElement('div', { 'data-map-pin-choices': '', hidden: '' });
+    const googleLayer = new MockElement('div', { 'data-map-google-src': '/younglabor/map/google' });
+    const zoomIn = new MockElement('button', { 'data-map-zoom': 'in' });
+    const zoomOut = new MockElement('button', { 'data-map-zoom': 'out' });
+
+    const specs = [
+        {
+            id: 'orgA', name: '서울노동권익센터', locality: '서울 종로구', x: '220.0', y: '140.0', lat: 37.56, lng: 126.90,
+            org: 'center', label: '지역 노동센터', visit: true, logo: '/assets/images/labor-map/logos/seoul.webp',
+            phones: [{ label: '노동법률상담', number: '02-376-0001', primary: true }, { label: '대표전화', number: '02-376-0000', primary: false }],
+            address: '서울특별시 종로구 테스트로 1', topicText: '임금체불·부당해고 상담', hours: '평일 09:00~18:00', cost: '무료',
+            infoUrl: 'https://labors.or.kr/',
+        },
+        {
+            id: 'orgB', name: '전화없는사무실기관', locality: '서울 마포구', x: '260.0', y: '140.0', lat: 37.55, lng: 127.05,
+            org: 'civic', label: '민간 노동단체', visit: false, officeOnly: true, logo: '',
+            phones: [], address: '서울특별시 마포구 사무실로 2', topicText: '', hours: '', cost: '', infoUrl: '',
+        },
+        {
+            id: 'grp1', name: '묶음1기관', locality: '서울 중구', x: '290.0', y: '165.0', lat: 37.53, lng: 127.18,
+            org: 'union', label: '노동조합', visit: true, logo: '/assets/images/labor-map/logos/broken-spot.webp',
+            phones: [{ label: '전화', number: '02-111-2222', primary: true }], address: '서울 중구 묶음로 1', topicText: '노조 상담', hours: '평일 10:00~17:00', cost: '무료', infoUrl: 'https://example.org/g1',
+        },
+        {
+            id: 'grp2', name: '묶음2기관', locality: '서울 중구', x: '290.1', y: '165.1', lat: 37.5301, lng: 127.1801,
+            org: 'union', label: '노동조합', visit: true, logo: '',
+            phones: [], address: '서울 중구 묶음로 2', topicText: '현장 상담', hours: '평일 10:00~17:00', cost: '무료', infoUrl: '',
+        },
+    ];
+
+    const results = new MockElement('section', { class: 'map-results' });
+    const resultsTitle = new MockElement('h2', { id: 'map-results-title' });
+    resultsTitle.append(new MockElement('span', { 'data-map-count': '' }));
+    const scopeEl = new MockElement('p', { 'data-map-scope': '' });
+    const emptyBox = new MockElement('div', { 'data-map-empty': '' });
+    emptyBox.append(new MockElement('h3', { 'data-map-empty-title': '' }), new MockElement('p', { 'data-map-empty-body': '' }), new MockElement('button', { 'data-map-clear': '' }));
+    const list = new MockElement('div', { 'data-map-list': '' });
+    const pagination = new MockElement('div', { 'data-map-pagination': '' });
+    pagination.append(new MockElement('button', { 'data-map-more': '' }));
+    const announcement = new MockElement('p', { 'data-map-announcement': '' });
+
+    const pinEls = new Map();
+    const cardEls = new Map();
+    for (const s of specs) {
+        const pin = new MockElement('g', {
+            class: 'map-pin', 'data-map-pin': s.id, 'data-x': s.x, 'data-y': s.y, 'data-org-type': s.org,
+            ...(s.logo ? { 'data-pin-logo': s.logo } : {}),
+            ...(s.visit ? {} : { 'data-pin-kind': 'office' }),
+        });
+        pin._doc = doc;
+        const sym = new MockElement('g', { 'data-map-pin-symbol': '' });
+        const vis = new MockElement('g', { 'data-map-pin-visual': '' });
+        vis.append(new MockElement('text', { class: 'map-pin-count' }), new MockElement('g', { 'data-map-pin-mix': '' }));
+        sym.append(new MockElement('circle', { class: 'map-pin-hit' }), vis);
+        pin.append(sym);
+        svg.append(pin);
+        pinEls.set(s.id, pin);
+
+        const card = new MockElement('details', {
+            class: 'map-result', 'data-entry': s.id, 'data-search': s.name + ' 서울특별시', 'data-regions': '11',
+            'data-topics': '', 'data-org': s.org, 'data-org-label': s.label, 'data-locality': s.locality,
+            ...(s.logo ? { 'data-logo': s.logo } : {}),
+            ...(s.visit ? { 'data-map-visit-confirmed': '' } : { 'data-map-office': '11' }),
+            ...(s.officeOnly ? { 'data-map-office-only': '' } : {}),
+        });
+        card._doc = doc;
+        const summary = new MockElement('summary');
+        summary._doc = doc;
+        if (s.logo) {
+            const logoWrap = new MockElement('span', { class: 'map-result-logo-wrap' });
+            logoWrap.append(new MockElement('img', { class: 'map-result-logo', src: s.logo }));
+            summary.append(logoWrap);
+        }
+        summary.append(new MockElement('span', { class: 'map-result-name' }, s.name), new MockElement('span', { 'data-map-distance': '' }));
+        const visitTag = new MockElement('span', { class: 'map-visit-tag' + (s.visit ? ' map-visit-tag-confirmed' : ' map-office-tag') },
+            s.visit ? '방문 상담 확인' : '사무실 주소 · 방문 전 확인');
+        summary.append(visitTag);
+
+        const body = new MockElement('div', { class: 'map-result-body' });
+        if (s.topicText) body.append(new MockElement('p', { class: 'map-result-topics' }, s.topicText));
+        const dl = new MockElement('dl');
+        const addrRow = new MockElement('div', { 'data-map-field': s.visit ? 'address' : 'office-address' });
+        const addrDd = new MockElement('dd');
+        addrDd.append(new MockElement('span', { 'data-map-address-text': '' }, s.address));
+        addrRow.append(new MockElement('dt', {}, s.visit ? '방문 주소' : '사무실 주소'), addrDd);
+        dl.append(addrRow);
+        if (s.hours) {
+            const hr = new MockElement('div', { 'data-map-field': 'hours' });
+            hr.append(new MockElement('dt', {}, '상담 시간'), new MockElement('dd', {}, s.hours));
+            dl.append(hr);
+        }
+        if (s.cost) {
+            const cr = new MockElement('div', { 'data-map-field': 'cost' });
+            cr.append(new MockElement('dt', {}, '비용'), new MockElement('dd', {}, s.cost));
+            dl.append(cr);
+        }
+        body.append(dl);
+        const actions = new MockElement('div', { class: 'map-result-actions' });
+        for (const p of s.phones) {
+            actions.append(new MockElement('a', {
+                class: 'map-action map-action-phone' + (p.primary ? ' map-action-primary' : ''),
+                'data-phone-label': p.label, 'data-phone-number': p.number,
+                href: 'tel:' + p.number.replace(/-/g, ''),
+            }, p.label + ' ' + p.number));
+        }
+        if (s.infoUrl) {
+            actions.append(new MockElement('a', { class: 'map-action map-action-official', 'data-map-info-link': '', href: s.infoUrl }, '공식 상담 안내 ↗'));
+        }
+        actions.append(new MockElement('button', { 'data-map-show-location': '' }));
+        body.append(actions);
+        card.append(summary, body);
+        list.append(card);
+        cardEls.set(s.id, card);
+    }
+
+    nativeLayer.append(svg, zoomIn, zoomOut, nativeTooltip);
+    results.append(resultsTitle, scopeEl, emptyBox, list, pagination);
+    layout.append(mapTitle, refit, reset, pinSummary, googleStatus, nativeLayer, googleLayer, selectedCard, clusterDock, pinChoices, results);
+    explorer.append(search, regionSelect, areaRegion, areaSigungu, sigunguNote, visitOnly, controls, viewToggle, skip, layout, announcement);
+
+    const parentMessageListeners = [];
+    const frameMessageListeners = [];
+    const parentWindow = {
+        innerWidth: 1200,
+        innerHeight: 900,
+        location: { href: 'http://127.0.0.1/younglabor/map', origin: 'http://127.0.0.1' },
+        addEventListener: (type, fn) => { if (type === 'message') parentMessageListeners.push(fn); },
+        postMessage(data) {
+            for (const fn of parentMessageListeners) fn({ source: iframeWindow, origin: 'null', data });
+        },
+    };
+    const iframeWindow = {
+        location: { origin: 'http://127.0.0.1' },
+        parent: parentWindow,
+        addEventListener: (type, fn) => { if (type === 'message') frameMessageListeners.push(fn); },
+        postMessage(data) {
+            for (const fn of frameMessageListeners) fn({ source: parentWindow, origin: 'http://127.0.0.1', data });
+        },
+    };
+    doc.querySelector = sel => sel === '[data-map-explorer]' ? explorer : explorer.querySelector(sel);
+    const parentCtx = { window: parentWindow, document: doc, HTMLElement: MockElement, URL, URLSearchParams, Intl, ResizeObserver: class { observe() {} }, setTimeout: () => 0, clearTimeout: () => 0 };
+    parentCtx.window.ResizeObserver = parentCtx.ResizeObserver;
+    vm.runInNewContext(pinsSrc, parentCtx);
+    vm.runInNewContext(mapSrc, parentCtx);
+
+    // 1) Initial state: spotlight hidden (preserves 2400px initial height)
+    assert.equal(selectedCard.hidden, true, '초기 로드 시 스포트라이트 카드는 hidden이어야 한다');
+
+    // 2) Single pin click: spotlight opens with logo, multi-phones, address, topic, hours/cost, official URL; SVG pin moves to last child
+    const pinA = pinEls.get('orgA');
+    assert.notEqual(svg.children[svg.children.length - 1], pinA, '클릭 전 orgA 핀은 최상단이 아니다');
+    pinA.dispatch('click');
+    assert.equal(selectedCard.hidden, false, '핀 클릭 시 스포트라이트 카드가 열려야 한다');
+    assert.equal(selectedName.textContent, '서울노동권익센터');
+    assert.equal(selectedLogoWrap.hidden, false, '로고 있는 기관은 로고 배지가 보여야 한다');
+    assert.equal(selectedLogo.getAttribute('src'), '/assets/images/labor-map/logos/seoul.webp');
+    assert.equal(selectedPhones.hidden, false);
+    assert.equal(selectedPhones.children.length, 2, '복수 전화번호를 모두 표시해야 한다');
+    assert.equal(selectedPhones.children[0].getAttribute('href'), 'tel:023760001');
+    assert.equal(selectedTopic.textContent, '임금체불·부당해고 상담');
+    assert.match(selectedFacts.textContent, /서울특별시 종로구 테스트로 1/);
+    assert.match(selectedFacts.textContent, /평일 09:00~18:00/);
+    assert.equal(selectedInfo.hidden, false);
+    assert.equal(selectedInfo.getAttribute('href'), 'https://labors.or.kr/');
+    assert.equal(pinA.classList.contains('is-selected'), true);
+    assert.equal(pinA.getAttribute('aria-pressed'), 'true');
+    assert.equal(svg.children[svg.children.length - 1], pinA, '선택된 SVG 핀은 최상단(마지막 자식)으로 이동해야 한다');
+    assert.equal(cardEls.get('orgA').open, true);
+    assert.equal(cardEls.get('orgA').classList.contains('is-selected'), true);
+
+    // 3) Close button dismisses spotlight & unselects pin/card
+    selectedClose.dispatch('click');
+    assert.equal(selectedCard.hidden, true);
+    assert.equal(cardEls.get('orgA').open, false);
+    assert.equal(cardEls.get('orgA').classList.contains('is-selected'), false);
+    assert.equal(pinA.classList.contains('is-selected'), false);
+
+    // 4) Org without phone / logo / infoUrl -> clean fallbacks
+    pinEls.get('orgB').dispatch('click');
+    assert.equal(selectedCard.hidden, false);
+    assert.equal(selectedName.textContent, '전화없는사무실기관');
+    assert.equal(selectedLogoWrap.hidden, true, '로고 없는 기관은 로고 영역을 숨겨야 한다');
+    assert.equal(selectedPhones.hidden, true, '전화 없는 기관은 전화 버튼 영역을 숨겨야 한다');
+    assert.equal(selectedInfo.hidden, true, '공식 URL 없는 기관은 공식 안내 버튼을 숨겨야 한다');
+    assert.match(selectedFacts.textContent, /서울특별시 마포구 사무실로 2/);
+
+    // 5) Escape closes spotlight when no tooltip is open; if tooltip IS open, Escape closes tooltip first then spotlight
+    pinA.dispatch('pointerenter', { pointerType: 'mouse', clientX: 20, clientY: 20, buttons: 0 });
+    assert.equal(nativeTooltip.hidden, false);
+    doc.dispatch('keydown', { key: 'Escape' });
+    assert.equal(nativeTooltip.hidden, true, '첫 Esc는 열린 핀 툴팁을 먼저 닫아야 한다');
+    assert.equal(selectedCard.hidden, false, '툴팁만 닫고 선택된 기관 카드는 유지되어야 한다');
+    doc.dispatch('keydown', { key: 'Escape' });
+    assert.equal(selectedCard.hidden, true, '툴팁이 없을 때 Esc를 누르면 선택된 기관 카드가 닫혀야 한다');
+
+    // 6) Cluster pin -> clusterDock visible -> selecting an org hides clusterDock and opens spotlight -> closing restores clusterDock
+    pinEls.get('grp1').dispatch('click');
+    assert.equal(clusterDock.hidden, false, '묶음 클릭 시 clusterDock이 보여야 한다');
+    assert.equal(selectedCard.hidden, true);
+    const grp1Card = cardEls.get('grp1');
+    grp1Card.open = true;
+    results.dispatch('toggle', { target: grp1Card });
+    assert.equal(selectedCard.hidden, false, '묶음 목록에서 기관을 열면 스포트라이트 카드가 표시되어야 한다');
+    assert.equal(clusterDock.hidden, true, '스포트라이트 카드가 열리면 clusterDock과 충돌하지 않도록 전환되어야 한다');
+    // Broken logo fallback on spotlight & list item
+    selectedLogo.dispatch('error');
+    assert.equal(selectedLogoWrap.hidden, true, '스포트라이트 로고 로드 실패 시 로고 래퍼를 숨겨야 한다');
+    const listLogoImg = grp1Card.querySelector('.map-result-logo');
+    explorer.dispatch('error', { target: listLogoImg });
+    assert.equal(grp1Card.classList.contains('has-broken-logo'), true);
+    selectedClose.dispatch('click');
+    assert.equal(selectedCard.hidden, true);
+    assert.equal(clusterDock.hidden, false, '스포트라이트를 닫으면 활성 묶음의 clusterDock이 다시 보여야 한다');
+
+    // 7) Google iframe pin selection -> parent spotlight opens + Google pin promoted to top + Esc from iframe clears both
+    const googleContainer = new MockElement('main', { id: 'google-region', 'data-map-source': 'https://maps.googleapis.com/mock' });
+    const googlePointsEl = new MockElement('script', { id: 'google-regional-points' }, JSON.stringify({
+        areas: { 11: { south: 37.4, north: 37.7, west: 126.7, east: 127.3 } },
+        pins: Object.fromEntries(specs.map(s => [s.id, { name: s.name, region: '11', lat: s.lat, lng: s.lng, ...(s.visit ? {} : { office: true }) }])),
+        candidates: {},
+        orgTypes: Object.fromEntries(specs.map(s => [s.id, s.org])),
+        orgLabels: Object.fromEntries(specs.map(s => [s.org, s.label])),
+        logos: Object.fromEntries(specs.filter(s => s.logo).map(s => [s.id, s.logo])),
+    }));
+    const googleDocListeners = new Map();
+    const googleDoc = {
+        activeElement: null,
+        body: new MockElement('body'),
+        head: new MockElement('head'),
+        getElementById: id => id === 'google-region' ? googleContainer : id === 'google-regional-points' ? googlePointsEl : null,
+        createElement: tag => new MockElement(tag),
+        addEventListener: (type, fn) => {
+            if (!googleDocListeners.has(type)) googleDocListeners.set(type, []);
+            googleDocListeners.get(type).push(fn);
+        },
+        dispatch: (type, ev = {}) => {
+            for (const fn of (googleDocListeners.get(type) ?? [])) fn(ev);
+        },
+    };
+    const mockGoogleApi = {
+        maps: {
+            LatLng: class { constructor(lat, lng) { this._lat = lat; this._lng = lng; } lat() { return this._lat; } lng() { return this._lng; } },
+            LatLngBounds: class { extend() {} },
+            event: { addListenerOnce: (m, n, fn) => { if (n === 'tilesloaded') fn(); return null; }, addListener: () => null, removeListener: () => {} },
+            importLibrary: async () => ({
+                Map: class { getZoom() { return 12; } setZoom() {} setCenter() {} panTo() {} fitBounds() {} },
+                OverlayView: class {
+                    static preventMapHitsFrom() {}
+                    setMap(m) { this.map = m; if (m) this.onAdd(); }
+                    getPanes() { return { overlayMouseTarget: googleContainer }; }
+                    getProjection() {
+                        return { fromLatLngToDivPixel: ll => ({ x: (ll.lng() - 126.85) * 1000, y: (37.60 - ll.lat()) * 1000 }) };
+                    }
+                },
+            }),
+        },
+    };
+    const googleCtx = { window: iframeWindow, document: googleDoc, google: mockGoogleApi, setTimeout: () => 0, clearTimeout: () => 0 };
+    vm.runInNewContext(pinsSrc, googleCtx);
+    vm.runInNewContext(googleSrc, googleCtx);
+    await iframeWindow.younglaborGoogleInit();
+
+    const gButtons = googleContainer.querySelectorAll('button');
+    const gOrgA = gButtons.find(b => b.getAttribute('aria-label').includes('서울노동권익센터'));
+    assert(gOrgA, 'Google 오버레이에 서울노동권익센터 핀이 있어야 한다');
+    gOrgA.dispatch('click');
+    assert.equal(selectedCard.hidden, false, 'Google 핀 클릭 시 상위 스포트라이트 카드가 열려야 한다');
+    assert.equal(selectedName.textContent, '서울노동권익센터');
+    assert.equal(gOrgA.classList.contains('is-selected'), true);
+    assert.equal(gOrgA.getAttribute('aria-pressed'), 'true');
+    assert.equal(gOrgA.parentElement.children[gOrgA.parentElement.children.length - 1], gOrgA, '선택된 Google 핀은 오버레이 최상단으로 이동해야 한다');
+    googleDoc.dispatch('keydown', { key: 'Escape' });
+    assert.equal(selectedCard.hidden, true, 'Google 프레임에서 Esc를 누르면 상위 스포트라이트 카드도 닫혀야 한다');
+    assert.equal(gOrgA.classList.contains('is-selected'), false);
+});

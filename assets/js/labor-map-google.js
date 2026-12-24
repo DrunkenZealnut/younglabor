@@ -58,9 +58,13 @@
         tooltip.removeAttribute('data-placement');
     }
 
-    function dismissByEscape() {
+    function dismissByEscape(notifyParent = false) {
+        const hadTooltip = Boolean(tooltipKey);
         if (tooltipKey) escapedKey = tooltipKey;
         hideTooltip();
+        if (notifyParent && !hadTooltip && overlay?.selected) {
+            report('escape');
+        }
     }
 
     function syncTooltipAfterDraw(buttons) {
@@ -175,7 +179,7 @@
     }, { capture: true, passive: true });
     container.addEventListener('keydown', event => {
         if (event.key === 'Escape') {
-            dismissByEscape();
+            dismissByEscape(true);
             return;
         }
         if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', '+', '-', '=', 'Enter', ' '].includes(event.key)) {
@@ -194,7 +198,7 @@
         isMapDragging = false;
     }, true);
     document.addEventListener?.('keydown', event => {
-        if (event.key === 'Escape') dismissByEscape();
+        if (event.key === 'Escape') dismissByEscape(true);
     });
     window.addEventListener?.('blur', clearPointer);
 
@@ -514,7 +518,19 @@
                 button.setAttribute('aria-label', label);
                 button.style.left = anchor.x + 'px';
                 button.style.top = anchor.y + 'px';
-                button.setAttribute('aria-pressed', String(ids.includes(layer.selected)));
+                const isSelected = ids.includes(layer.selected);
+                button.setAttribute('aria-pressed', String(isSelected));
+                button.classList.toggle('is-selected', isSelected);
+                if (isSelected && layer.element.children?.[layer.element.children.length - 1] !== button) {
+                    const hadFocus = document.activeElement === button;
+                    if (hadFocus) suppressFocusTooltip = true;
+                    try {
+                        layer.element.append(button);
+                        if (hadFocus) button.focus({ preventScroll: true });
+                    } finally {
+                        if (hadFocus) suppressFocusTooltip = false;
+                    }
+                }
             }
             let removedFocused = false;
             for (const [key, button] of buttons) {

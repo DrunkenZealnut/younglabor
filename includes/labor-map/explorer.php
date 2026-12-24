@@ -173,13 +173,19 @@ foreach ($catalog as $entry) {
                             <circle class="map-pin-hit" r="22"/>
                             <circle class="map-pin-focus-halo" r="16"/>
                             <circle class="map-pin-focus" r="16"/>
-                            <circle class="map-pin-edge map-pin-spot-edge" r="12"/>
-                            <rect class="map-pin-edge map-pin-square-edge" x="-12" y="-12" width="24" height="24" rx="3"/>
-                            <circle class="map-pin-spot" r="10"/>
-                            <rect class="map-pin-square" x="-10" y="-10" width="20" height="20" rx="2"/>
-                            <g class="map-pin-mix" data-map-pin-mix aria-hidden="true"></g>
-                            <circle class="map-pin-center" r="2.5"/>
-                            <text class="map-pin-count" text-anchor="middle" dy=".35em" aria-hidden="true"></text>
+                            <g class="map-pin-visual" data-map-pin-visual>
+                                <circle class="map-pin-select-outer map-pin-spot-select" r="17"/>
+                                <circle class="map-pin-select-inner map-pin-spot-select" r="14.5"/>
+                                <rect class="map-pin-select-outer map-pin-square-select" x="-17" y="-17" width="34" height="34" rx="5"/>
+                                <rect class="map-pin-select-inner map-pin-square-select" x="-14.5" y="-14.5" width="29" height="29" rx="4"/>
+                                <circle class="map-pin-edge map-pin-spot-edge" r="12"/>
+                                <rect class="map-pin-edge map-pin-square-edge" x="-12" y="-12" width="24" height="24" rx="3"/>
+                                <circle class="map-pin-spot" r="10"/>
+                                <rect class="map-pin-square" x="-10" y="-10" width="20" height="20" rx="2"/>
+                                <g class="map-pin-mix" data-map-pin-mix aria-hidden="true"></g>
+                                <circle class="map-pin-center" r="2.5"/>
+                                <text class="map-pin-count" text-anchor="middle" dy=".35em" aria-hidden="true"></text>
+                            </g>
                         </g>
                     </g>
                     <?php endforeach; ?>
@@ -195,6 +201,37 @@ foreach ($catalog as $entry) {
                 <div class="map-google-layer" data-map-google-src="<?php echo $escape(url('map/google')); ?>"<?php if ($geocoding && $geocodingMode === 'server'): ?> data-map-google-lookup="<?php echo $escape(url('map/geocode')); ?>"<?php elseif ($geocoding): ?> data-map-browser-geocoding<?php endif; ?> inert></div>
                 <?php endif; ?>
             </div>
+            <section class="map-selected-card" data-map-selected-card aria-labelledby="map-selected-name" hidden>
+                <div class="map-selected-topbar">
+                    <div class="map-selected-kicker">
+                        <span class="map-selected-dot" aria-hidden="true"></span>
+                        <span>선택된 기관</span>
+                        <span class="map-selected-locality" data-map-selected-locality></span>
+                    </div>
+                    <button type="button" class="map-selected-close" data-map-selected-close aria-label="선택된 기관 닫기">
+                        <span aria-hidden="true">×</span><span>닫기</span>
+                    </button>
+                </div>
+                <div class="map-selected-main">
+                    <div class="map-selected-head">
+                        <span class="map-selected-logo-wrap" data-map-selected-logo-wrap hidden>
+                            <img class="map-selected-logo" data-map-selected-logo alt="" width="48" height="48" decoding="async">
+                        </span>
+                        <div class="map-selected-title-block">
+                            <div class="map-selected-badges" data-map-selected-badges></div>
+                            <h3 class="map-selected-name" id="map-selected-name" data-map-selected-name tabindex="-1"></h3>
+                            <p class="map-selected-jurisdiction" data-map-selected-jurisdiction hidden></p>
+                        </div>
+                    </div>
+                    <div class="map-selected-phones" data-map-selected-phones hidden></div>
+                    <p class="map-selected-topic" data-map-selected-topic hidden></p>
+                    <dl class="map-selected-facts" data-map-selected-facts hidden></dl>
+                    <div class="map-selected-actions">
+                        <a class="map-action map-action-official" data-map-selected-info target="_blank" rel="noopener noreferrer" hidden>기관 공식 안내 열기 <span aria-hidden="true">↗</span></a>
+                        <button type="button" class="map-action" data-map-selected-detail>상세 정보 펼치기 <span aria-hidden="true">↓</span></button>
+                    </div>
+                </div>
+            </section>
             <div class="map-cluster-dock" data-map-cluster-dock hidden>
                 <p class="map-cluster-dock-text" data-map-cluster-dock-text></p>
                 <div class="map-cluster-dock-actions">
