@@ -18,6 +18,9 @@ $adsPageAddress = googleAdsPageAddress($_SERVER, isProduction(), http_response_c
     <script src="<?php echo publicEscape(assetUrl('assets/js/google-ads.js')); ?>" data-ads-page="<?php echo publicEscape($adsPageAddress); ?>" defer></script>
     <?php endif; ?>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <?php if (!empty($pageRobots)): ?>
+    <meta name="robots" content="<?php echo htmlspecialchars($pageRobots, ENT_QUOTES, 'UTF-8'); ?>">
+    <?php endif; ?>
     <meta name="description" content="<?php echo htmlspecialchars($pageDescription, ENT_QUOTES, 'UTF-8'); ?>">
     <meta property="og:title" content="<?php echo htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8'); ?>">
     <meta property="og:description" content="<?php echo htmlspecialchars($pageDescription, ENT_QUOTES, 'UTF-8'); ?>">

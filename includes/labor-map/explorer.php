@@ -22,7 +22,8 @@ $counts = array_fill_keys(array_keys($regions), 0);
 $initialCount = 0;
 $national = [];
 $initialSigungu = $initial['sigungu'] ?? '';
-$initialScope = trim(($regions[$initial['region']]['name'] ?? '전국') . ' ' . $initialSigungu) . ' · ' . ($topics[$initial['topic']] ?? '모든 상황');
+$initialVisitOnly = ($initial['visit'] ?? '') === 'confirmed';
+$initialScope = trim(($regions[$initial['region']]['name'] ?? '전국') . ' ' . $initialSigungu) . ' · ' . ($topics[$initial['topic']] ?? '모든 상황') . ($initialVisitOnly ? ' · 방문 확인' : '');
 $hasOsmPoints = false;
 $hasOverturePoints = false;
 $hasOvertureBuildings = false;
@@ -40,7 +41,8 @@ foreach ($catalog as $entry) {
     if (laborMapMatchesInitialFilters($entry, $initial)) {
         $initialCount++;
     }
-    if (!$initial['topic'] || in_array($initial['topic'], $entry['topics'], true)) {
+    if ((!$initial['topic'] || in_array($initial['topic'], $entry['topics'], true))
+        && (!$initialVisitOnly || $entry['visit'] === 'confirmed')) {
         foreach ($entry['regions'] as $region) {
             $counts[$region]++;
         }
@@ -78,7 +80,7 @@ foreach ($catalog as $entry) {
                 <?php endforeach; ?>
             </div>
         </fieldset>
-        <label class="map-visit-filter"><input type="checkbox" data-map-visit-only> 방문이 확인된 곳만</label>
+        <label class="map-visit-filter"><input type="checkbox" data-map-visit-only<?php if ($initialVisitOnly): ?> checked<?php endif; ?>> 방문이 확인된 곳만</label>
     </div>
     <noscript><p class="map-noscript">아래 목록에서 <?php echo $resultLabel; ?> 정보를 펼칠 수 있습니다. 검색, 상황 필터와 지도 조작에는 자바스크립트가 필요합니다.</p></noscript>
     <div class="map-view-actions" data-map-control>

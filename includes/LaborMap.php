@@ -337,6 +337,9 @@ function laborMapInitialFilters(array $query, array $regions): array
         && in_array($filters['region'] . ':' . $sigungu, laborMapSigunguKeys(), true)) {
         $filters['sigungu'] = $sigungu;
     }
+    if (($query['visit'] ?? null) === 'confirmed') {
+        $filters['visit'] = 'confirmed';
+    }
     return $filters;
 }
 
@@ -344,7 +347,8 @@ function laborMapMatchesInitialFilters(array $entry, array $filters): bool
 {
     return ($filters['region'] === '' || in_array($filters['region'], $entry['regions'], true))
         && (($filters['sigungu'] ?? '') === '' || ($entry['sigungu'] ?? '') === $filters['region'] . ':' . $filters['sigungu'])
-        && ($filters['topic'] === '' || in_array($filters['topic'], $entry['topics'], true));
+        && ($filters['topic'] === '' || in_array($filters['topic'], $entry['topics'], true))
+        && (($filters['visit'] ?? '') !== 'confirmed' || ($entry['visit'] ?? '') === 'confirmed');
 }
 
 function laborMapDensity(int $count): int
