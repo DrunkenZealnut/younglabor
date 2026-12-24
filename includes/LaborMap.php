@@ -79,9 +79,20 @@ function laborMapUrl($value): bool
     return $parts['scheme'] === 'https' && !isset($parts['user']) && !isset($parts['pass']);
 }
 
+function laborMapPinRegion(array $entry, ?array $office = null): string
+{
+    if (isset($office['region']) && is_string($office['region']) && $office['region'] !== '') {
+        return $office['region'];
+    }
+    if (($entry['pinRegion'] ?? '') !== '') {
+        return $entry['pinRegion'];
+    }
+    return count($entry['regions'] ?? []) === 1 ? $entry['regions'][0] : '';
+}
+
 function laborMapPublicOrganization(array $row, array $regions): ?array
 {
-    $textFields = ['id', 'name', 'district', 'category', 'orgType', 'channel', 'visit', 'address', 'phone',
+    $textFields = ['id', 'name', 'pinRegion', 'district', 'category', 'orgType', 'channel', 'visit', 'address', 'phone',
         'phoneLabel', 'representativePhone', 'laborConsultPhone', 'audience', 'topicText', 'hours', 'cost', 'reservation', 'checked'];
     if (($row['public'] ?? false) !== true) {
         return null;
@@ -104,7 +115,7 @@ function laborMapPublicOrganization(array $row, array $regions): ?array
         return null;
     }
     foreach (['phone', 'representativePhone', 'laborConsultPhone'] as $field) {
-        if ($entry[$field] !== '' && !preg_match('/\A(?:1\d{3}|1\d{3}-\d{4}|0(?:2|[3-6]\d|70)-\d{3,4}-\d{4})\z/', $entry[$field])) {
+        if ($entry[$field] !== '' && !preg_match('/\A(?:132|1\d{3}|1\d{3}-\d{4}|0(?:2|[3-6]\d|70|50\d)-\d{3,4}-\d{4})\z/', $entry[$field])) {
             return null;
         }
     }
@@ -122,6 +133,9 @@ function laborMapPublicOrganization(array $row, array $regions): ?array
             }
         }
         $entry[$field] = array_values(array_unique($values));
+    }
+    if ($entry['pinRegion'] !== '' && !in_array($entry['pinRegion'], $entry['regions'], true)) {
+        return null;
     }
     if ($entry['channel'] === 'office' && (count($entry['regions']) !== 1 || $entry['topics'] !== [])) {
         return null;
@@ -151,7 +165,7 @@ function laborMapPublicOrganization(array $row, array $regions): ?array
     $entry['point'] = null;
     if (isset($row['point'])) {
         $point = $row['point'];
-        if (!is_array($point) || $entry['visit'] !== 'confirmed' || count($entry['regions']) !== 1
+        if (!is_array($point) || $entry['visit'] !== 'confirmed' || laborMapPinRegion($entry) === ''
             || !laborMapUrl($point['source'] ?? null) || !is_string($point['license'] ?? null)
             || $point['license'] === '' || !is_string($point['checked'] ?? null)
             || !preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $point['checked'])) {
@@ -239,7 +253,7 @@ function laborMapWithReviewedVisits(array $catalog, array $offices): array
     foreach ($catalog as $index => $entry) {
         $id = $entry['id'];
         $office = $offices[$id] ?? [];
-        if (!isset($office['visit']) || $entry['regions'] !== [$office['region']]) continue;
+        if (!isset($office['visit']) || laborMapPinRegion($entry) !== $office['region']) continue;
         $entry['visit'] = 'confirmed';
         $entry['address'] = $office['address'];
         $entry['channel'] = $office['visit'] === 'report' ? 'report' : 'consult';
@@ -255,7 +269,7 @@ function laborMapWithReviewedVisits(array $catalog, array $offices): array
 // '11:중구'처럼 시·도 코드를 붙여 같은 이름의 시·군·구를 구분합니다. 주소로 정할 수 없으면 빈 문자열입니다.
 function laborMapSigungu(array $entry, ?array $office = null): string
 {
-    $region = $office['region'] ?? (count($entry['regions']) === 1 ? $entry['regions'][0] : '');
+    $region = laborMapPinRegion($entry, $office);
     $parts = preg_split('/\s+/u', trim($entry['address'] ?: ($office['address'] ?? '')));
     if (!in_array($parts[0], LABOR_MAP_PROVINCES[$region] ?? [], true)) return '';
     $unit = (int) $region < 41 ? '구군' : '시군';
@@ -310,7 +324,7 @@ function laborMapGoogleCatalog(array $catalog, array $offices = []): array
         if ($point === null) continue;
         $pins[$entry['id']] = [
             'name' => $entry['name'],
-            'region' => $office['region'] ?? $entry['regions'][0],
+            'region' => laborMapPinRegion($entry, $office),
             'lat' => $point['lat'],
             'lng' => $point['lon'],
         ];

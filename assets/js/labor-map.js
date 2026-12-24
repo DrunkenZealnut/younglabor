@@ -109,6 +109,9 @@
     const areaSigungu = find('[data-map-area-sigungu]');
     const visitOnly = find('[data-map-visit-only]');
     const national = find('.map-national');
+    const nationalCount = find('[data-map-national-count]');
+    const nationalMoreWrap = find('[data-map-national-more-wrap]');
+    const nationalMoreBtn = find('[data-map-national-more]');
     const results = find('.map-results');
     const list = find('[data-map-list]');
     const svg = find('[data-map-svg]');
@@ -124,6 +127,7 @@
             orgType: element.dataset.org, orgLabel: element.dataset.orgLabel,
             topics: topics.split(' ').filter(Boolean), lat: Number(lat), lon: Number(lon),
             visitConfirmed: element.hasAttribute('data-map-visit-confirmed'),
+            pinRegion: element.dataset.mapPinRegion || '',
             officeRegion: element.dataset.mapOffice,
             officeOnly: element.hasAttribute('data-map-office-only'),
             googlePin: element.hasAttribute('data-map-google-pin') };
@@ -176,6 +180,8 @@
     const resultsTitle = find('#map-results-title');
     const officeLegend = find('[data-map-office-legend]');
     const pageSize = embedded ? 5 : 10;
+    const embeddedNationalPreview = 1;
+    let nationalExpanded = false;
     const MAX_NATIVE_ZOOM = 200;
     const REGION_FIT_MAX_ZOOM = 10;
     const SIGUNGU_FIT_MAX_ZOOM = 30;
@@ -240,8 +246,8 @@
         nationalOfficeMatches = visits ? [] : nationalMatches.filter(entry => Boolean(entry.officeRegion));
         const regionalNationalOffices = nationalOfficeMatches.filter(entry => entry.officeRegion === region && inSigungu(entry));
         const regionalEntries = [...filtered, ...regionalNationalOffices];
-        visiblePins = regionalEntries.filter(entry => pins.has(entry.id) && (!entry.officeRegion || canShowOfficePin(entry)));
-        googleEntries = regionalEntries.filter(canShowGooglePin);
+        visiblePins = regionalEntries.filter(entry => pins.has(entry.id) && pinInRegion(entry) && (!entry.officeRegion || canShowOfficePin(entry)));
+        googleEntries = regionalEntries.filter(entry => canShowGooglePin(entry) && pinInRegion(entry));
         googleVisibleIds = [...visiblePins, ...googleEntries].map(entry => entry.id);
         if (distances) filtered.sort((a, b) => distanceOrder(a, b, distances));
         if (camera === 'pin') {
@@ -254,13 +260,33 @@
         const displayedSet = new Set(displayed.items.map(entry => entry.id));
         const inClusterList = displayed.clusterActive ? displayedSet : new Set();
         if (national) {
+            const visibleNationalMatches = nationalMatches.filter(entry => !inClusterList.has(entry.id));
+            const collapseNational = embedded && !nationalExpanded && filtered.length > 0 && visibleNationalMatches.length > embeddedNationalPreview;
+            const visibleNationalIds = new Set(
+                (collapseNational ? visibleNationalMatches.slice(0, embeddedNationalPreview) : visibleNationalMatches).map(entry => entry.id)
+            );
             for (const entry of nationalEntries) {
                 if (inClusterList.has(entry.id)) continue;
-                if (entry.element.parentElement !== national) national.append(entry.element);
-                entry.element.hidden = displayed.clusterActive || !nationalMatches.includes(entry);
+                if (entry.element.parentElement !== national) {
+                    if (nationalMoreWrap) national.insertBefore(entry.element, nationalMoreWrap);
+                    else national.append(entry.element);
+                }
+                entry.element.hidden = displayed.clusterActive || !visibleNationalIds.has(entry.id);
                 if (entry.element.hidden) entry.element.open = false;
             }
-            national.hidden = displayed.clusterActive || !national.querySelector('[data-entry]:not([hidden])');
+            if (nationalCount) nationalCount.textContent = visibleNationalMatches.length;
+            if (nationalMoreWrap && nationalMoreBtn) {
+                const hiddenNational = Math.max(0, visibleNationalMatches.length - embeddedNationalPreview);
+                const showToggle = embedded && !displayed.clusterActive && filtered.length > 0 && hiddenNational > 0;
+                nationalMoreWrap.hidden = !showToggle;
+                if (showToggle) {
+                    nationalMoreBtn.setAttribute('aria-expanded', String(nationalExpanded));
+                    nationalMoreBtn.textContent = nationalExpanded
+                        ? '전국 상담 창구 접기'
+                        : '전국 상담 창구 ' + hiddenNational + '곳 더 보기';
+                }
+            }
+            national.hidden = displayed.clusterActive || visibleNationalMatches.length === 0;
         }
         const counts = new Map();
         for (const entry of matchingTopics) {
@@ -410,6 +436,14 @@
         return unknown;
     }
 
+    function pinRegionOf(entry) {
+        return entry.officeRegion || entry.pinRegion || (entry.regions.length === 1 ? entry.regions[0] : '');
+    }
+
+    function pinInRegion(entry) {
+        return !region || pinRegionOf(entry) === region;
+    }
+
     function canShowGooglePin(entry) {
         return entry.googlePin && (!entry.officeRegion || canShowOfficePin(entry));
     }
@@ -470,6 +504,7 @@
 
     function changeFilters(camera = region ? 'region' : null) {
         showing = pageSize;
+        nationalExpanded = false;
         activeClusterIds = null;
         pinChoices.hidden = true;
         render(camera);
@@ -955,6 +990,10 @@
         render();
         firstNew?.element.querySelector('summary').focus();
     });
+    nationalMoreBtn?.addEventListener('click', () => {
+        nationalExpanded = !nationalExpanded;
+        render();
+    });
     for (const button of clusterClearButtons) button.addEventListener('click', () => clearCluster(true));
     clusterJump?.addEventListener('click', () => {
         resultsTitle?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -979,7 +1018,7 @@
         const button = event.target.closest('[data-map-show-location]');
         if (!button) return;
         const entry = entriesById.get(button.closest('[data-entry]').dataset.entry);
-        const code = entry.officeRegion || entry.regions[0];
+        const code = pinRegionOf(entry) || entry.regions[0];
         setRegion(code, entry, code === region && inSigungu(entry) ? sigungu : '');
     });
     zoomIn.addEventListener('click', () => {

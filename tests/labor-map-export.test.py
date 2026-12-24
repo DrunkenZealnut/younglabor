@@ -66,6 +66,13 @@ class PublicCoordinatesTest(unittest.TestCase):
     def test_phone_keeps_an_institutional_line_only(self):
         self.assertEqual(exporter.phone("010-0000-0000"), "")
         self.assertEqual(exporter.phone("010-0000-0000", "02-2345-6789"), "02-2345-6789")
+        self.assertEqual(exporter.phone("132"), "132")
+        self.assertEqual(exporter.phone("1331"), "1331")
+        self.assertEqual(exporter.phone("0505-930-2710"), "0505-930-2710")
+        self.assertEqual(exporter.phone("112"), "")
+
+    def test_migrant_topic_keywords_include_ijumin(self):
+        self.assertIn("이주민", exporter.TOPICS["migrant"])
 
     def test_export_compares_the_actual_sqlite_point_with_the_csv(self):
         with TemporaryDirectory() as folder, patch.object(exporter, "REGIONS", {"서울특별시": "11"}):
@@ -568,6 +575,47 @@ class LogoExportTest(unittest.TestCase):
             ):
                 with self.subTest(reviewed=reviewed), self.assertRaises(ValueError):
                     exporter.apply_logos([dict(e) for e in self.entries], [], reviewed, logo_dir=logo_dir)
+
+
+class CuratedAdditionsTest(unittest.TestCase):
+    def setUp(self):
+        self.base = {
+            "public": True, "id": "LM-TEST-01", "name": "검증용 공공기관",
+            "regions": ["30", "50", "44"], "pinRegion": "30", "district": "서구",
+            "category": "공공기관", "orgType": "government", "logo": "moel.webp",
+            "channel": "report", "visit": "confirmed",
+            "address": "대전광역시 서구 청사로 189", "phone": "132",
+            "audience": "대전·세종·충남 노동자", "topicText": "부당해고 구제신청",
+            "hours": "평일 09:00~18:00", "cost": "무료", "reservation": "",
+            "infoUrl": "https://www.nlrc.go.kr/", "sources": ["https://www.nlrc.go.kr/"],
+            "checked": "2026-12-24", "topics": ["dismissal"],
+            "point": {
+                "lat": 36.3608866, "lon": 127.385364,
+                "source": "https://www.openstreetmap.org/way/180240574",
+                "license": "ODbL 1.0 · © OpenStreetMap contributors",
+                "checked": "2026-12-24",
+            },
+        }
+
+    def test_accepts_open_license_multi_region_curated_entry(self):
+        entries, offices, stats = [], {}, Counter()
+        exporter.apply_curated_additions(entries, offices, [self.base], stats)
+        self.assertEqual(len(entries), 1)
+        self.assertEqual(entries[0]["pinRegion"], "30")
+        self.assertEqual(entries[0]["phone"], "132")
+        self.assertEqual(stats["curated_additions"], 1)
+        self.assertEqual(stats["curated_points"], 1)
+
+    def test_rejects_non_open_coordinate_invalid_pin_region_and_private_phone(self):
+        bad_cases = [
+            {**self.base, "point": {**self.base["point"], "source": "https://maps.googleapis.com/place"}},
+            {**self.base, "pinRegion": "11"},
+            {**self.base, "phone": "010-1234-5678"},
+            {**self.base, "infoUrl": "http://example.org/"},
+        ]
+        for bad in bad_cases:
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                exporter.apply_curated_additions([], {}, [bad], Counter())
 
 
 if __name__ == "__main__":

@@ -3,6 +3,7 @@
     "id": "YL-04746453460C5C",
     "name": "대전광역시노동권익센터",
     "district": "서구",
+    "logo": "djiw.webp",
     "visit": "confirmed",
     "address": "대전광역시 서구 둔산서로 84 근로자종합복지회관 1층",
     "phone": "1566-2569",
@@ -15,7 +16,44 @@
     "infoUrl": "https://www.djiw.or.kr/app/page/index?md_id=labor_guide",
     "visitUrl": "https://www.djiw.or.kr/app/page/index?md_id=location",
     "sources": ["https://www.djiw.or.kr/app/page/index?md_id=labor_guide", "https://www.djiw.or.kr/app/page/index?md_id=location"],
-    "checked": "2026-12-20"
+    "checked": "2026-12-24"
+  },
+  {
+    "id": "YL-F9821344D29050",
+    "logo": "gjlabor.webp",
+    "infoUrl": "https://gjlabor.org/",
+    "sources": ["https://gjlabor.org/", "https://pf.kakao.com/_dxnxlWV"],
+    "checked": "2026-12-24"
+  },
+  {
+    "id": "YL-09B0C9E1BB8C5F",
+    "logo": "jblabors.webp",
+    "infoUrl": "https://jblabors.kr/",
+    "sources": ["https://jblabors.kr/", "https://www.jeonbuk.go.kr/newsroom/board/view.jeonbuk?boardId=BBS_0000090&dataSid=547463&menuCd=DOM_000001101000000000"],
+    "checked": "2026-12-24"
+  },
+  {
+    "id": "YL-8623E4EA1D9054",
+    "logo": "edu-sen.webp"
+  },
+  {
+    "id": "YL-0F413AB26AB652",
+    "logo": "edu-gen.webp"
+  },
+  {
+    "id": "YL-7B81D36568195B",
+    "logo": "edu-jbe.webp"
+  },
+  {
+    "id": "YL-2B37860DD8AF58",
+    "logo": "edu-jne.webp"
+  },
+  {
+    "id": "YL-7570A9A20C4E5E",
+    "logo": "kosha.webp",
+    "topics": ["injury", "harassment"],
+    "topicText": "산업재해·중대재해·직장 내 괴롭힘 트라우마 심리상담 (대표 1588-6497)",
+    "checked": "2026-12-24"
   },
   {
     "id": "YL-9AC8D10F5BC052",
@@ -86,8 +124,154 @@
   {
     "id": "YL-2F6186301D3951",
     "address": "충청북도 청주시 청원구 오창읍 양청송대길 10 청주미래누리터 5층",
+    "topics": ["injury", "harassment"],
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
     "sources": ["https://cbwhc.or.kr/center_intro/way_to_come/", "https://www.data.go.kr/data/15172152/fileData.do", "https://portal.kosha.or.kr/business-apply-search/etc-biz/job-trauma/info", "https://www.kosha.or.kr/kosha/business/musculoskeletalPreventionData_A.do?articleNo=296429&attachNo=166964&mode=download"],
-    "checked": "2026-12-21"
+    "checked": "2026-12-24"
+  },
+  {
+    "id": "YL-3582FFC681E756",
+    "topics": ["injury", "harassment"],
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
+    "checked": "2026-12-24"
+  },
+  {
+    "id": "YL-2FDADD79D1105A",
+    "topics": ["injury", "harassment"],
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
+    "checked": "2026-12-24"
+  },
+  {
+    "id": "YL-6F35E53E846057",
+    "topics": ["injury", "harassment"],
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
+    "checked": "2026-12-24"
+  },
+  {
+    "id": "YL-7FB14483522357",
+    "topics": ["injury", "harassment"],
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
+    "checked": "2026-12-24"
+  },
+  {
+    "id": "YL-AC29941006945D",
+    "topics": ["injury", "harassment"],
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
+    "checked": "2026-12-24"
+  },
+  {
+    "id": "YL-ECA93698756B57",
+    "topics": ["injury", "harassment"],
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
+    "checked": "2026-12-24"
+  },
+  {
+    "id": "YL-B8F3E71326E750",
+    "topics": ["injury", "harassment"],
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
+    "checked": "2026-12-24"
+  },
+  {
+    "id": "YL-71387D6F58FB58",
+    "topics": ["injury", "harassment"],
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
+    "checked": "2026-12-24"
+  },
+  {
+    "id": "YL-6B9ED10C6EED52",
+    "topics": ["injury", "harassment"],
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
+    "checked": "2026-12-24"
+  },
+  {
+    "id": "YL-58F94260B4E959",
+    "topics": ["injury", "harassment"],
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
+    "checked": "2026-12-24"
+  },
+  {
+    "id": "YL-C29EC85360CE55",
+    "topics": ["injury", "harassment"],
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
+    "checked": "2026-12-24"
+  },
+  {
+    "id": "YL-89AD33092C1952",
+    "topics": ["injury", "harassment"],
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
+    "checked": "2026-12-24"
+  },
+  {
+    "id": "YL-D7A4D96CCE6D50",
+    "topics": ["injury", "harassment"],
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
+    "checked": "2026-12-24"
+  },
+  {
+    "id": "YL-F1A069FD39AC5A",
+    "topics": ["injury", "harassment"],
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
+    "checked": "2026-12-24"
+  },
+  {
+    "id": "YL-1043D897D8B356",
+    "topics": ["injury", "harassment"],
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
+    "checked": "2026-12-24"
+  },
+  {
+    "id": "YL-426C51BBA37C54",
+    "topics": ["injury", "harassment"],
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
+    "checked": "2026-12-24"
+  },
+  {
+    "id": "YL-DA1634DFE2F355",
+    "topics": ["injury", "harassment"],
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
+    "checked": "2026-12-24"
+  },
+  {
+    "id": "YL-424C2EEF51345F",
+    "topics": ["injury", "harassment"],
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
+    "checked": "2026-12-24"
+  },
+  {
+    "id": "YL-442A1F628AAA58",
+    "topics": ["injury", "harassment"],
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
+    "checked": "2026-12-24"
+  },
+  {
+    "id": "YL-3BFFB79F4A3C57",
+    "topics": ["injury", "harassment"],
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
+    "checked": "2026-12-24"
+  },
+  {
+    "id": "YL-C6F41C53C1375C",
+    "topics": ["injury", "harassment"],
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
+    "checked": "2026-12-24"
+  },
+  {
+    "id": "YL-9B9C0B82DFA055",
+    "topics": ["injury", "harassment"],
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
+    "checked": "2026-12-24"
+  },
+  {
+    "id": "YL-BD4FCE78828B5B",
+    "topics": ["injury", "harassment"],
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
+    "checked": "2026-12-24"
+  },
+  {
+    "id": "YL-2BD3466BBE6E5C",
+    "topics": ["injury", "harassment"],
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
+    "checked": "2026-12-24"
   },
   {
     "id": "YL-ABF5B432CB2854",

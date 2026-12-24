@@ -78,6 +78,46 @@
   },
   {
     "public": true,
+    "id": "LM-NLRC-47",
+    "name": "경북지방노동위원회",
+    "regions": [
+      "27",
+      "47"
+    ],
+    "pinRegion": "27",
+    "district": "수성구",
+    "category": "공공기관",
+    "orgType": "government",
+    "logo": "moel.webp",
+    "channel": "report",
+    "visit": "confirmed",
+    "address": "대구광역시 수성구 동대구로 231, 4층",
+    "phone": "053-667-6520",
+    "audience": "대구·경북 소재 사업장 노동자",
+    "topicText": "부당해고·부당노동행위·차별시정 구제신청 및 국선노무사 무료 지원",
+    "hours": "평일 09:00~18:00 (점심시간 12:00~13:00 제외)",
+    "cost": "무료 (월평균임금 300만원 미만 국선노무사 무료 지원)",
+    "reservation": "방문 또는 온라인 구제신청 접수",
+    "infoUrl": "https://nlrc.go.kr/nlrc/main/main.do",
+    "sources": [
+      "https://nlrc.go.kr/nlrc/main/main.do"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "dismissal",
+      "equality",
+      "harassment"
+    ],
+    "point": {
+      "lat": 35.8509766,
+      "lon": 128.6244888,
+      "source": "https://www.data.go.kr/data/15012892/standard.do",
+      "license": "이용허락범위 제한 없음 (공공데이터포털)",
+      "checked": "2026-12-24"
+    }
+  },
+  {
+    "public": true,
     "id": "YL-EB8D9471F8A85D",
     "name": "고용노동부 · 경기지방고용노동청",
     "regions": [
@@ -274,6 +314,46 @@
       "source": "https://www.data.go.kr/data/15083033/fileData.do",
       "license": "이용허락범위 제한 없음 (소상공인시장진흥공단 상가(상권)정보, 2026-09-30)",
       "checked": "2026-12-20"
+    }
+  },
+  {
+    "public": true,
+    "id": "LM-MOEL-49",
+    "name": "고용노동부 · 광주지방고용노동청 제주근로개선지도센터",
+    "regions": [
+      "49"
+    ],
+    "district": "제주시",
+    "category": "공공기관",
+    "orgType": "government",
+    "logo": "moel.webp",
+    "channel": "report",
+    "visit": "confirmed",
+    "address": "제주특별자치도 제주시 청사로 59 정부제주지방합동청사 1층",
+    "phone": "064-728-7100",
+    "audience": "제주 소재 사업장 노동자",
+    "topicText": "임금체불·부당해고·직장 내 괴롭힘·산업재해·성희롱 등 근로기준법 위반 진정·신고",
+    "hours": "평일 09:00~18:00 (점심시간 12:00~13:00 제외)",
+    "cost": "무료",
+    "reservation": "방문 또는 고용노동부 노동포털 온라인 진정 접수",
+    "infoUrl": "https://www.moel.go.kr/local/gwangju/introduce/direction/list.do",
+    "sources": [
+      "https://www.moel.go.kr/local/gwangju/introduce/direction/list.do"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "wages",
+      "dismissal",
+      "harassment",
+      "injury",
+      "equality"
+    ],
+    "point": {
+      "lat": 33.490897,
+      "lon": 126.525109,
+      "source": "https://www.openstreetmap.org/way/572268263",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "checked": "2026-12-24"
     }
   },
   {
@@ -1199,6 +1279,44 @@
   },
   {
     "public": true,
+    "id": "LM-MOEL-50",
+    "name": "고용노동부 · 세종고용복지+센터",
+    "regions": [
+      "50"
+    ],
+    "district": "세종시",
+    "category": "공공기관",
+    "orgType": "government",
+    "logo": "moel.webp",
+    "channel": "consult",
+    "visit": "confirmed",
+    "address": "세종특별자치시 조치원읍 터미널안길 60, 2~3층",
+    "phone": "044-861-8963",
+    "audience": "세종 지역 노동자·구직자",
+    "topicText": "고용·실업급여·노동민원 현장 상담 및 관할 노동청 연계 안내",
+    "hours": "평일 09:00~18:00 (점심시간 12:00~13:00 제외)",
+    "cost": "무료",
+    "reservation": "방문 또는 전화 문의",
+    "infoUrl": "https://www.work24.go.kr/wp/sejong/b/a/0100/main.do",
+    "sources": [
+      "https://www.work24.go.kr/wp/sejong/b/a/0100/main.do"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "wages",
+      "dismissal",
+      "harassment"
+    ],
+    "point": {
+      "lat": 36.6015167,
+      "lon": 127.3031619,
+      "source": "https://www.openstreetmap.org/way/697163624",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "checked": "2026-12-24"
+    }
+  },
+  {
+    "public": true,
     "id": "YL-1927AB5779F65C",
     "name": "고용노동부 · 중부지방고용노동청",
     "regions": [
@@ -1437,6 +1555,166 @@
   },
   {
     "public": true,
+    "id": "LM-CTR-GUMI",
+    "name": "구미시근로자권익지원센터 (구미노동법률상담센터)",
+    "regions": [
+      "47"
+    ],
+    "district": "구미시",
+    "category": "지역 노동권익센터",
+    "orgType": "center",
+    "logo": "gumi.webp",
+    "channel": "consult",
+    "visit": "confirmed",
+    "address": "경상북도 구미시 산호대로 185, 1층",
+    "phone": "1551-0441",
+    "audience": "구미 지역 취약노동자·근로자",
+    "topicText": "임금체불·부당해고·직장 내 괴롭힘·산업재해 무료 노동법률상담 및 권리구제 지원",
+    "hours": "평일 운영 (방문 전 전화 확인)",
+    "cost": "무료",
+    "reservation": "방문·전화·온라인 상담",
+    "infoUrl": "https://www.nodongtalktalk.org/main",
+    "sources": [
+      "https://www.nodongtalktalk.org/main"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "wages",
+      "dismissal",
+      "harassment",
+      "injury"
+    ],
+    "point": {
+      "lat": 36.1001811789531,
+      "lon": 128.384974209657,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "checked": "2026-12-24"
+    }
+  },
+  {
+    "public": true,
+    "id": "LM-NHRC-29",
+    "name": "국가인권위원회 · 광주인권사무소",
+    "regions": [
+      "29",
+      "46",
+      "45",
+      "49"
+    ],
+    "pinRegion": "29",
+    "district": "동구",
+    "category": "공공기관",
+    "orgType": "government",
+    "logo": "nhrc.webp",
+    "channel": "report",
+    "visit": "confirmed",
+    "address": "광주광역시 동구 금남로 154-1 아모레퍼시픽빌딩 5층",
+    "phone": "062-710-9716",
+    "audience": "광주·전남·전북·제주 지역 차별·성희롱·이주노동 인권침해 피해자",
+    "topicText": "광주·전남·전북·제주 직장 내 차별·성희롱·이주노동 인권침해 상담 및 진정 접수",
+    "hours": "평일 09:00~18:00 (점심시간 12:00~13:00 제외)",
+    "cost": "무료",
+    "reservation": "방문·전화(1331)·온라인 진정 접수",
+    "infoUrl": "https://www.humanrights.go.kr/",
+    "sources": [
+      "https://www.humanrights.go.kr/"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "equality",
+      "harassment",
+      "migrant"
+    ],
+    "point": {
+      "lat": 35.15313,
+      "lon": 126.910395,
+      "source": "https://www.openstreetmap.org/way/488279351",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "checked": "2026-12-24"
+    }
+  },
+  {
+    "public": true,
+    "id": "LM-NHRC-26",
+    "name": "국가인권위원회 · 부산인권사무소",
+    "regions": [
+      "26",
+      "31",
+      "48"
+    ],
+    "pinRegion": "26",
+    "district": "연제구",
+    "category": "공공기관",
+    "orgType": "government",
+    "logo": "nhrc.webp",
+    "channel": "report",
+    "visit": "confirmed",
+    "address": "부산광역시 연제구 중앙대로 1000 국민연금부산회관 8층",
+    "phone": "051-710-9715",
+    "audience": "부산·울산·경남 지역 차별·성희롱·이주노동 인권침해 피해자",
+    "topicText": "부산·울산·경남 직장 내 차별·성희롱·이주노동자 인권침해 상담 및 진정 접수",
+    "hours": "평일 09:00~18:00 (점심시간 12:00~13:00 제외)",
+    "cost": "무료",
+    "reservation": "방문·전화(1331)·온라인 진정 접수",
+    "infoUrl": "https://www.humanrights.go.kr/",
+    "sources": [
+      "https://www.humanrights.go.kr/"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "equality",
+      "harassment",
+      "migrant"
+    ],
+    "point": {
+      "lat": 35.1778812,
+      "lon": 129.0757132,
+      "source": "https://www.openstreetmap.org/way/471492651",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "checked": "2026-12-24"
+    }
+  },
+  {
+    "public": true,
+    "id": "LM-NHRC-11",
+    "name": "국가인권위원회 · 인권상담조정센터",
+    "regions": [
+      "11"
+    ],
+    "district": "중구",
+    "category": "공공기관",
+    "orgType": "government",
+    "logo": "nhrc.webp",
+    "channel": "report",
+    "visit": "confirmed",
+    "address": "서울특별시 중구 삼일대로 340 나라키움 저동빌딩 10~15층",
+    "phone": "1331",
+    "audience": "직장 내 차별·성희롱·이주노동자 인권침해 피해자 (전국 대표번호 1331)",
+    "topicText": "직장 내 차별·성희롱·괴롭힘·이주노동자 인권침해 상담 및 진정 접수 본원 창구",
+    "hours": "평일 09:00~18:00 (점심시간 12:00~13:00 제외)",
+    "cost": "무료",
+    "reservation": "방문·전화(1331)·온라인 진정 접수",
+    "infoUrl": "https://www.humanrights.go.kr/",
+    "sources": [
+      "https://www.humanrights.go.kr/"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "equality",
+      "harassment",
+      "migrant"
+    ],
+    "point": {
+      "lat": 37.564872,
+      "lon": 126.9881239,
+      "source": "https://www.openstreetmap.org/node/5632421021",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "checked": "2026-12-24"
+    }
+  },
+  {
+    "public": true,
     "id": "YL-1043D897D8B356",
     "name": "근로자건강센터 · 강원",
     "regions": [
@@ -1451,7 +1729,7 @@
     "address": "강원도 원주시 호저로47 (강원도경제진흥원 6층)",
     "phone": "1577-6497",
     "audience": "50인 미만 사업장 노동자 등 / 중대재해 등 직·간접 경험자",
-    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 트라우마 심리상담",
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
     "hours": "",
     "cost": "무료",
     "reservation": "",
@@ -1461,9 +1739,10 @@
       "https://portal.kosha.or.kr/business-apply-search/etc-biz/job-trauma/info",
       "https://www.kosha.or.kr/kosha/business/musculoskeletalPreventionData_A.do?articleNo=296429&attachNo=166964&mode=download"
     ],
-    "checked": "2026-12-20",
+    "checked": "2026-12-24",
     "topics": [
-      "injury"
+      "injury",
+      "harassment"
     ],
     "point": {
       "lat": 37.3805699,
@@ -1489,7 +1768,7 @@
     "address": "경남 거제시 거제중앙로 1865 (서호빌딩 5층)",
     "phone": "1577-6497",
     "audience": "50인 미만 사업장 노동자 등 / 중대재해 등 직·간접 경험자",
-    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 트라우마 심리상담",
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
     "hours": "",
     "cost": "무료",
     "reservation": "",
@@ -1499,9 +1778,10 @@
       "https://portal.kosha.or.kr/business-apply-search/etc-biz/job-trauma/info",
       "https://www.kosha.or.kr/kosha/business/musculoskeletalPreventionData_A.do?articleNo=296429&attachNo=166964&mode=download"
     ],
-    "checked": "2026-12-20",
+    "checked": "2026-12-24",
     "topics": [
-      "injury"
+      "injury",
+      "harassment"
     ],
     "point": {
       "lat": 34.8847519,
@@ -1527,7 +1807,7 @@
     "address": "경기도 성남시 중원구 둔촌대로457번길8 (성남산업단지관리공단 12층)",
     "phone": "1577-6497",
     "audience": "50인 미만 사업장 노동자 등 / 중대재해 등 직·간접 경험자",
-    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 트라우마 심리상담",
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
     "hours": "",
     "cost": "무료",
     "reservation": "",
@@ -1537,9 +1817,10 @@
       "https://portal.kosha.or.kr/business-apply-search/etc-biz/job-trauma/info",
       "https://www.kosha.or.kr/kosha/business/musculoskeletalPreventionData_A.do?articleNo=296429&attachNo=166964&mode=download"
     ],
-    "checked": "2026-12-20",
+    "checked": "2026-12-24",
     "topics": [
-      "injury"
+      "injury",
+      "harassment"
     ],
     "point": {
       "lat": 37.4324198,
@@ -1565,7 +1846,7 @@
     "address": "경기도 시흥시 공단1대로247 (KT시화지점3층)",
     "phone": "1577-6497",
     "audience": "50인 미만 사업장 노동자 등 / 중대재해 등 직·간접 경험자",
-    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 트라우마 심리상담",
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
     "hours": "",
     "cost": "무료",
     "reservation": "",
@@ -1575,9 +1856,10 @@
       "https://portal.kosha.or.kr/business-apply-search/etc-biz/job-trauma/info",
       "https://www.kosha.or.kr/kosha/business/musculoskeletalPreventionData_A.do?articleNo=296429&attachNo=166964&mode=download"
     ],
-    "checked": "2026-12-20",
+    "checked": "2026-12-24",
     "topics": [
-      "injury"
+      "injury",
+      "harassment"
     ],
     "point": {
       "lat": 37.3361269,
@@ -1603,7 +1885,7 @@
     "address": "경북 포항시 남구 포스코대로 437 (협력회관 3층)",
     "phone": "1577-6497",
     "audience": "50인 미만 사업장 노동자 등 / 중대재해 등 직·간접 경험자",
-    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 트라우마 심리상담",
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
     "hours": "",
     "cost": "무료",
     "reservation": "",
@@ -1613,9 +1895,10 @@
       "https://portal.kosha.or.kr/business-apply-search/etc-biz/job-trauma/info",
       "https://www.kosha.or.kr/kosha/business/musculoskeletalPreventionData_A.do?articleNo=296429&attachNo=166964&mode=download"
     ],
-    "checked": "2026-12-20",
+    "checked": "2026-12-24",
     "topics": [
-      "injury"
+      "injury",
+      "harassment"
     ],
     "point": {
       "lat": 36.0133837,
@@ -1680,7 +1963,7 @@
     "address": "경북 경산시 진량읍 공단7로126 (경산시근로자복지회관2층)",
     "phone": "1577-6497",
     "audience": "50인 미만 사업장 노동자 등 / 중대재해 등 직·간접 경험자",
-    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 트라우마 심리상담",
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
     "hours": "",
     "cost": "무료",
     "reservation": "",
@@ -1690,9 +1973,10 @@
       "https://portal.kosha.or.kr/business-apply-search/etc-biz/job-trauma/info",
       "https://www.kosha.or.kr/kosha/business/musculoskeletalPreventionData_A.do?articleNo=296429&attachNo=166964&mode=download"
     ],
-    "checked": "2026-12-20",
+    "checked": "2026-12-24",
     "topics": [
-      "injury"
+      "injury",
+      "harassment"
     ],
     "point": {
       "lat": 35.8640684,
@@ -1718,7 +2002,7 @@
     "address": "광주시 광산구 하남산단3번로133-8 (하남근로자종합복지관 2층)",
     "phone": "1577-6497",
     "audience": "50인 미만 사업장 노동자 등 / 중대재해 등 직·간접 경험자",
-    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 트라우마 심리상담",
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
     "hours": "",
     "cost": "무료",
     "reservation": "",
@@ -1728,9 +2012,10 @@
       "https://portal.kosha.or.kr/business-apply-search/etc-biz/job-trauma/info",
       "https://www.kosha.or.kr/kosha/business/musculoskeletalPreventionData_A.do?articleNo=296429&attachNo=166964&mode=download"
     ],
-    "checked": "2026-12-20",
+    "checked": "2026-12-24",
     "topics": [
-      "injury"
+      "injury",
+      "harassment"
     ],
     "point": {
       "lat": 35.1902667,
@@ -1832,7 +2117,7 @@
     "address": "경기도 김포시 사우중로 35 (정원빌딩 2층)",
     "phone": "1577-6497",
     "audience": "50인 미만 사업장 노동자 등 / 중대재해 등 직·간접 경험자",
-    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 트라우마 심리상담",
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
     "hours": "",
     "cost": "무료",
     "reservation": "",
@@ -1842,9 +2127,10 @@
       "https://portal.kosha.or.kr/business-apply-search/etc-biz/job-trauma/info",
       "https://www.kosha.or.kr/kosha/business/musculoskeletalPreventionData_A.do?articleNo=296429&attachNo=166964&mode=download"
     ],
-    "checked": "2026-12-20",
+    "checked": "2026-12-24",
     "topics": [
-      "injury"
+      "injury",
+      "harassment"
     ],
     "point": {
       "lat": 37.6184312,
@@ -1946,7 +2232,7 @@
     "address": "대구광역시 달서구 성서공단로217 (대구비지니스 7층)",
     "phone": "1577-6497",
     "audience": "50인 미만 사업장 노동자 등 / 중대재해 등 직·간접 경험자",
-    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 트라우마 심리상담",
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
     "hours": "",
     "cost": "무료",
     "reservation": "",
@@ -1956,9 +2242,10 @@
       "https://portal.kosha.or.kr/business-apply-search/etc-biz/job-trauma/info",
       "https://www.kosha.or.kr/kosha/business/musculoskeletalPreventionData_A.do?articleNo=296429&attachNo=166964&mode=download"
     ],
-    "checked": "2026-12-20",
+    "checked": "2026-12-24",
     "topics": [
-      "injury"
+      "injury",
+      "harassment"
     ],
     "point": {
       "lat": 35.8364535,
@@ -2022,7 +2309,7 @@
     "address": "대전광역시 유성구 테크노3로65 (한신에스메카 1층)",
     "phone": "1577-6497",
     "audience": "50인 미만 사업장 노동자 등 / 중대재해 등 직·간접 경험자",
-    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 트라우마 심리상담",
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
     "hours": "",
     "cost": "무료",
     "reservation": "",
@@ -2032,9 +2319,10 @@
       "https://portal.kosha.or.kr/business-apply-search/etc-biz/job-trauma/info",
       "https://www.kosha.or.kr/kosha/business/musculoskeletalPreventionData_A.do?articleNo=296429&attachNo=166964&mode=download"
     ],
-    "checked": "2026-12-20",
+    "checked": "2026-12-24",
     "topics": [
-      "injury"
+      "injury",
+      "harassment"
     ],
     "point": {
       "lat": 36.4292981,
@@ -2060,7 +2348,7 @@
     "address": "부산광역시 사상구 대동로303 (벽산디지털밸리 1층)",
     "phone": "1577-6497",
     "audience": "50인 미만 사업장 노동자 등 / 중대재해 등 직·간접 경험자",
-    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 트라우마 심리상담",
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
     "hours": "",
     "cost": "무료",
     "reservation": "",
@@ -2070,9 +2358,10 @@
       "https://portal.kosha.or.kr/business-apply-search/etc-biz/job-trauma/info",
       "https://www.kosha.or.kr/kosha/business/musculoskeletalPreventionData_A.do?articleNo=296429&attachNo=166964&mode=download"
     ],
-    "checked": "2026-12-20",
+    "checked": "2026-12-24",
     "topics": [
-      "injury"
+      "injury",
+      "harassment"
     ],
     "point": {
       "lat": 35.1546532,
@@ -2136,7 +2425,7 @@
     "address": "서울시 금천구 가산디지털1로131 (BYC하이시티2층)",
     "phone": "1577-6497",
     "audience": "50인 미만 사업장 노동자 등 / 중대재해 등 직·간접 경험자",
-    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 트라우마 심리상담",
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
     "hours": "",
     "cost": "무료",
     "reservation": "",
@@ -2146,9 +2435,10 @@
       "https://portal.kosha.or.kr/business-apply-search/etc-biz/job-trauma/info",
       "https://www.kosha.or.kr/kosha/business/musculoskeletalPreventionData_A.do?articleNo=296429&attachNo=166964&mode=download"
     ],
-    "checked": "2026-12-20",
+    "checked": "2026-12-24",
     "topics": [
-      "injury"
+      "injury",
+      "harassment"
     ],
     "point": {
       "lat": 37.4770478,
@@ -2365,7 +2655,7 @@
     "address": "인천시 남동구 남동대로215번길30 (인천종합비지니스4층)",
     "phone": "1577-6497",
     "audience": "50인 미만 사업장 노동자 등 / 중대재해 등 직·간접 경험자",
-    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 트라우마 심리상담",
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
     "hours": "",
     "cost": "무료",
     "reservation": "",
@@ -2375,9 +2665,10 @@
       "https://portal.kosha.or.kr/business-apply-search/etc-biz/job-trauma/info",
       "https://www.kosha.or.kr/kosha/business/musculoskeletalPreventionData_A.do?articleNo=296429&attachNo=166964&mode=download"
     ],
-    "checked": "2026-12-20",
+    "checked": "2026-12-24",
     "topics": [
-      "injury"
+      "injury",
+      "harassment"
     ],
     "point": {
       "lat": 37.4051908,
@@ -2403,7 +2694,7 @@
     "address": "전남 여수시 무선중앙로23 (YM빌딩3층)",
     "phone": "1577-6497",
     "audience": "50인 미만 사업장 노동자 등 / 중대재해 등 직·간접 경험자",
-    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 트라우마 심리상담",
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
     "hours": "",
     "cost": "무료",
     "reservation": "",
@@ -2413,9 +2704,10 @@
       "https://portal.kosha.or.kr/business-apply-search/etc-biz/job-trauma/info",
       "https://www.kosha.or.kr/kosha/business/musculoskeletalPreventionData_A.do?articleNo=296429&attachNo=166964&mode=download"
     ],
-    "checked": "2026-12-20",
+    "checked": "2026-12-24",
     "topics": [
-      "injury"
+      "injury",
+      "harassment"
     ],
     "point": {
       "lat": 34.7750537,
@@ -2441,7 +2733,7 @@
     "address": "전북 전주시 덕진구 유상로47 (KT팔복지사 2층)",
     "phone": "1577-6497",
     "audience": "50인 미만 사업장 노동자 등 / 중대재해 등 직·간접 경험자",
-    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 트라우마 심리상담",
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
     "hours": "",
     "cost": "무료",
     "reservation": "",
@@ -2451,9 +2743,10 @@
       "https://portal.kosha.or.kr/business-apply-search/etc-biz/job-trauma/info",
       "https://www.kosha.or.kr/kosha/business/musculoskeletalPreventionData_A.do?articleNo=296429&attachNo=166964&mode=download"
     ],
-    "checked": "2026-12-20",
+    "checked": "2026-12-24",
     "topics": [
-      "injury"
+      "injury",
+      "harassment"
     ],
     "point": {
       "lat": 35.8611111,
@@ -2479,7 +2772,7 @@
     "address": "제주특별자치도 제주시 중앙로165 (제주고용복지플러스3층)",
     "phone": "1577-6497",
     "audience": "50인 미만 사업장 노동자 등 / 중대재해 등 직·간접 경험자",
-    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 트라우마 심리상담",
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
     "hours": "",
     "cost": "무료",
     "reservation": "",
@@ -2489,9 +2782,10 @@
       "https://portal.kosha.or.kr/business-apply-search/etc-biz/job-trauma/info",
       "https://www.kosha.or.kr/kosha/business/musculoskeletalPreventionData_A.do?articleNo=296429&attachNo=166964&mode=download"
     ],
-    "checked": "2026-12-20",
+    "checked": "2026-12-24",
     "topics": [
-      "injury"
+      "injury",
+      "harassment"
     ],
     "point": {
       "lat": 33.5043854,
@@ -2555,7 +2849,7 @@
     "address": "충남 천안시 서북구 백석3로35 (YJ빌딩2층)",
     "phone": "1577-6497",
     "audience": "50인 미만 사업장 노동자 등 / 중대재해 등 직·간접 경험자",
-    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 트라우마 심리상담",
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
     "hours": "",
     "cost": "무료",
     "reservation": "",
@@ -2565,9 +2859,10 @@
       "https://portal.kosha.or.kr/business-apply-search/etc-biz/job-trauma/info",
       "https://www.kosha.or.kr/kosha/business/musculoskeletalPreventionData_A.do?articleNo=296429&attachNo=166964&mode=download"
     ],
-    "checked": "2026-12-20",
+    "checked": "2026-12-24",
     "topics": [
-      "injury"
+      "injury",
+      "harassment"
     ],
     "point": {
       "lat": 36.8218785,
@@ -2735,6 +3030,7 @@
     "district": "서구",
     "category": "지역 노동인권·비정규직",
     "orgType": "center",
+    "logo": "djiw.webp",
     "channel": "consult",
     "visit": "confirmed",
     "address": "대전광역시 서구 둔산서로 84 근로자종합복지회관 1층",
@@ -2749,7 +3045,7 @@
       "https://www.djiw.or.kr/app/page/index?md_id=labor_guide",
       "https://www.djiw.or.kr/app/page/index?md_id=location"
     ],
-    "checked": "2026-12-20",
+    "checked": "2026-12-24",
     "topics": [
       "wages",
       "injury",
@@ -2912,6 +3208,44 @@
   },
   {
     "public": true,
+    "id": "LM-NLRC-26",
+    "name": "부산지방노동위원회",
+    "regions": [
+      "26"
+    ],
+    "district": "금정구",
+    "category": "공공기관",
+    "orgType": "government",
+    "logo": "moel.webp",
+    "channel": "report",
+    "visit": "confirmed",
+    "address": "부산광역시 금정구 공단서로 12 고용노동부 합동청사 4층",
+    "phone": "051-559-3700",
+    "audience": "부산 소재 사업장 노동자",
+    "topicText": "부당해고·부당노동행위·차별시정 구제신청 및 국선노무사 무료 지원",
+    "hours": "평일 09:00~18:00 (점심시간 12:00~13:00 제외)",
+    "cost": "무료 (월평균임금 300만원 미만 국선노무사 무료 지원)",
+    "reservation": "방문 또는 온라인 구제신청 접수",
+    "infoUrl": "https://nlrc.go.kr/nlrc/main/main.do",
+    "sources": [
+      "https://nlrc.go.kr/nlrc/main/main.do"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "dismissal",
+      "equality",
+      "harassment"
+    ],
+    "point": {
+      "lat": 35.2161923,
+      "lon": 129.1114069,
+      "source": "https://stac.overturemaps.org/2026-12-16.0/collections.parquet",
+      "license": "CDLA-Permissive-2.0 · Overture Maps Foundation, Meta Places",
+      "checked": "2026-12-24"
+    }
+  },
+  {
+    "public": true,
     "id": "YL-653FE134B9555A",
     "name": "서울노동권익센터 · 아현 사무소",
     "regions": [
@@ -2987,6 +3321,44 @@
       "source": "https://www.data.go.kr/data/15083033/fileData.do",
       "license": "이용허락범위 제한 없음 (소상공인시장진흥공단 상가(상권)정보, 2026-09-30)",
       "checked": "2026-12-20"
+    }
+  },
+  {
+    "public": true,
+    "id": "LM-NLRC-11",
+    "name": "서울지방노동위원회",
+    "regions": [
+      "11"
+    ],
+    "district": "영등포구",
+    "category": "공공기관",
+    "orgType": "government",
+    "logo": "moel.webp",
+    "channel": "report",
+    "visit": "confirmed",
+    "address": "서울특별시 영등포구 문래로20길 56",
+    "phone": "02-3218-6077",
+    "audience": "서울 소재 사업장 노동자",
+    "topicText": "부당해고·부당노동행위·차별시정 구제신청 및 국선노무사 무료 지원",
+    "hours": "평일 09:00~18:00 (점심시간 12:00~13:00 제외)",
+    "cost": "무료 (월평균임금 300만원 미만 국선노무사 무료 지원)",
+    "reservation": "방문 또는 온라인 구제신청 접수",
+    "infoUrl": "https://nlrc.go.kr/nlrc/main/main.do",
+    "sources": [
+      "https://nlrc.go.kr/nlrc/main/main.do"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "dismissal",
+      "equality",
+      "harassment"
+    ],
+    "point": {
+      "lat": 37.5173997,
+      "lon": 126.8901652,
+      "source": "https://www.openstreetmap.org/way/355419630",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "checked": "2026-12-24"
     }
   },
   {
@@ -3079,7 +3451,7 @@
     "channel": "consult",
     "visit": "confirmed",
     "address": "서울 영등포구 경인로71길 70, 벽산디지털밸리 1층",
-    "phone": "",
+    "phone": "0505-515-5050",
     "audience": "직장 내 성희롱·성차별 피해 노동자",
     "topicText": "직장 내 성희롱·고용상 성차별 상담, 권리구제 절차 지원, 심리치유 연계",
     "hours": "",
@@ -3143,6 +3515,44 @@
   },
   {
     "public": true,
+    "id": "LM-NLRC-28",
+    "name": "인천지방노동위원회",
+    "regions": [
+      "28"
+    ],
+    "district": "미추홀구",
+    "category": "공공기관",
+    "orgType": "government",
+    "logo": "moel.webp",
+    "channel": "report",
+    "visit": "confirmed",
+    "address": "인천광역시 미추홀구 석정로 239 정부인천지방합동청사 6~7층",
+    "phone": "032-430-3100",
+    "audience": "인천 소재 사업장 노동자",
+    "topicText": "부당해고·부당노동행위·차별시정 구제신청 및 국선노무사 무료 지원",
+    "hours": "평일 09:00~18:00 (점심시간 12:00~13:00 제외)",
+    "cost": "무료 (월평균임금 300만원 미만 국선노무사 무료 지원)",
+    "reservation": "방문 또는 온라인 구제신청 접수",
+    "infoUrl": "https://nlrc.go.kr/nlrc/main/main.do",
+    "sources": [
+      "https://nlrc.go.kr/nlrc/main/main.do"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "dismissal",
+      "equality",
+      "harassment"
+    ],
+    "point": {
+      "lat": 37.4688631,
+      "lon": 126.6619802,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음 (소상공인시장진흥공단 상가(상권)정보, 2026-09-30)",
+      "checked": "2026-12-24"
+    }
+  },
+  {
+    "public": true,
     "id": "YL-67A68AABDF3351",
     "name": "전남노동권익센터 · 동부권",
     "regions": [
@@ -3177,6 +3587,46 @@
       "source": "https://www.data.go.kr/data/15083033/fileData.do",
       "license": "이용허락범위 제한 없음 (소상공인시장진흥공단 상가(상권)정보, 2026-09-30)",
       "checked": "2026-12-20"
+    }
+  },
+  {
+    "public": true,
+    "id": "LM-NLRC-46",
+    "name": "전남지방노동위원회",
+    "regions": [
+      "29",
+      "46"
+    ],
+    "pinRegion": "29",
+    "district": "북구",
+    "category": "공공기관",
+    "orgType": "government",
+    "logo": "moel.webp",
+    "channel": "report",
+    "visit": "confirmed",
+    "address": "광주광역시 북구 첨단과기로208번길 43 정부광주지방합동청사 저층부 7층",
+    "phone": "062-975-6100",
+    "audience": "광주·전남 소재 사업장 노동자",
+    "topicText": "부당해고·부당노동행위·차별시정 구제신청 및 국선노무사 무료 지원",
+    "hours": "평일 09:00~18:00 (점심시간 12:00~13:00 제외)",
+    "cost": "무료 (월평균임금 300만원 미만 국선노무사 무료 지원)",
+    "reservation": "방문 또는 온라인 구제신청 접수",
+    "infoUrl": "https://nlrc.go.kr/nlrc/main/main.do",
+    "sources": [
+      "https://nlrc.go.kr/nlrc/main/main.do"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "dismissal",
+      "equality",
+      "harassment"
+    ],
+    "point": {
+      "lat": 35.2240777,
+      "lon": 126.8497232,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음 (소상공인시장진흥공단 상가(상권)정보, 2026-09-30)",
+      "checked": "2026-12-24"
     }
   },
   {
@@ -3217,6 +3667,44 @@
   },
   {
     "public": true,
+    "id": "LM-NLRC-45",
+    "name": "전북지방노동위원회",
+    "regions": [
+      "45"
+    ],
+    "district": "전주시 덕진구",
+    "category": "공공기관",
+    "orgType": "government",
+    "logo": "moel.webp",
+    "channel": "report",
+    "visit": "confirmed",
+    "address": "전북특별자치도 전주시 덕진구 건산로 251 고용노동부종합청사 3층",
+    "phone": "063-240-1600",
+    "audience": "전북 소재 사업장 노동자",
+    "topicText": "부당해고·부당노동행위·차별시정 구제신청 및 국선노무사 무료 지원",
+    "hours": "평일 09:00~18:00 (점심시간 12:00~13:00 제외)",
+    "cost": "무료 (월평균임금 300만원 미만 국선노무사 무료 지원)",
+    "reservation": "방문 또는 온라인 구제신청 접수",
+    "infoUrl": "https://nlrc.go.kr/nlrc/main/main.do",
+    "sources": [
+      "https://nlrc.go.kr/nlrc/main/main.do"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "dismissal",
+      "equality",
+      "harassment"
+    ],
+    "point": {
+      "lat": 35.8353774,
+      "lon": 127.1642709,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음 (소상공인시장진흥공단 상가(상권)정보, 2026-09-30)",
+      "checked": "2026-12-24"
+    }
+  },
+  {
+    "public": true,
     "id": "YL-09B0C9E1BB8C5F",
     "name": "전북특별자치도 노동권익센터",
     "regions": [
@@ -3225,6 +3713,7 @@
     "district": "전주시 완산구",
     "category": "지역 노동인권·비정규직",
     "orgType": "center",
+    "logo": "jblabors.webp",
     "channel": "consult",
     "visit": "confirmed",
     "address": "전북특별자치도 전주시 완산구 효자로 173 나우빌딩 2층",
@@ -3234,11 +3723,12 @@
     "hours": "",
     "cost": "무료",
     "reservation": "",
-    "infoUrl": "https://www.jeonbuk.go.kr/newsroom/board/view.jeonbuk?boardId=BBS_0000090&dataSid=547463&menuCd=DOM_000001101000000000",
+    "infoUrl": "https://jblabors.kr/",
     "sources": [
+      "https://jblabors.kr/",
       "https://www.jeonbuk.go.kr/newsroom/board/view.jeonbuk?boardId=BBS_0000090&dataSid=547463&menuCd=DOM_000001101000000000"
     ],
-    "checked": "2026-12-20",
+    "checked": "2026-12-24",
     "topics": [
       "wages",
       "injury",
@@ -3254,6 +3744,121 @@
   },
   {
     "public": true,
+    "id": "LM-NLRC-49",
+    "name": "제주지방노동위원회",
+    "regions": [
+      "49"
+    ],
+    "district": "제주시",
+    "category": "공공기관",
+    "orgType": "government",
+    "logo": "moel.webp",
+    "channel": "report",
+    "visit": "confirmed",
+    "address": "제주특별자치도 제주시 청사로 59 정부제주지방합동청사 5층",
+    "phone": "064-710-7990",
+    "audience": "제주 소재 사업장 노동자",
+    "topicText": "부당해고·부당노동행위·차별시정 구제신청 및 국선노무사 무료 지원",
+    "hours": "평일 09:00~18:00 (점심시간 12:00~13:00 제외)",
+    "cost": "무료 (월평균임금 300만원 미만 국선노무사 무료 지원)",
+    "reservation": "방문 또는 온라인 구제신청 접수",
+    "infoUrl": "https://nlrc.go.kr/nlrc/main/main.do",
+    "sources": [
+      "https://nlrc.go.kr/nlrc/main/main.do"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "dismissal",
+      "equality",
+      "harassment"
+    ],
+    "point": {
+      "lat": 33.490897,
+      "lon": 126.525109,
+      "source": "https://www.openstreetmap.org/way/572268263",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "checked": "2026-12-24"
+    }
+  },
+  {
+    "public": true,
+    "id": "YL-910E0DBE0D5258",
+    "name": "제주특별자치도 노동권익센터",
+    "regions": [
+      "49"
+    ],
+    "district": "제주시",
+    "category": "지역 노동권익센터",
+    "orgType": "center",
+    "logo": "jejulabors.webp",
+    "channel": "consult",
+    "visit": "confirmed",
+    "address": "제주특별자치도 제주시 수목원길 9 제주특별자치도 노동자종합복지관 1층",
+    "phone": "064-753-5667",
+    "audience": "제주에서 일하는 노동자",
+    "topicText": "임금체불·부당해고·직장 내 괴롭힘·산업재해 무료 노무·법률·심리상담 및 권리구제 지원",
+    "hours": "평일 10:00~12:00, 14:00~17:00 (그 외 시간 사전 예약)",
+    "cost": "무료",
+    "reservation": "홈페이지·전화 사전 예약 권장",
+    "infoUrl": "https://www.jejulabors.org/",
+    "sources": [
+      "https://www.jejulabors.org/"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "wages",
+      "dismissal",
+      "harassment",
+      "injury"
+    ],
+    "point": {
+      "lat": 33.469718,
+      "lon": 126.486147,
+      "source": "https://www.openstreetmap.org/node/10694705163",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "checked": "2026-12-24"
+    }
+  },
+  {
+    "public": true,
+    "id": "LM-NLRC-00",
+    "name": "중앙노동위원회",
+    "regions": [
+      "50"
+    ],
+    "district": "세종시",
+    "category": "공공기관",
+    "orgType": "government",
+    "logo": "moel.webp",
+    "channel": "report",
+    "visit": "confirmed",
+    "address": "세종특별자치시 갈매로 477 정부세종청사 4동",
+    "phone": "044-202-8313",
+    "audience": "부당해고·부당노동행위·차별시정 재심 신청 노동자 (전국 공통)",
+    "topicText": "부당해고·부당노동행위·차별시정 재심 및 권리구제 국선노무사 지원 총괄",
+    "hours": "평일 09:00~18:00 (점심시간 12:00~13:00 제외)",
+    "cost": "무료 (월평균임금 300만원 미만 국선노무사 무료 지원)",
+    "reservation": "방문 또는 온라인(노동포털) 구제신청 접수",
+    "infoUrl": "https://nlrc.go.kr/nlrc/main/main.do",
+    "sources": [
+      "https://nlrc.go.kr/nlrc/main/main.do"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "dismissal",
+      "equality",
+      "harassment"
+    ],
+    "point": {
+      "lat": 36.5024115,
+      "lon": 127.2652382,
+      "source": "https://www.openstreetmap.org/node/4632408084",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "checked": "2026-12-24"
+    }
+  },
+  {
+    "public": true,
     "id": "YL-7570A9A20C4E5E",
     "name": "직업트라우마센터 · 경북북부",
     "regions": [
@@ -3262,12 +3867,13 @@
     "district": "구미시",
     "category": "산재·노동안전",
     "orgType": "health",
+    "logo": "kosha.webp",
     "channel": "consult",
     "visit": "confirmed",
     "address": "경북 구미시 여헌로 30 (미래로병원 4층)",
     "phone": "1588-6497",
     "audience": "중대재해 등 직·간접 경험자",
-    "topicText": "산업재해 트라우마 심리상담",
+    "topicText": "산업재해·중대재해·직장 내 괴롭힘 트라우마 심리상담 (대표 1588-6497)",
     "hours": "",
     "cost": "무료",
     "reservation": "",
@@ -3277,9 +3883,10 @@
       "https://portal.kosha.or.kr/business-apply-search/etc-biz/job-trauma/info",
       "https://www.kosha.or.kr/kosha/business/musculoskeletalPreventionData_A.do?articleNo=296429&attachNo=166964&mode=download"
     ],
-    "checked": "2026-12-20",
+    "checked": "2026-12-24",
     "topics": [
-      "injury"
+      "injury",
+      "harassment"
     ],
     "point": {
       "lat": 36.1041304,
@@ -3287,6 +3894,124 @@
       "source": "https://www.data.go.kr/data/15083033/fileData.do",
       "license": "이용허락범위 제한 없음 (소상공인시장진흥공단 상가(상권)정보, 2026-09-30)",
       "checked": "2026-12-20"
+    }
+  },
+  {
+    "public": true,
+    "id": "LM-CTR-CHEONAN",
+    "name": "천안시비정규직지원센터",
+    "regions": [
+      "44"
+    ],
+    "district": "천안시 서북구",
+    "category": "지역 노동인권·비정규직",
+    "orgType": "center",
+    "logo": "cheonan.webp",
+    "channel": "consult",
+    "visit": "confirmed",
+    "address": "충청남도 천안시 서북구 봉정로 347 천안시노동복지회관 2층",
+    "phone": "041-555-3119",
+    "audience": "천안 지역 비정규직·취약노동자",
+    "topicText": "임금체불·부당해고·직장 내 괴롭힘·산업재해 무료 노동법률상담 및 권리구제 지원",
+    "hours": "평일 운영 (방문 전 전화 확인)",
+    "cost": "무료",
+    "reservation": "방문 또는 전화 상담",
+    "infoUrl": "https://www.cabnet.kr/",
+    "sources": [
+      "https://www.cabnet.kr/"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "wages",
+      "dismissal",
+      "harassment",
+      "injury"
+    ],
+    "point": {
+      "lat": 36.8329394,
+      "lon": 127.1451424,
+      "source": "https://www.openstreetmap.org/way/797215365",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "checked": "2026-12-24"
+    }
+  },
+  {
+    "public": true,
+    "id": "LM-NLRC-44",
+    "name": "충남지방노동위원회",
+    "regions": [
+      "30",
+      "50",
+      "44"
+    ],
+    "pinRegion": "30",
+    "district": "서구",
+    "category": "공공기관",
+    "orgType": "government",
+    "logo": "moel.webp",
+    "channel": "report",
+    "visit": "confirmed",
+    "address": "대전광역시 서구 청사로 189 정부대전청사 2동 12층",
+    "phone": "042-520-8090",
+    "audience": "대전·세종·충남 소재 사업장 노동자",
+    "topicText": "부당해고·부당노동행위·차별시정 구제신청 및 국선노무사 무료 지원",
+    "hours": "평일 09:00~18:00 (점심시간 12:00~13:00 제외)",
+    "cost": "무료 (월평균임금 300만원 미만 국선노무사 무료 지원)",
+    "reservation": "방문 또는 온라인 구제신청 접수",
+    "infoUrl": "https://nlrc.go.kr/nlrc/main/main.do",
+    "sources": [
+      "https://nlrc.go.kr/nlrc/main/main.do"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "dismissal",
+      "equality",
+      "harassment"
+    ],
+    "point": {
+      "lat": 36.3608866,
+      "lon": 127.385364,
+      "source": "https://www.openstreetmap.org/way/180240574",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "checked": "2026-12-24"
+    }
+  },
+  {
+    "public": true,
+    "id": "LM-NLRC-43",
+    "name": "충북지방노동위원회",
+    "regions": [
+      "43"
+    ],
+    "district": "청주시 서원구",
+    "category": "공공기관",
+    "orgType": "government",
+    "logo": "moel.webp",
+    "channel": "report",
+    "visit": "confirmed",
+    "address": "충청북도 청주시 서원구 1순환로 1047 청주지방합동청사 5층",
+    "phone": "043-299-1260",
+    "audience": "충북 소재 사업장 노동자",
+    "topicText": "부당해고·부당노동행위·차별시정 구제신청 및 국선노무사 무료 지원",
+    "hours": "평일 09:00~18:00 (점심시간 12:00~13:00 제외)",
+    "cost": "무료 (월평균임금 300만원 미만 국선노무사 무료 지원)",
+    "reservation": "방문 또는 온라인 구제신청 접수",
+    "infoUrl": "https://nlrc.go.kr/nlrc/main/main.do",
+    "sources": [
+      "https://nlrc.go.kr/nlrc/main/main.do"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "dismissal",
+      "equality",
+      "harassment"
+    ],
+    "point": {
+      "lat": 36.606902,
+      "lon": 127.4831555,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음 (소상공인시장진흥공단 상가(상권)정보, 2026-09-30)",
+      "checked": "2026-12-24"
     }
   },
   {
@@ -3833,7 +4558,7 @@
     "address": "경기도 수원시 영통구 덕영대로1556번길16 (디지털엠파이어빌딩C동2층)",
     "phone": "1577-6497",
     "audience": "50인 미만 사업장 노동자 등 / 중대재해 등 직·간접 경험자",
-    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 트라우마 심리상담",
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
     "hours": "",
     "cost": "무료",
     "reservation": "",
@@ -3843,9 +4568,10 @@
       "https://portal.kosha.or.kr/business-apply-search/etc-biz/job-trauma/info",
       "https://www.kosha.or.kr/kosha/business/musculoskeletalPreventionData_A.do?articleNo=296429&attachNo=166964&mode=download"
     ],
-    "checked": "2026-12-20",
+    "checked": "2026-12-24",
     "topics": [
-      "injury"
+      "injury",
+      "harassment"
     ]
   },
   {
@@ -3864,7 +4590,7 @@
     "address": "경남 창원시 성산구 완암로50 (창원SK테크노파크 테크동11 층)",
     "phone": "1577-6497",
     "audience": "50인 미만 사업장 노동자 등 / 중대재해 등 직·간접 경험자",
-    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 트라우마 심리상담",
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
     "hours": "",
     "cost": "무료",
     "reservation": "",
@@ -3874,9 +4600,10 @@
       "https://portal.kosha.or.kr/business-apply-search/etc-biz/job-trauma/info",
       "https://www.kosha.or.kr/kosha/business/musculoskeletalPreventionData_A.do?articleNo=296429&attachNo=166964&mode=download"
     ],
-    "checked": "2026-12-20",
+    "checked": "2026-12-24",
     "topics": [
-      "injury"
+      "injury",
+      "harassment"
     ]
   },
   {
@@ -3957,7 +4684,7 @@
     "address": "경기도 부천시 오정구 삼작로22 (부천테크노파크1단지관리동3층)",
     "phone": "1577-6497",
     "audience": "50인 미만 사업장 노동자 등 / 중대재해 등 직·간접 경험자",
-    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 트라우마 심리상담",
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
     "hours": "",
     "cost": "무료",
     "reservation": "",
@@ -3967,9 +4694,10 @@
       "https://portal.kosha.or.kr/business-apply-search/etc-biz/job-trauma/info",
       "https://www.kosha.or.kr/kosha/business/musculoskeletalPreventionData_A.do?articleNo=296429&attachNo=166964&mode=download"
     ],
-    "checked": "2026-12-20",
+    "checked": "2026-12-24",
     "topics": [
-      "injury"
+      "injury",
+      "harassment"
     ]
   },
   {
@@ -3988,7 +4716,7 @@
     "address": "서울특별시 강서구 양천로583 (우림블루나인A동14층)",
     "phone": "1577-6497",
     "audience": "50인 미만 사업장 노동자 등 / 중대재해 등 직·간접 경험자",
-    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 트라우마 심리상담",
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
     "hours": "",
     "cost": "무료",
     "reservation": "",
@@ -3998,9 +4726,10 @@
       "https://portal.kosha.or.kr/business-apply-search/etc-biz/job-trauma/info",
       "https://www.kosha.or.kr/kosha/business/musculoskeletalPreventionData_A.do?articleNo=296429&attachNo=166964&mode=download"
     ],
-    "checked": "2026-12-20",
+    "checked": "2026-12-24",
     "topics": [
-      "injury"
+      "injury",
+      "harassment"
     ]
   },
   {
@@ -4112,7 +4841,7 @@
     "address": "울산광역시 울주군 온산읍 덕남로90",
     "phone": "1577-6497",
     "audience": "50인 미만 사업장 노동자 등 / 중대재해 등 직·간접 경험자",
-    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 트라우마 심리상담",
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
     "hours": "",
     "cost": "무료",
     "reservation": "",
@@ -4122,9 +4851,10 @@
       "https://portal.kosha.or.kr/business-apply-search/etc-biz/job-trauma/info",
       "https://www.kosha.or.kr/kosha/business/musculoskeletalPreventionData_A.do?articleNo=296429&attachNo=166964&mode=download"
     ],
-    "checked": "2026-12-20",
+    "checked": "2026-12-24",
     "topics": [
-      "injury"
+      "injury",
+      "harassment"
     ]
   },
   {
@@ -4174,7 +4904,7 @@
     "address": "전라남도 영암군 삼호읍 나불로163 (리팩토리대불 관리동2층)",
     "phone": "1577-6497",
     "audience": "50인 미만 사업장 노동자 등 / 중대재해 등 직·간접 경험자",
-    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 트라우마 심리상담",
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
     "hours": "",
     "cost": "무료",
     "reservation": "",
@@ -4184,9 +4914,10 @@
       "https://portal.kosha.or.kr/business-apply-search/etc-biz/job-trauma/info",
       "https://www.kosha.or.kr/kosha/business/musculoskeletalPreventionData_A.do?articleNo=296429&attachNo=166964&mode=download"
     ],
-    "checked": "2026-12-20",
+    "checked": "2026-12-24",
     "topics": [
-      "injury"
+      "injury",
+      "harassment"
     ]
   },
   {
@@ -4236,7 +4967,7 @@
     "address": "충청북도 청주시 청원구 오창읍 양청송대길 10 청주미래누리터 5층",
     "phone": "1577-6497",
     "audience": "50인 미만 사업장 노동자 등 / 중대재해 등 직·간접 경험자",
-    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 트라우마 심리상담",
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
     "hours": "",
     "cost": "무료",
     "reservation": "",
@@ -4247,9 +4978,10 @@
       "https://portal.kosha.or.kr/business-apply-search/etc-biz/job-trauma/info",
       "https://www.kosha.or.kr/kosha/business/musculoskeletalPreventionData_A.do?articleNo=296429&attachNo=166964&mode=download"
     ],
-    "checked": "2026-12-21",
+    "checked": "2026-12-24",
     "topics": [
-      "injury"
+      "injury",
+      "harassment"
     ]
   },
   {
@@ -4470,6 +5202,37 @@
   },
   {
     "public": true,
+    "id": "LM-NLRC-42",
+    "name": "강원지방노동위원회",
+    "regions": [
+      "42"
+    ],
+    "district": "춘천시",
+    "category": "공공기관",
+    "orgType": "government",
+    "logo": "moel.webp",
+    "channel": "report",
+    "visit": "check",
+    "address": "",
+    "phone": "033-269-3404",
+    "audience": "강원 소재 사업장 노동자",
+    "topicText": "부당해고·부당노동행위·차별시정 구제신청 및 국선노무사 무료 지원",
+    "hours": "평일 09:00~18:00 (점심시간 12:00~13:00 제외)",
+    "cost": "무료 (월평균임금 300만원 미만 국선노무사 무료 지원)",
+    "reservation": "방문 또는 온라인 구제신청 접수",
+    "infoUrl": "https://nlrc.go.kr/nlrc/main/main.do",
+    "sources": [
+      "https://nlrc.go.kr/nlrc/main/main.do"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "dismissal",
+      "equality",
+      "harassment"
+    ]
+  },
+  {
+    "public": true,
     "id": "YL-F70994E3BEE85E",
     "name": "강원특별자치도교육청 · 직업계고 현장실습 부당대우 신고창구",
     "regions": [
@@ -4527,6 +5290,68 @@
     "topics": [
       "injury",
       "youth"
+    ]
+  },
+  {
+    "public": true,
+    "id": "LM-NLRC-41",
+    "name": "경기지방노동위원회",
+    "regions": [
+      "41"
+    ],
+    "district": "수원시 영통구",
+    "category": "공공기관",
+    "orgType": "government",
+    "logo": "moel.webp",
+    "channel": "report",
+    "visit": "check",
+    "address": "",
+    "phone": "031-259-5001",
+    "audience": "경기 소재 사업장 노동자",
+    "topicText": "부당해고·부당노동행위·차별시정 구제신청 및 국선노무사 무료 지원",
+    "hours": "평일 09:00~18:00 (점심시간 12:00~13:00 제외)",
+    "cost": "무료 (월평균임금 300만원 미만 국선노무사 무료 지원)",
+    "reservation": "방문 또는 온라인 구제신청 접수",
+    "infoUrl": "https://nlrc.go.kr/nlrc/main/main.do",
+    "sources": [
+      "https://nlrc.go.kr/nlrc/main/main.do"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "dismissal",
+      "equality",
+      "harassment"
+    ]
+  },
+  {
+    "public": true,
+    "id": "LM-NLRC-48",
+    "name": "경남지방노동위원회",
+    "regions": [
+      "48"
+    ],
+    "district": "창원시 의창구",
+    "category": "공공기관",
+    "orgType": "government",
+    "logo": "moel.webp",
+    "channel": "report",
+    "visit": "check",
+    "address": "",
+    "phone": "055-239-8020",
+    "audience": "경남 소재 사업장 노동자",
+    "topicText": "부당해고·부당노동행위·차별시정 구제신청 및 국선노무사 무료 지원",
+    "hours": "평일 09:00~18:00 (점심시간 12:00~13:00 제외)",
+    "cost": "무료 (월평균임금 300만원 미만 국선노무사 무료 지원)",
+    "reservation": "방문 또는 온라인 구제신청 접수",
+    "infoUrl": "https://nlrc.go.kr/nlrc/main/main.do",
+    "sources": [
+      "https://nlrc.go.kr/nlrc/main/main.do"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "dismissal",
+      "equality",
+      "harassment"
     ]
   },
   {
@@ -4720,6 +5545,7 @@
     "district": "",
     "category": "청소년·청년",
     "orgType": "government",
+    "logo": "edu-gen.webp",
     "channel": "report",
     "visit": "check",
     "address": "",
@@ -4749,6 +5575,7 @@
     "district": "광산구",
     "category": "지역 노동인권·비정규직",
     "orgType": "center",
+    "logo": "gjlabor.webp",
     "channel": "consult",
     "visit": "check",
     "address": "",
@@ -4758,11 +5585,12 @@
     "hours": "",
     "cost": "",
     "reservation": "",
-    "infoUrl": "https://pf.kakao.com/_dxnxlWV",
+    "infoUrl": "https://gjlabor.org/",
     "sources": [
+      "https://gjlabor.org/",
       "https://pf.kakao.com/_dxnxlWV"
     ],
-    "checked": "2026-12-20",
+    "checked": "2026-12-24",
     "topics": [
       "youth"
     ]
@@ -4828,6 +5656,105 @@
   },
   {
     "public": true,
+    "id": "LM-NHRC-42",
+    "name": "국가인권위원회 · 강원인권사무소",
+    "regions": [
+      "42"
+    ],
+    "district": "원주시",
+    "category": "공공기관",
+    "orgType": "government",
+    "logo": "nhrc.webp",
+    "channel": "report",
+    "visit": "check",
+    "address": "",
+    "phone": "033-813-9940",
+    "audience": "강원 지역 차별·성희롱·이주노동 인권침해 피해자",
+    "topicText": "강원 직장 내 차별·성희롱·이주노동자 인권침해 상담 및 진정 접수",
+    "hours": "평일 09:00~18:00 (점심시간 12:00~13:00 제외)",
+    "cost": "무료",
+    "reservation": "방문·전화(1331)·온라인 진정 접수",
+    "infoUrl": "https://www.humanrights.go.kr/",
+    "sources": [
+      "https://www.humanrights.go.kr/"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "equality",
+      "harassment",
+      "migrant"
+    ]
+  },
+  {
+    "public": true,
+    "id": "LM-NHRC-27",
+    "name": "국가인권위원회 · 대구인권사무소",
+    "regions": [
+      "27",
+      "47"
+    ],
+    "pinRegion": "27",
+    "district": "중구",
+    "category": "공공기관",
+    "orgType": "government",
+    "logo": "nhrc.webp",
+    "channel": "report",
+    "visit": "check",
+    "address": "",
+    "phone": "053-212-7006",
+    "audience": "대구·경북 지역 차별·성희롱·이주노동 인권침해 피해자",
+    "topicText": "대구·경북 직장 내 차별·성희롱·이주노동자 인권침해 상담 및 진정 접수",
+    "hours": "평일 09:00~18:00 (점심시간 12:00~13:00 제외)",
+    "cost": "무료",
+    "reservation": "방문·전화(1331)·온라인 진정 접수",
+    "infoUrl": "https://www.humanrights.go.kr/",
+    "sources": [
+      "https://www.humanrights.go.kr/"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "equality",
+      "harassment",
+      "migrant"
+    ]
+  },
+  {
+    "public": true,
+    "id": "LM-NHRC-30",
+    "name": "국가인권위원회 · 대전인권사무소",
+    "regions": [
+      "30",
+      "50",
+      "44",
+      "43"
+    ],
+    "pinRegion": "30",
+    "district": "중구",
+    "category": "공공기관",
+    "orgType": "government",
+    "logo": "nhrc.webp",
+    "channel": "report",
+    "visit": "check",
+    "address": "",
+    "phone": "042-472-6822",
+    "audience": "대전·세종·충남·충북 지역 차별·성희롱·이주노동 인권침해 피해자",
+    "topicText": "대전·세종·충청 직장 내 차별·성희롱·이주노동자 인권침해 상담 및 진정 접수",
+    "hours": "평일 09:00~18:00 (점심시간 12:00~13:00 제외)",
+    "cost": "무료",
+    "reservation": "방문·전화(1331)·온라인 진정 접수",
+    "infoUrl": "https://www.humanrights.go.kr/",
+    "sources": [
+      "https://www.humanrights.go.kr/"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "equality",
+      "harassment",
+      "migrant"
+    ]
+  },
+  {
+    "public": true,
     "id": "YL-2DA5028010FE5C",
     "name": "군산시노동권익센터",
     "regions": [
@@ -4858,6 +5785,34 @@
   },
   {
     "public": true,
+    "id": "LM-COMWEL-00",
+    "name": "근로복지공단 (산재·대지급금 상담센터)",
+    "regions": [],
+    "district": "",
+    "category": "공공기관",
+    "orgType": "government",
+    "logo": "comwel.webp",
+    "channel": "consult",
+    "visit": "check",
+    "address": "",
+    "phone": "1588-0075",
+    "audience": "산재 피해 노동자·체불임금 대지급금 신청 노동자 (전국)",
+    "topicText": "산재보험 요양·보상·직업병·업무상질병판정·재활 및 체불임금 대지급금(간이대지급금) 공식 상담·접수",
+    "hours": "평일 09:00~18:00",
+    "cost": "무료 (1588-0075 유료 통화)",
+    "reservation": "전화·온라인 또는 관할 지사 방문 접수",
+    "infoUrl": "https://www.comwel.or.kr/comwel/index.jsp",
+    "sources": [
+      "https://www.comwel.or.kr/comwel/index.jsp"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "injury",
+      "wages"
+    ]
+  },
+  {
+    "public": true,
     "id": "YL-C29EC85360CE55",
     "name": "근로자건강센터 · 경기북부",
     "regions": [
@@ -4872,7 +5827,7 @@
     "address": "",
     "phone": "1577-6497",
     "audience": "50인 미만 사업장 노동자 등 / 중대재해 등 직·간접 경험자",
-    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 트라우마 심리상담",
+    "topicText": "작업환경·직무스트레스·근골격계·뇌심혈관질환 등 직업건강 상담 / 산업재해 · 직업트라우마센터 병설(중대재해·직장 내 괴롭힘 트라우마 심리상담, 대표 1588-6497)",
     "hours": "",
     "cost": "무료",
     "reservation": "",
@@ -4883,9 +5838,10 @@
       "https://www.kosha.or.kr/kosha/business/musculoskeletalPreventionData_A.do?articleNo=296429&attachNo=166964&mode=download",
       "https://gpwhc.or.kr/page?name=centers"
     ],
-    "checked": "2026-12-20",
+    "checked": "2026-12-24",
     "topics": [
-      "injury"
+      "injury",
+      "harassment"
     ]
   },
   {
@@ -5098,6 +6054,35 @@
   },
   {
     "public": true,
+    "id": "LM-KLAC-00",
+    "name": "대한법률구조공단 (체불임금 무료법률구조)",
+    "regions": [],
+    "district": "",
+    "category": "공공기관",
+    "orgType": "government",
+    "logo": "klac.webp",
+    "channel": "consult",
+    "visit": "check",
+    "address": "",
+    "phone": "132",
+    "audience": "최종 3개월 월평균임금 400만원 미만 체불근로자 (외국인 포함)",
+    "topicText": "체불임금 무료 민사소송 대리·보전처분·법률상담 (전국 18개 지부·출장소 연계)",
+    "hours": "평일 09:00~18:00 (132 전화·온라인·지부 방문예약)",
+    "cost": "무료 (요건 충족 시 소송비용·변호사보수 전액 지원)",
+    "reservation": "홈페이지·132 전화로 지부 방문상담 예약",
+    "infoUrl": "https://www.klac.or.kr/",
+    "sources": [
+      "https://www.klac.or.kr/"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "wages",
+      "dismissal",
+      "migrant"
+    ]
+  },
+  {
+    "public": true,
     "id": "YL-6A1EECF2E97654",
     "name": "동부외국인주민센터",
     "regions": [
@@ -5258,6 +6243,7 @@
     "district": "",
     "category": "청소년·청년",
     "orgType": "government",
+    "logo": "edu-sen.webp",
     "channel": "report",
     "visit": "check",
     "address": "",
@@ -5365,6 +6351,35 @@
     "topics": [
       "wages",
       "equality"
+    ]
+  },
+  {
+    "public": true,
+    "id": "LM-KOSHA-00",
+    "name": "안전보건공단 (산재예방·직업트라우마센터 안내)",
+    "regions": [],
+    "district": "",
+    "category": "산재·노동안전",
+    "orgType": "health",
+    "logo": "kosha.webp",
+    "channel": "consult",
+    "visit": "check",
+    "address": "",
+    "phone": "1644-4544",
+    "audience": "산재 예방·작업환경·직업트라우마 심리상담이 필요한 노동자 (전국)",
+    "topicText": "산재예방·직무스트레스·작업환경 상담(1644-4544) 및 전국 직업트라우마센터(1588-6497) 통합 안내",
+    "hours": "평일 09:00~18:00",
+    "cost": "무료 (대표번호 유료 통화)",
+    "reservation": "전화·온라인 문의 및 지역 근로자건강센터 연계",
+    "infoUrl": "https://www.kosha.or.kr/",
+    "sources": [
+      "https://www.kosha.or.kr/",
+      "https://portal.kosha.or.kr/business-apply-search/etc-biz/job-trauma/info"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "injury",
+      "harassment"
     ]
   },
   {
@@ -5486,6 +6501,69 @@
   },
   {
     "public": true,
+    "id": "LM-NLRC-31",
+    "name": "울산지방노동위원회",
+    "regions": [
+      "31"
+    ],
+    "district": "남구",
+    "category": "공공기관",
+    "orgType": "government",
+    "logo": "moel.webp",
+    "channel": "report",
+    "visit": "check",
+    "address": "",
+    "phone": "052-208-0001",
+    "audience": "울산 소재 사업장 노동자",
+    "topicText": "부당해고·부당노동행위·차별시정 구제신청 및 국선노무사 무료 지원",
+    "hours": "평일 09:00~18:00 (점심시간 12:00~13:00 제외)",
+    "cost": "무료 (월평균임금 300만원 미만 국선노무사 무료 지원)",
+    "reservation": "방문 또는 온라인 구제신청 접수",
+    "infoUrl": "https://nlrc.go.kr/nlrc/main/main.do",
+    "sources": [
+      "https://nlrc.go.kr/nlrc/main/main.do"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "dismissal",
+      "equality",
+      "harassment"
+    ]
+  },
+  {
+    "public": true,
+    "id": "HB-260000-20",
+    "name": "이천시비정규직노동자지원센터",
+    "regions": [
+      "41"
+    ],
+    "district": "이천시",
+    "category": "지역 노동인권·비정규직",
+    "orgType": "center",
+    "logo": "icheon.webp",
+    "channel": "consult",
+    "visit": "check",
+    "address": "",
+    "phone": "031-644-2288",
+    "audience": "이천 지역 비정규직·이동노동자·취약노동자",
+    "topicText": "임금체불·부당해고·직장 내 괴롭힘·산업재해 무료 노무상담 및 이동노동자 지원",
+    "hours": "평일 운영 (방문 전 전화 확인)",
+    "cost": "무료",
+    "reservation": "전화 상담 또는 사전 예약 방문",
+    "infoUrl": "",
+    "sources": [
+      "https://www.gg.go.kr/nodong"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "wages",
+      "dismissal",
+      "harassment",
+      "injury"
+    ]
+  },
+  {
+    "public": true,
     "id": "YL-3F9A1898D54F58",
     "name": "인천광역시교육청 · 직업계고 현장실습 부당대우 신고창구",
     "regions": [
@@ -5584,6 +6662,7 @@
     "district": "",
     "category": "청소년·청년",
     "orgType": "government",
+    "logo": "edu-jne.webp",
     "channel": "report",
     "visit": "check",
     "address": "",
@@ -5670,6 +6749,7 @@
     "district": "",
     "category": "청소년·청년",
     "orgType": "government",
+    "logo": "edu-jbe.webp",
     "channel": "report",
     "visit": "check",
     "address": "",
@@ -5719,7 +6799,8 @@
     "topics": [
       "wages",
       "injury",
-      "dismissal"
+      "dismissal",
+      "migrant"
     ]
   },
   {
@@ -6238,6 +7319,26 @@
   },
   {
     "public": true,
+    "id": "HB-260000-61",
+    "name": "강서양천민중의집",
+    "regions": [
+      "11"
+    ],
+    "category": "노동인권단체",
+    "orgType": "civic",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "",
+    "infoUrl": "https://together.kakao.com/fundraisings/teams/5556",
+    "sources": [
+      "https://together.kakao.com/fundraisings/teams/5556"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
     "id": "YL-046DCEA3705252",
     "name": "거제시 비정규직노동자지원센터",
     "regions": [
@@ -6318,6 +7419,26 @@
   },
   {
     "public": true,
+    "id": "HB-260000-5",
+    "name": "경기북부노동인권센터",
+    "regions": [
+      "41"
+    ],
+    "category": "노동인권단체",
+    "orgType": "civic",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "",
+    "infoUrl": "https://gggongik.or.kr/files/9cf0253701de013f30d979476b7a21ff.pdf#page=1",
+    "sources": [
+      "https://gggongik.or.kr/files/9cf0253701de013f30d979476b7a21ff.pdf#page=1"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
     "id": "YL-990EF4DD5D9358",
     "name": "경남비정규직노동자지원 동부권역센터",
     "regions": [
@@ -6392,6 +7513,67 @@
       "https://nodong.org/consult_info"
     ],
     "checked": "2026-12-20",
+    "topics": []
+  },
+  {
+    "public": true,
+    "id": "HB-260000-2",
+    "name": "고양시노동권익센터",
+    "regions": [
+      "41"
+    ],
+    "category": "노동인권단체",
+    "orgType": "center",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "031-968-7656",
+    "infoUrl": "https://www.goyang.go.kr/ilswgu/user/bbs/BD_selectBbs.do?q_bbsCode=1030&q_bbscttSn=20260210142731993",
+    "sources": [
+      "https://www.goyang.go.kr/ilswgu/user/bbs/BD_selectBbs.do?q_bbsCode=1030&q_bbscttSn=20260210142731993"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
+    "id": "HB-260000-3",
+    "name": "고양시여성노동자복지센터",
+    "regions": [
+      "41"
+    ],
+    "category": "노동인권단체",
+    "orgType": "target",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "031-919-4115",
+    "infoUrl": "https://www.gg.go.kr/contents/contents.do?ciIdx=499&menuId=1867",
+    "sources": [
+      "https://www.gg.go.kr/contents/contents.do?ciIdx=499&menuId=1867"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
+    "id": "HB-260000-4",
+    "name": "공감직업환경의학센터",
+    "regions": [
+      "41"
+    ],
+    "category": "노동인권단체",
+    "orgType": "health",
+    "logo": "gonggam.webp",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "",
+    "infoUrl": "https://www.gong-gam.net/page/sub5_3",
+    "sources": [
+      "https://www.gong-gam.net/page/sub5_3"
+    ],
+    "checked": "2026-12-21",
     "topics": []
   },
   {
@@ -8112,6 +9294,26 @@
   },
   {
     "public": true,
+    "id": "HB-260000-63",
+    "name": "사단법인 희망씨",
+    "regions": [
+      "11"
+    ],
+    "category": "노동인권단체",
+    "orgType": "civic",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "02-2236-1105",
+    "infoUrl": "https://cmsagree3.npas.co.kr/pg/ftdQJYUoyMVR",
+    "sources": [
+      "https://cmsagree3.npas.co.kr/pg/ftdQJYUoyMVR"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
     "id": "YL-068A39A8AA7256",
     "name": "사천시 비정규직근로자지원센터",
     "regions": [
@@ -8218,6 +9420,47 @@
   },
   {
     "public": true,
+    "id": "HB-260000-98",
+    "name": "서울노동권익센터 영등포 사무소",
+    "regions": [
+      "11"
+    ],
+    "category": "노동인권단체",
+    "orgType": "center",
+    "logo": "seoullabor.webp",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "02-6925-4349",
+    "infoUrl": "https://www.labors.or.kr/content/02center/05_01.php",
+    "sources": [
+      "https://www.labors.or.kr/content/02center/05_01.php"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
+    "id": "HB-260000-56",
+    "name": "서울동부비정규노동센터",
+    "regions": [
+      "11"
+    ],
+    "category": "노동인권단체",
+    "orgType": "civic",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "02-463-2475",
+    "infoUrl": "https://www.sdlabor.or.kr/page/sub01",
+    "sources": [
+      "https://www.sdlabor.or.kr/page/sub01"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
     "id": "YL-DA8825C7CF0753",
     "name": "성동근로자복지센터",
     "regions": [
@@ -8273,6 +9516,87 @@
   },
   {
     "public": true,
+    "id": "HB-260000-9",
+    "name": "수원시비정규직노동자복지센터",
+    "regions": [
+      "41"
+    ],
+    "category": "노동인권단체",
+    "orgType": "center",
+    "logo": "swbjk.webp",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "031-548-1888",
+    "infoUrl": "https://www.swbjk.kr/",
+    "sources": [
+      "https://www.swbjk.kr/"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
+    "id": "HB-260000-10",
+    "name": "수원시여성노동자복지센터",
+    "regions": [
+      "41"
+    ],
+    "category": "노동인권단체",
+    "orgType": "target",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "031-246-2070",
+    "infoUrl": "https://www.suwon.go.kr/web/board/BD_board.view.do?bbsCd=1153&seq=20260209171735942",
+    "sources": [
+      "https://www.suwon.go.kr/web/board/BD_board.view.do?bbsCd=1153&seq=20260209171735942"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
+    "id": "HB-260000-11",
+    "name": "시화노동정책연구소",
+    "regions": [
+      "41"
+    ],
+    "category": "노동인권단체",
+    "orgType": "civic",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "",
+    "infoUrl": "https://www.shsdgs.or.kr/community/view?board_article_id=440&listLink=%2Fcommunity%2Fnews",
+    "sources": [
+      "https://www.shsdgs.or.kr/community/view?board_article_id=440&listLink=%2Fcommunity%2Fnews"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
+    "id": "HB-260000-13",
+    "name": "시흥시노동자지원센터",
+    "regions": [
+      "41"
+    ],
+    "category": "노동인권단체",
+    "orgType": "center",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "",
+    "infoUrl": "https://www.siheung.go.kr/economy/contents.do?mId=0215000000",
+    "sources": [
+      "https://www.siheung.go.kr/economy/contents.do?mId=0215000000"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
     "id": "YL-D6ED18AD4DD859",
     "name": "아산 비정규직지원센터",
     "regions": [
@@ -8322,6 +9646,26 @@
       "https://www.ansan.go.kr/www/common/cntnts/selectContents.do?cntnts_id=www01616"
     ],
     "checked": "2026-12-20",
+    "topics": []
+  },
+  {
+    "public": true,
+    "id": "HB-260000-15",
+    "name": "안산시여성노동자복지센터",
+    "regions": [
+      "41"
+    ],
+    "category": "노동인권단체",
+    "orgType": "target",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "031-495-6844",
+    "infoUrl": "https://www.gg.go.kr/contents/contents.do?ciIdx=499&menuId=1867",
+    "sources": [
+      "https://www.gg.go.kr/contents/contents.do?ciIdx=499&menuId=1867"
+    ],
+    "checked": "2026-12-21",
     "topics": []
   },
   {
@@ -8404,6 +9748,27 @@
   },
   {
     "public": true,
+    "id": "HB-260000-17",
+    "name": "여주시노동권익센터",
+    "regions": [
+      "41"
+    ],
+    "category": "노동인권단체",
+    "orgType": "center",
+    "logo": "yjlcc.webp",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "031-886-2119",
+    "infoUrl": "https://yjlcc.kr/",
+    "sources": [
+      "https://yjlcc.kr/"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
     "id": "YL-9FE33B3F62465D",
     "name": "영등포구 노동자종합지원센터",
     "regions": [
@@ -8458,6 +9823,26 @@
     "phoneLabel": "심리상담",
     "representativePhone": "02-2199-7220",
     "laborConsultPhone": "02-2199-7227"
+  },
+  {
+    "public": true,
+    "id": "HB-260000-60",
+    "name": "우리동네노동권찾기",
+    "regions": [
+      "11"
+    ],
+    "category": "노동인권단체",
+    "orgType": "civic",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "02-6081-1700",
+    "infoUrl": "https://udong.org/",
+    "sources": [
+      "https://udong.org/"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
   },
   {
     "public": true,
@@ -8540,6 +9925,26 @@
   },
   {
     "public": true,
+    "id": "YL-A1558B5A508C52",
+    "name": "음성노동인권센터",
+    "regions": [
+      "43"
+    ],
+    "category": "노동인권단체",
+    "orgType": "civic",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "",
+    "sources": [
+      "https://xn--9m1by6x7ve.kr/article/3507",
+      "https://xn--9m1by6x7ve.kr/article/3486"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
     "id": "YL-1DE912BB0D575C",
     "name": "전주시비정규직노동자지원센터",
     "regions": [
@@ -8563,6 +9968,47 @@
       "https://jbwork.kr/"
     ],
     "checked": "2026-12-20",
+    "topics": []
+  },
+  {
+    "public": true,
+    "id": "HB-240306-59",
+    "name": "전태일재단",
+    "regions": [
+      "11"
+    ],
+    "category": "노동인권단체",
+    "orgType": "civic",
+    "logo": "chuntaeil.webp",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "02-3672-4138",
+    "infoUrl": "https://chuntaeil.org/content/about_06",
+    "sources": [
+      "https://chuntaeil.org/content/about_06"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
+    "id": "HB-260000-29",
+    "name": "정읍시비정규직노동자지원센터",
+    "regions": [
+      "45"
+    ],
+    "category": "노동인권단체",
+    "orgType": "center",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "063-533-2700",
+    "infoUrl": "https://iamworker.kr/theway",
+    "sources": [
+      "https://iamworker.kr/theway"
+    ],
+    "checked": "2026-12-21",
     "topics": []
   },
   {
@@ -8594,6 +10040,26 @@
   },
   {
     "public": true,
+    "id": "HB-260000-54",
+    "name": "차별없는노동사회네트워크",
+    "regions": [
+      "45"
+    ],
+    "category": "노동인권단체",
+    "orgType": "civic",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "",
+    "infoUrl": "https://www.labornet.kr/",
+    "sources": [
+      "https://www.labornet.kr/"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
     "id": "YL-F2B93E2A068F53",
     "name": "창원시 비정규직노동자지원센터",
     "regions": [
@@ -8620,6 +10086,27 @@
   },
   {
     "public": true,
+    "id": "HB-260000-64",
+    "name": "청년노동자인권센터",
+    "regions": [
+      "11"
+    ],
+    "category": "노동인권단체",
+    "orgType": "civic",
+    "logo": "younglabor.webp",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "",
+    "infoUrl": "https://younglabor.kr/",
+    "sources": [
+      "https://younglabor.kr/about"
+    ],
+    "checked": "2026-12-21",
+    "topics": []
+  },
+  {
+    "public": true,
     "id": "YL-9E02EC27364E55",
     "name": "충북 호죽 노동인권센터",
     "regions": [
@@ -8642,6 +10129,26 @@
       "https://nodong.org/consult_info"
     ],
     "checked": "2026-12-20",
+    "topics": []
+  },
+  {
+    "public": true,
+    "id": "HB-260000-22",
+    "name": "파주시 노동권익센터",
+    "regions": [
+      "41"
+    ],
+    "category": "노동인권단체",
+    "orgType": "center",
+    "channel": "office",
+    "visit": "check",
+    "address": "",
+    "phone": "031-946-7945",
+    "infoUrl": "https://www.paju.go.kr/user/plan_news/board/BD_board.view.do?bbsCd=2001&q_ctgCd=1012&seq=20250421094349045",
+    "sources": [
+      "https://www.paju.go.kr/user/plan_news/board/BD_board.view.do?bbsCd=2001&q_ctgCd=1012&seq=20250421094349045"
+    ],
+    "checked": "2026-12-21",
     "topics": []
   },
   {
@@ -8999,309 +10506,6 @@
   },
   {
     "public": true,
-    "id": "HB-260000-2",
-    "name": "고양시노동권익센터",
-    "regions": [
-      "41"
-    ],
-    "category": "노동인권단체",
-    "orgType": "center",
-    "channel": "office",
-    "visit": "check",
-    "address": "",
-    "phone": "031-968-7656",
-    "infoUrl": "https://www.goyang.go.kr/ilswgu/user/bbs/BD_selectBbs.do?q_bbsCode=1030&q_bbscttSn=20260210142731993",
-    "sources": [
-      "https://www.goyang.go.kr/ilswgu/user/bbs/BD_selectBbs.do?q_bbsCode=1030&q_bbscttSn=20260210142731993"
-    ],
-    "checked": "2026-12-21",
-    "topics": []
-  },
-  {
-    "public": true,
-    "id": "HB-260000-3",
-    "name": "고양시여성노동자복지센터",
-    "regions": [
-      "41"
-    ],
-    "category": "노동인권단체",
-    "orgType": "target",
-    "channel": "office",
-    "visit": "check",
-    "address": "",
-    "phone": "031-919-4115",
-    "infoUrl": "https://www.gg.go.kr/contents/contents.do?ciIdx=499&menuId=1867",
-    "sources": [
-      "https://www.gg.go.kr/contents/contents.do?ciIdx=499&menuId=1867"
-    ],
-    "checked": "2026-12-21",
-    "topics": []
-  },
-  {
-    "public": true,
-    "id": "HB-260000-4",
-    "name": "공감직업환경의학센터",
-    "regions": [
-      "41"
-    ],
-    "category": "노동인권단체",
-    "orgType": "health",
-    "logo": "gonggam.webp",
-    "channel": "office",
-    "visit": "check",
-    "address": "",
-    "phone": "",
-    "infoUrl": "https://www.gong-gam.net/page/sub5_3",
-    "sources": [
-      "https://www.gong-gam.net/page/sub5_3"
-    ],
-    "checked": "2026-12-21",
-    "topics": []
-  },
-  {
-    "public": true,
-    "id": "HB-260000-5",
-    "name": "경기북부노동인권센터",
-    "regions": [
-      "41"
-    ],
-    "category": "노동인권단체",
-    "orgType": "civic",
-    "channel": "office",
-    "visit": "check",
-    "address": "",
-    "phone": "",
-    "infoUrl": "https://gggongik.or.kr/files/9cf0253701de013f30d979476b7a21ff.pdf#page=1",
-    "sources": [
-      "https://gggongik.or.kr/files/9cf0253701de013f30d979476b7a21ff.pdf#page=1"
-    ],
-    "checked": "2026-12-21",
-    "topics": []
-  },
-  {
-    "public": true,
-    "id": "HB-260000-9",
-    "name": "수원시비정규직노동자복지센터",
-    "regions": [
-      "41"
-    ],
-    "category": "노동인권단체",
-    "orgType": "center",
-    "logo": "swbjk.webp",
-    "channel": "office",
-    "visit": "check",
-    "address": "",
-    "phone": "031-548-1888",
-    "infoUrl": "https://www.swbjk.kr/",
-    "sources": [
-      "https://www.swbjk.kr/"
-    ],
-    "checked": "2026-12-21",
-    "topics": []
-  },
-  {
-    "public": true,
-    "id": "HB-260000-10",
-    "name": "수원시여성노동자복지센터",
-    "regions": [
-      "41"
-    ],
-    "category": "노동인권단체",
-    "orgType": "target",
-    "channel": "office",
-    "visit": "check",
-    "address": "",
-    "phone": "031-246-2070",
-    "infoUrl": "https://www.suwon.go.kr/web/board/BD_board.view.do?bbsCd=1153&seq=20260209171735942",
-    "sources": [
-      "https://www.suwon.go.kr/web/board/BD_board.view.do?bbsCd=1153&seq=20260209171735942"
-    ],
-    "checked": "2026-12-21",
-    "topics": []
-  },
-  {
-    "public": true,
-    "id": "HB-260000-11",
-    "name": "시화노동정책연구소",
-    "regions": [
-      "41"
-    ],
-    "category": "노동인권단체",
-    "orgType": "civic",
-    "channel": "office",
-    "visit": "check",
-    "address": "",
-    "phone": "",
-    "infoUrl": "https://www.shsdgs.or.kr/community/view?board_article_id=440&listLink=%2Fcommunity%2Fnews",
-    "sources": [
-      "https://www.shsdgs.or.kr/community/view?board_article_id=440&listLink=%2Fcommunity%2Fnews"
-    ],
-    "checked": "2026-12-21",
-    "topics": []
-  },
-  {
-    "public": true,
-    "id": "HB-260000-13",
-    "name": "시흥시노동자지원센터",
-    "regions": [
-      "41"
-    ],
-    "category": "노동인권단체",
-    "orgType": "center",
-    "channel": "office",
-    "visit": "check",
-    "address": "",
-    "phone": "",
-    "infoUrl": "https://www.siheung.go.kr/economy/contents.do?mId=0215000000",
-    "sources": [
-      "https://www.siheung.go.kr/economy/contents.do?mId=0215000000"
-    ],
-    "checked": "2026-12-21",
-    "topics": []
-  },
-  {
-    "public": true,
-    "id": "HB-260000-15",
-    "name": "안산시여성노동자복지센터",
-    "regions": [
-      "41"
-    ],
-    "category": "노동인권단체",
-    "orgType": "target",
-    "channel": "office",
-    "visit": "check",
-    "address": "",
-    "phone": "031-495-6844",
-    "infoUrl": "https://www.gg.go.kr/contents/contents.do?ciIdx=499&menuId=1867",
-    "sources": [
-      "https://www.gg.go.kr/contents/contents.do?ciIdx=499&menuId=1867"
-    ],
-    "checked": "2026-12-21",
-    "topics": []
-  },
-  {
-    "public": true,
-    "id": "HB-260000-17",
-    "name": "여주시노동권익센터",
-    "regions": [
-      "41"
-    ],
-    "category": "노동인권단체",
-    "orgType": "center",
-    "logo": "yjlcc.webp",
-    "channel": "office",
-    "visit": "check",
-    "address": "",
-    "phone": "031-886-2119",
-    "infoUrl": "https://yjlcc.kr/",
-    "sources": [
-      "https://yjlcc.kr/"
-    ],
-    "checked": "2026-12-21",
-    "topics": []
-  },
-  {
-    "public": true,
-    "id": "HB-260000-22",
-    "name": "파주시 노동권익센터",
-    "regions": [
-      "41"
-    ],
-    "category": "노동인권단체",
-    "orgType": "center",
-    "channel": "office",
-    "visit": "check",
-    "address": "",
-    "phone": "031-946-7945",
-    "infoUrl": "https://www.paju.go.kr/user/plan_news/board/BD_board.view.do?bbsCd=2001&q_ctgCd=1012&seq=20250421094349045",
-    "sources": [
-      "https://www.paju.go.kr/user/plan_news/board/BD_board.view.do?bbsCd=2001&q_ctgCd=1012&seq=20250421094349045"
-    ],
-    "checked": "2026-12-21",
-    "topics": []
-  },
-  {
-    "public": true,
-    "id": "HB-260000-29",
-    "name": "정읍시비정규직노동자지원센터",
-    "regions": [
-      "45"
-    ],
-    "category": "노동인권단체",
-    "orgType": "center",
-    "channel": "office",
-    "visit": "check",
-    "address": "",
-    "phone": "063-533-2700",
-    "infoUrl": "https://iamworker.kr/theway",
-    "sources": [
-      "https://iamworker.kr/theway"
-    ],
-    "checked": "2026-12-21",
-    "topics": []
-  },
-  {
-    "public": true,
-    "id": "YL-A1558B5A508C52",
-    "name": "음성노동인권센터",
-    "regions": [
-      "43"
-    ],
-    "category": "노동인권단체",
-    "orgType": "civic",
-    "channel": "office",
-    "visit": "check",
-    "address": "",
-    "phone": "",
-    "sources": [
-      "https://xn--9m1by6x7ve.kr/article/3507",
-      "https://xn--9m1by6x7ve.kr/article/3486"
-    ],
-    "checked": "2026-12-21",
-    "topics": []
-  },
-  {
-    "public": true,
-    "id": "HB-260000-54",
-    "name": "차별없는노동사회네트워크",
-    "regions": [
-      "45"
-    ],
-    "category": "노동인권단체",
-    "orgType": "civic",
-    "channel": "office",
-    "visit": "check",
-    "address": "",
-    "phone": "",
-    "infoUrl": "https://www.labornet.kr/",
-    "sources": [
-      "https://www.labornet.kr/"
-    ],
-    "checked": "2026-12-21",
-    "topics": []
-  },
-  {
-    "public": true,
-    "id": "HB-260000-56",
-    "name": "서울동부비정규노동센터",
-    "regions": [
-      "11"
-    ],
-    "category": "노동인권단체",
-    "orgType": "civic",
-    "channel": "office",
-    "visit": "check",
-    "address": "",
-    "phone": "02-463-2475",
-    "infoUrl": "https://www.sdlabor.or.kr/page/sub01",
-    "sources": [
-      "https://www.sdlabor.or.kr/page/sub01"
-    ],
-    "checked": "2026-12-21",
-    "topics": []
-  },
-  {
-    "public": true,
     "id": "HB-260000-58",
     "name": "한국비정규노동센터",
     "regions": [
@@ -9316,129 +10520,6 @@
     "infoUrl": "https://workingvoice.net/",
     "sources": [
       "https://workingvoice.net/"
-    ],
-    "checked": "2026-12-21",
-    "topics": []
-  },
-  {
-    "public": true,
-    "id": "HB-260000-60",
-    "name": "우리동네노동권찾기",
-    "regions": [
-      "11"
-    ],
-    "category": "노동인권단체",
-    "orgType": "civic",
-    "channel": "office",
-    "visit": "check",
-    "address": "",
-    "phone": "02-6081-1700",
-    "infoUrl": "https://udong.org/",
-    "sources": [
-      "https://udong.org/"
-    ],
-    "checked": "2026-12-21",
-    "topics": []
-  },
-  {
-    "public": true,
-    "id": "HB-260000-61",
-    "name": "강서양천민중의집",
-    "regions": [
-      "11"
-    ],
-    "category": "노동인권단체",
-    "orgType": "civic",
-    "channel": "office",
-    "visit": "check",
-    "address": "",
-    "phone": "",
-    "infoUrl": "https://together.kakao.com/fundraisings/teams/5556",
-    "sources": [
-      "https://together.kakao.com/fundraisings/teams/5556"
-    ],
-    "checked": "2026-12-21",
-    "topics": []
-  },
-  {
-    "public": true,
-    "id": "HB-260000-63",
-    "name": "사단법인 희망씨",
-    "regions": [
-      "11"
-    ],
-    "category": "노동인권단체",
-    "orgType": "civic",
-    "channel": "office",
-    "visit": "check",
-    "address": "",
-    "phone": "02-2236-1105",
-    "infoUrl": "https://cmsagree3.npas.co.kr/pg/ftdQJYUoyMVR",
-    "sources": [
-      "https://cmsagree3.npas.co.kr/pg/ftdQJYUoyMVR"
-    ],
-    "checked": "2026-12-21",
-    "topics": []
-  },
-  {
-    "public": true,
-    "id": "HB-260000-64",
-    "name": "청년노동자인권센터",
-    "regions": [
-      "11"
-    ],
-    "category": "노동인권단체",
-    "orgType": "civic",
-    "logo": "younglabor.webp",
-    "channel": "office",
-    "visit": "check",
-    "address": "",
-    "phone": "",
-    "infoUrl": "https://younglabor.kr/",
-    "sources": [
-      "https://younglabor.kr/about"
-    ],
-    "checked": "2026-12-21",
-    "topics": []
-  },
-  {
-    "public": true,
-    "id": "HB-260000-98",
-    "name": "서울노동권익센터 영등포 사무소",
-    "regions": [
-      "11"
-    ],
-    "category": "노동인권단체",
-    "orgType": "center",
-    "logo": "seoullabor.webp",
-    "channel": "office",
-    "visit": "check",
-    "address": "",
-    "phone": "02-6925-4349",
-    "infoUrl": "https://www.labors.or.kr/content/02center/05_01.php",
-    "sources": [
-      "https://www.labors.or.kr/content/02center/05_01.php"
-    ],
-    "checked": "2026-12-21",
-    "topics": []
-  },
-  {
-    "public": true,
-    "id": "HB-240306-59",
-    "name": "전태일재단",
-    "regions": [
-      "11"
-    ],
-    "category": "노동인권단체",
-    "orgType": "civic",
-    "logo": "chuntaeil.webp",
-    "channel": "office",
-    "visit": "check",
-    "address": "",
-    "phone": "02-3672-4138",
-    "infoUrl": "https://chuntaeil.org/content/about_06",
-    "sources": [
-      "https://chuntaeil.org/content/about_06"
     ],
     "checked": "2026-12-21",
     "topics": []

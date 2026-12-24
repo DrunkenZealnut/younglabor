@@ -81,10 +81,10 @@ test('공개 좌표로만 직선거리를 계산하고 좌표 없는 항목은 �
     assert.deepEqual([regional, far, near].sort((a, b) => distanceOrder(a, b, distances)), [near, far, regional]);
 });
 
-test('공개 기관 304곳·공개 좌표 230곳·Google 전용 42곳(방문 36 + 사무실 6) 구성을 검증한다', () => {
+test('공개 기관 333곳·공개 좌표 248곳·Google 전용 42곳(방문 36 + 사무실 6) 구성을 검증한다', () => {
     const { describeMapPinGroup } = require('../assets/js/labor-map-pins.js');
-    assert.equal(catalog.length, 304);
-    assert.equal(Object.keys(offices).length, 149);
+    assert.equal(catalog.length, 333);
+    assert.equal(Object.keys(offices).length, 157);
     const publicPinIds = new Set();
     let visitPins = 0;
     let officePins = 0;
@@ -96,8 +96,8 @@ test('공개 기관 304곳·공개 좌표 230곳·Google 전용 42곳(방문 36 
         if (entry.point || office?.visit) visitPins++;
         else officePins++;
     }
-    assert.equal(publicPinIds.size, 230);
-    assert.equal(visitPins, 100);
+    assert.equal(publicPinIds.size, 248);
+    assert.equal(visitPins, 118);
     assert.equal(officePins, 130);
     assert.equal(Object.keys(googleOnly).length, 36);
     for (const id of Object.keys(googleOnly)) {
@@ -129,7 +129,7 @@ test('공개 기관 304곳·공개 좌표 230곳·Google 전용 42곳(방문 36 
         ...Object.values(googleOnlyOffices),
     ]);
     assert.equal(allGooglePlaceIds.size, 42);
-    assert.equal(publicPinIds.size + allGooglePlaceIds.size, 272);
+    assert.equal(publicPinIds.size + allGooglePlaceIds.size, 290);
     for (const pendingId of ['YL-CFF1EE2C77D251', 'YL-DEFD80A634DE57', 'HB-260000-13']) {
         assert(!publicPinIds.has(pendingId));
         assert(!offices[pendingId]?.placeId);
@@ -158,6 +158,18 @@ test('공개 기관 304곳·공개 좌표 230곳·Google 전용 42곳(방문 36 
     for (const query of ['우리동네노동권찾기', '동대문']) {
         assert(matches({ ...udong, search: udongSearch }, [searchKey(query)], '11', ''));
     }
+    const chungnamNlrc = catalog.find(entry => entry.id === 'LM-NLRC-44');
+    assert.deepEqual(chungnamNlrc.regions, ['30', '50', '44']);
+    assert.equal(chungnamNlrc.pinRegion, '30');
+    for (const regionCode of ['30', '50', '44']) {
+        assert(matches({ ...chungnamNlrc, search: searchKey(chungnamNlrc.name) }, [], regionCode, 'dismissal'),
+            '충남지방노동위원회는 관할 시·도(대전·세종·충남) 모두에서 조회되어야 한다: ' + regionCode);
+    }
+    const klac = catalog.find(entry => entry.id === 'LM-KLAC-00');
+    assert.equal(klac.phone, '132');
+    assert.deepEqual(klac.regions, []);
+    const jejuMigrant = catalog.find(entry => entry.id === 'YL-6748344D04085F');
+    assert(jejuMigrant.topics.includes('migrant'), '제주이주민센터는 이주노동 필터에 포함되어야 한다');
     assert(publicPinIds.has('HB-260000-60') && !offices['HB-260000-60'].visit);
     const younglabor = catalog.find(entry => entry.id === 'HB-260000-64');
     const younglaborSearch = searchKey(younglabor.name + ' ' + offices[younglabor.id].address);
@@ -378,7 +390,7 @@ test('실제 PHP가 렌더링한 data-search로 8개 시 별칭 검색 시 지�
         if (!regions.length) continue;
         rendered.push({ id, search: searchKey(rawSearch), regions, topics: [] });
     }
-    assert.equal(rendered.length, 303);
+    assert.equal(rendered.length, 329);
     for (const [code, query] of [
         ['11', '서울시'], ['26', '부산시'], ['27', '대구시'], ['28', '인천시'],
         ['29', '광주시'], ['30', '대전시'], ['31', '울산시'], ['50', '세종시'],
@@ -869,7 +881,7 @@ test('기관 성격은 한 곳에 하나씩 자료에 적혀 있고 핀 색·글
     const { planMapPinOrgRing, mapPinOrgType, mapPinOrgName, describeMapPinGroup } = require('../assets/js/labor-map-pins.js');
     const counts = {};
     for (const { orgType } of catalog) counts[orgType] = (counts[orgType] ?? 0) + 1;
-    assert.deepEqual(counts, { government: 67, union: 68, center: 58, health: 50, target: 46, civic: 15 });
+    assert.deepEqual(counts, { government: 91, union: 68, center: 62, health: 51, target: 46, civic: 15 });
 
     assert.equal(mapPinOrgType(['union']), 'union');
     assert.equal(mapPinOrgType(['union', 'union']), 'union');

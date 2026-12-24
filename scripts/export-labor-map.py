@@ -27,7 +27,7 @@ REGIONS = {region["name"]: key for key, region in REGION_DATA.items()}
 REGION_NAMES = {**REGIONS, **{region["label"]: key for key, region in REGION_DATA.items()},
                 **{region["label"] + "시": key for key, region in REGION_DATA.items() if region["name"].endswith("시")},
                 "강원도": "42", "전라북도": "45", "제주도": "49"}
-PHONE = re.compile(r"(?:1\d{3}|1\d{3}-\d{4}|0(?:2|[3-6]\d|70)-\d{3,4}-\d{4})")
+PHONE = re.compile(r"(?:132|1\d{3}|1\d{3}-\d{4}|0(?:2|[3-6]\d|70|50\d)-\d{3,4}-\d{4})")
 PRIVATE = re.compile(r"(?<!\d)01[016789][\s.-]*\d{3,4}[\s.-]*\d{4}(?!\d)|[\w.+-]+@[\w.-]+\.[a-z]{2,}", re.I)
 PRIVATE_ADDRESS = re.compile(r"비공개|자택|개인\s*주소")
 CONTROL = re.compile(r"[\x00-\x1f\x7f]")
@@ -63,8 +63,8 @@ HANBINET_PLACE_ID = re.compile(
     r"Google\s+Geocoding\s+v4\s+주소\s+검증\s+통과\([^)]*place_id=([A-Za-z0-9_-]{5,300})[^)]*precision=(building|complex)[^)]*\)"
 )
 PUBLIC_OVERRIDES = {
-    "name", "regions", "district", "category", "channel", "visit", "address", "phone",
-    "audience", "topics", "topicText", "hours", "cost", "reservation", "infoUrl",
+    "name", "regions", "pinRegion", "district", "category", "orgType", "logo", "channel", "visit",
+    "address", "phone", "audience", "topics", "topicText", "hours", "cost", "reservation", "infoUrl",
     "visitUrl", "sources", "checked",
 }
 TOPICS = {
@@ -74,7 +74,7 @@ TOPICS = {
     "harassment": ("괴롭힘",),
     "youth": ("아르바이트", "청소년", "청년"),
     "equality": ("성희롱", "성차별"),
-    "migrant": ("이주노동", "외국인"),
+    "migrant": ("이주노동", "이주민", "외국인"),
 }
 LICENSES = {
     "odbl": "ODbL 1.0 · © OpenStreetMap contributors",
@@ -128,7 +128,7 @@ def phone(*values):
         if PRIVATE.search(value or ""):
             continue
         for candidate in re.split(r"\s*/\s*", clean(value)):
-            if PHONE.fullmatch(candidate) and (len(candidate) > 4 or candidate == "1350"):
+            if PHONE.fullmatch(candidate) and (len(candidate) > 4 or candidate in ("132", "1331", "1350")):
                 return candidate
     return ""
 
@@ -596,9 +596,138 @@ def hanbinet_2024_only(reviews_2024, reviews_2026):
             and (place_key(normalize("NFKC", row["name"])), hanbinet_region(row["region"])) not in current_names]
 
 
+def curated_point(point):
+    if not isinstance(point, dict):
+        return None
+    source = url(point.get("source"))
+    host = urlsplit(source).hostname
+    raw_license = clean(point.get("license")).casefold()
+    license_name = LICENSES.get(raw_license) or next(
+        (value for value in LICENSES.values() if value.casefold() == raw_license), ""
+    )
+    if (not license_name
+            or not ((host == "www.data.go.kr" and (license_name.startswith("이용허락범위 제한 없음") or license_name == "공공누리 제1유형"))
+                    or (host == "stac.overturemaps.org" and "Overture Maps Foundation" in license_name)
+                    or (host == "www.openstreetmap.org" and license_name.startswith("ODbL")))):
+        return None
+    try:
+        lat, lon = float(point["lat"]), float(point["lon"])
+        checked = date_only(point["checked"])
+    except (KeyError, ValueError, TypeError):
+        return None
+    if not (33 <= lat <= 39 and 124.4 <= lon <= 132):
+        return None
+    return {"lat": lat, "lon": lon, "source": source, "license": license_name, "checked": checked}
+
+
+def apply_curated_additions(entries, offices, additions, stats):
+    """저장소에 버전 관리되는 검수 추가 기관(curated-additions.json)을 검증해 반영한다."""
+    by_id = {entry["id"]: entry for entry in entries}
+    for raw in additions:
+        organization_id = clean(raw.get("id"))
+        if not re.fullmatch(r"[A-Za-z0-9-]{2,64}", organization_id) or organization_id in by_id:
+            raise ValueError(f"추가 기관 ID가 올바르지 않거나 중복됐습니다: {organization_id}")
+        regions = list(dict.fromkeys(clean(code) for code in raw.get("regions", []) if clean(code)))
+        if any(code not in REGION_DATA for code in regions):
+            raise ValueError(f"추가 기관 시·도 코드가 올바르지 않습니다: {organization_id}")
+        pin_region = clean(raw.get("pinRegion"))
+        if pin_region and pin_region not in regions:
+            raise ValueError(f"추가 기관 핀 소재 시·도가 관할 시·도에 포함되지 않습니다: {organization_id}")
+        effective_pin_region = pin_region or (regions[0] if len(regions) == 1 else "")
+        org_type = clean(raw.get("orgType"))
+        if org_type not in ORG_TYPES:
+            raise ValueError(f"추가 기관 성격이 올바르지 않습니다: {organization_id}")
+        channel = clean(raw.get("channel"))
+        visit = clean(raw.get("visit"))
+        address = normalize("NFC", clean(raw.get("address")))
+        if (channel not in ("consult", "report", "office") or visit not in ("confirmed", "check")
+                or (visit == "confirmed") != bool(address)):
+            raise ValueError(f"추가 기관 채널 또는 방문 형식이 올바르지 않습니다: {organization_id}")
+        raw_phone = clean(raw.get("phone"))
+        validated_phone = phone(raw_phone) if raw_phone else ""
+        if raw_phone and not validated_phone:
+            raise ValueError(f"추가 기관 전화번호 형식이 올바르지 않습니다: {organization_id} ({raw_phone})")
+        sources = list(dict.fromkeys(link for link in (url(src) for src in raw.get("sources", [])) if link))
+        if not sources:
+            raise ValueError(f"추가 기관에 유효한 HTTPS 출처가 필요합니다: {organization_id}")
+        info_url = clean(raw.get("infoUrl"))
+        if info_url and not url(info_url):
+            raise ValueError(f"추가 기관 안내 URL이 유효한 HTTPS가 아닙니다: {organization_id}")
+        visit_url = clean(raw.get("visitUrl"))
+        if visit_url and not url(visit_url):
+            raise ValueError(f"추가 기관 방문 안내 URL이 유효한 HTTPS가 아닙니다: {organization_id}")
+        topics = [tag for tag in raw.get("topics", []) if tag in TOPICS]
+        entry = {
+            "public": True,
+            "id": organization_id,
+            "name": normalize("NFC", clean(raw.get("name"))),
+            "regions": regions,
+        }
+        if pin_region:
+            entry["pinRegion"] = pin_region
+        entry.update({
+            "district": clean(raw.get("district")),
+            "category": clean(raw.get("category")),
+            "orgType": org_type,
+        })
+        if clean(raw.get("logo")):
+            entry["logo"] = clean(raw.get("logo"))
+        entry.update({
+            "channel": channel,
+            "visit": visit,
+            "address": address,
+            "phone": validated_phone,
+            "audience": clean(raw.get("audience")),
+            "topicText": clean(raw.get("topicText")),
+            "hours": clean(raw.get("hours")),
+            "cost": clean(raw.get("cost")),
+            "reservation": clean(raw.get("reservation")),
+            "infoUrl": info_url,
+            "sources": sources,
+            "checked": date_only(raw.get("checked")),
+            "topics": topics,
+        })
+        if visit_url:
+            entry["visitUrl"] = visit_url
+        if any(PRIVATE.search(val) or PRIVATE_ADDRESS.search(val) or CONTROL.search(val)
+               for val in entry.values() if isinstance(val, str)):
+            raise ValueError(f"추가 기관에 비공개 정보 또는 제어 문자가 포함됐습니다: {organization_id}")
+        if raw.get("point") is not None:
+            point = curated_point(raw["point"])
+            if not point or visit != "confirmed" or not effective_pin_region:
+                raise ValueError(f"추가 기관 공개 좌표가 라이선스 또는 위치 요건을 충족하지 않습니다: {organization_id}")
+            entry["point"] = point
+            stats["curated_points"] += 1
+        office_raw = raw.get("office")
+        if office_raw is not None and offices is not None:
+            if organization_id in offices or visit != "check" or entry.get("point"):
+                raise ValueError(f"추가 기관 사무실 자료가 충돌합니다: {organization_id}")
+            o_region = clean(office_raw.get("region"))
+            o_address = normalize("NFC", clean(office_raw.get("address")))
+            o_source = url(office_raw.get("source"))
+            if (o_region not in REGION_DATA or (regions and o_region not in regions)
+                    or not o_address or len(o_address) > 240 or not o_source
+                    or PRIVATE.search(o_address) or PRIVATE_ADDRESS.search(o_address) or CONTROL.search(o_address)):
+                raise ValueError(f"추가 기관 사무실 주소 또는 출처가 올바르지 않습니다: {organization_id}")
+            office = {"region": o_region, "address": o_address, "source": o_source}
+            o_visit = clean(office_raw.get("visit"))
+            o_visit_source = url(office_raw.get("visitSource"))
+            if o_visit:
+                if o_visit not in ("consult", "appointment", "report") or not o_visit_source:
+                    raise ValueError(f"추가 기관 사무실 방문 근거가 올바르지 않습니다: {organization_id}")
+                office["visit"] = o_visit
+                office["visitSource"] = o_visit_source
+            offices[organization_id] = office
+            stats["curated_offices"] += 1
+        entries.append(entry)
+        by_id[organization_id] = entry
+        stats["curated_additions"] += 1
+
+
 def apply_org_types(entries, published, reviewed=()):
     """이름으로 추측하지 않고, 공개 중인 분류와 검수 CSV의 분류만 ID로 붙인다."""
-    org_types = {entry["id"]: entry.get("orgType") for entry in published}
+    org_types = {entry["id"]: entry.get("orgType") for entry in published if entry.get("orgType")}
+    org_types.update((entry["id"], entry["orgType"]) for entry in entries if entry.get("orgType"))
     counts = Counter(clean(row["id"]) for row in reviewed)
     if any(count > 1 for count in counts.values()):
         raise ValueError("기관 성격 CSV에 같은 ID가 두 번 있습니다")
@@ -616,6 +745,9 @@ def apply_org_types(entries, published, reviewed=()):
 def apply_logos(entries, published, reviewed=(), logo_dir=LOGO_DIR):
     """공개 중인 로고 매핑과 검수 CSV(id,logo)를 ID로 붙이고 실제 파일 존재를 확인한다."""
     logos = {entry["id"]: clean(entry.get("logo", "")) for entry in published if entry.get("logo")}
+    for entry in entries:
+        if entry.get("logo"):
+            logos[entry["id"]] = clean(entry["logo"])
     counts = Counter(clean(row["id"]) for row in reviewed)
     if any(count > 1 for count in counts.values()):
         raise ValueError("기관 로고 CSV에 같은 ID가 두 번 있습니다")
@@ -668,6 +800,7 @@ def main():
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--org-types", type=Path, help="reviewed organization types (id,org_type) for new or reclassified entries")
     parser.add_argument("--logos", type=Path, help="reviewed organization logos (id,logo) stored under assets/images/labor-map/logos/")
+    parser.add_argument("--additions", type=Path, help="curated additional organizations JSON (defaults to includes/labor-map/curated-additions.json if present)")
     parser.add_argument("--office-review", type=Path, help="explicitly opt in to the reviewed office CSV")
     parser.add_argument("--office-coordinates", type=Path, help="licensed coordinates for offices already in the snapshot")
     parser.add_argument("--office-addresses", type=Path, help="verified addresses for offices with no address in the snapshot")
@@ -693,7 +826,7 @@ def main():
     if (bool(args.hanbinet_2024_review) != bool(args.hanbinet_2024_coordinates)
             or args.hanbinet_2024_review and not args.hanbinet_review):
         parser.error("2024년 단독 확인분의 검토 및 좌표 CSV는 2026년 자료와 함께 지정해야 합니다")
-    paths = [path.resolve() for path in (args.sqlite, location_path, args.output, args.office_output, args.org_types, args.logos, *inputs,
+    paths = [path.resolve() for path in (args.sqlite, location_path, args.output, args.office_output, args.org_types, args.logos, args.additions, *inputs,
                                         args.hanbinet_review, args.hanbinet_coordinates,
                                         args.hanbinet_2024_review, args.hanbinet_2024_coordinates) if path]
     if len(paths) != len(set(paths)):
@@ -702,11 +835,14 @@ def main():
     reviewed_types = read_office_csv(args.org_types, ORG_TYPE_FIELDS) if args.org_types else []
     reviewed_logos = read_office_csv(args.logos, LOGO_FIELDS) if args.logos else []
     extra = json.loads((DATA / "reviewed-overrides.json").read_text(encoding="utf-8"))
+    additions_path = args.additions or (DATA / "curated-additions.json")
+    additions = json.loads(additions_path.read_text(encoding="utf-8")) if additions_path.is_file() else []
     locations = []
     if args.locations or location_path.is_file():
         with location_path.open(encoding="utf-8-sig", newline="") as source:
             locations = list(csv.DictReader(source))
     entries, stats = export(args.sqlite, extra, locations)
+    offices = None
     if args.office_output:
         reviews, coordinates, addresses, added_reviews, added_coordinates = (
             read_office_csv(path, fields) if path else []
@@ -733,6 +869,12 @@ def main():
                 legacy_stats = Counter()
                 apply_hanbinet(entries, offices, snapshot, legacy_only, legacy_coordinates, checked, legacy_stats, year=2024)
                 stats.update({key.replace("hanbinet_", "hanbinet_2024_", 1): value for key, value in legacy_stats.items()})
+    if additions:
+        apply_curated_additions(entries, offices, additions, stats)
+    entries.sort(key=lambda row: (
+        not bool(row["topics"]), not bool(row.get("point")), row["visit"] != "confirmed", row["name"]
+    ))
+    stats["published"] = len(entries)
     apply_org_types(entries, published, reviewed_types)
     apply_logos(entries, published, reviewed_logos)
     if args.office_output:
