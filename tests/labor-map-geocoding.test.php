@@ -73,10 +73,10 @@ assertGeocode($publishedOffices === json_decode(file_get_contents(__DIR__ . '/..
     'All exported office addresses and public coordinates pass validation.');
 $browserWithOffices = laborMapBrowserGeocodingCandidates($catalog, $publishedOffices);
 $allPins = laborMapGoogleCatalog($catalog, $publishedOffices);
-assertGeocode(count($allPins) === 260 && count($browserWithOffices) === 42
+assertGeocode(count($allPins) === 273 && count($browserWithOffices) === 42
     && count(array_unique(array_column($browserWithOffices, 'placeId'))) === 42
     && array_intersect_key($allPins, $browserWithOffices) === [],
-    'Expose 260 public pins and 42 distinct Google-only candidates (36 visits + 6 offices, 302 total) without overlap.');
+    'Expose 273 public pins and 42 distinct Google-only candidates (36 visits + 6 offices, 315 total) without overlap.');
 foreach (['YL-82418DA1B9A95C', 'YL-9AC8D10F5BC052', 'YL-307B138D1BD75C'] as $id) {
     assertGeocode(isset($browser[$id]) && $browserWithOffices[$id] === $browser[$id]
         && !isset($publishedOffices[$id]) && !isset($allPins[$id]), 'Keep the existing Google-only verified visit.');
