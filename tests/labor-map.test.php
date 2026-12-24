@@ -498,4 +498,61 @@ foreach (['전체 지도' => $fullMapDefault, '공개 임베드' => $embedDefaul
 $assert(str_contains($mapCss, '.map-pin-tooltip') && str_contains($mapCss, 'pointer-events: none')
     && str_contains($mapCss, 'overflow-wrap: anywhere'),
     '지도 툴팁 CSS는 클릭/드래그 방해 금지(pointer-events: none)와 긴 이름 줄바꿈을 지켜야 합니다.');
-echo "노동인권 지도 공개 목록 검증 통과 (" . count($catalog) . "곳, 공개 좌표 " . count($embedPins[1]) . "곳)\n";
+
+// 기관 로고 검증: 허용된 로컬 파일만 발행하고 경로 이탈·URL·없는 파일은 차단한다.
+$logoCandidate = $catalog[0] + ['public' => true];
+$assert(laborMapPublicOrganization(['logo' => 'younglabor.webp'] + $logoCandidate, $regions)['logo'] === 'younglabor.webp',
+    '유효한 로컬 기관 로고 파일명은 그대로 발행해야 합니다.');
+$assert(laborMapPublicOrganization(array_diff_key($logoCandidate, ['logo' => 1]), $regions)['logo'] === '',
+    '로고가 없는 기관도 정상 발행해야 합니다.');
+foreach (['../secret.webp', 'https://example.org/logo.webp', 'missing-org.webp', 'bad.gif', 'UPPER.webp', ['younglabor.webp']] as $invalidLogo) {
+    $assert(laborMapPublicOrganization(['logo' => $invalidLogo] + $logoCandidate, $regions) === null,
+        '허용되지 않거나 없는 기관 로고는 발행할 수 없습니다.');
+}
+$logoById = array_column($catalog, 'logo', 'id');
+$logoOrgs = array_filter($logoById, static fn (string $logo): bool => $logo !== '');
+$assert(count($logoOrgs) === 225, '공식 로고가 연결된 공개 기관은 225곳이어야 합니다.');
+$diskLogos = array_map('basename', glob(LABOR_MAP_LOGO_DIR . '/*.webp') ?: []);
+sort($diskLogos);
+$usedLogos = array_values(array_unique(array_values($logoOrgs)));
+sort($usedLogos);
+$assert($diskLogos === $usedLogos && count($diskLogos) === 51,
+    '저장된 로고 파일(51개)과 organizations.json에서 참조하는 로고가 정확히 일치해야 합니다.');
+$assert(($logoById['HB-260000-64'] ?? '') === 'younglabor.webp', '청년노동자인권센터 로고가 연결되어야 합니다.');
+$assert(($logoById['HB-260000-60'] ?? '') === '', '공식 로고가 확인되지 않은 기관은 로고 없이 기존 핀을 유지해야 합니다.');
+
+foreach (['전체 지도' => $fullMapDefault, '공개 임베드' => $embedDefault] as $surface => $html) {
+    $assert(str_contains($html, 'id="map-pin-clip-circle"') && str_contains($html, 'id="map-pin-clip-square"'),
+        "$surface SVG에 방문 원형·사무실 사각형 로고 클립 경로가 있어야 합니다.");
+    preg_match_all('~data-map-pin="([^"]+)"[^>]*?data-pin-logo="([^"]+)"~s', $html, $logoPins, PREG_SET_ORDER);
+    $expectedPinLogos = array_intersect_key($logoOrgs, array_flip($embedPins[1]));
+    $assert(count($logoPins) === count($expectedPinLogos) && count($logoPins) === 173,
+        "$surface 공개 핀 230곳 중 로고가 있는 173곳에만 data-pin-logo가 있어야 합니다.");
+    foreach ($logoPins as [, $id, $logoUrl]) {
+        $assert(isset($expectedPinLogos[$id]) && str_contains($logoUrl, 'assets/images/labor-map/logos/' . $expectedPinLogos[$id]),
+            "$surface 핀 로고 경로가 자료와 일치해야 합니다: $id");
+    }
+}
+$assert(str_contains($mapCss, '.map-pin[data-has-logo]:not([data-group])')
+    && str_contains($mapCss, '.map-pin[data-group] .map-pin-logo { display: none; }'),
+    '로고 핀 스타일은 개별 핀에만 적용되고 묶음 핀에서는 로고를 숨겨야 합니다.');
+
+// Google 지역 지도 프레임에도 매핑된 로고 URL만 내려간다.
+$_SERVER['HTTP_SEC_FETCH_SITE'] = 'same-origin';
+$_SERVER['HTTP_SEC_FETCH_DEST'] = 'iframe';
+putenv('LABOR_MAP_GOOGLE_ENABLED=1');
+putenv('LABOR_MAP_GOOGLE_BROWSER_KEY=mock-browser-key');
+putenv('LABOR_MAP_GOOGLE_BROWSER_GEOCODING_ENABLED=1');
+putenv('LABOR_MAP_GOOGLE_BROWSER_GEOCODING_KEY=mock-browser-geocode-key');
+ob_start();
+require __DIR__ . '/../map/google.php';
+$googleFrameHtml = (string) ob_get_clean();
+putenv('LABOR_MAP_GOOGLE_BROWSER_GEOCODING_ENABLED=0');
+putenv('LABOR_MAP_GOOGLE_BROWSER_GEOCODING_KEY=');
+$assert(preg_match('~<script type="application/json" id="google-regional-points">(.*?)</script>~s', $googleFrameHtml, $googleJsonMatch) === 1,
+    'Google 프레임에 핀 JSON이 포함되어야 합니다.');
+$googlePayload = json_decode($googleJsonMatch[1], true, 512, JSON_THROW_ON_ERROR);
+$assert(count($googlePayload['logos']) === 212 && isset($googlePayload['logos']['HB-260000-64'])
+    && !isset($googlePayload['logos']['HB-260000-60']),
+    'Google 지역 지도 프레임에는 로고가 있는 핀 212곳만 전달되고 로고 없는 기관은 제외되어야 합니다.');
+echo "노동인권 지도 공개 목록 검증 통과 (" . count($catalog) . "곳, 공개 좌표 " . count($embedPins[1]) . "곳, 로고 " . count($logoOrgs) . "곳)\n";

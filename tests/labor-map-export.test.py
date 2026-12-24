@@ -536,5 +536,39 @@ class OrgTypeTest(unittest.TestCase):
         self.assertEqual(set(keys), exporter.ORG_TYPES)
 
 
+class LogoExportTest(unittest.TestCase):
+    def setUp(self):
+        self.entries = [
+            {"id": "a", "name": "기관 가", "category": "단체", "orgType": "civic", "channel": "consult"},
+            {"id": "b", "name": "기관 나", "category": "단체", "orgType": "union", "channel": "consult"},
+        ]
+
+    def test_published_and_reviewed_logos_are_attached_and_cleared_by_id(self):
+        with TemporaryDirectory() as folder:
+            logo_dir = Path(folder)
+            (logo_dir / "alpha.webp").write_bytes(b"RIFF....WEBP")
+            (logo_dir / "beta.webp").write_bytes(b"RIFF....WEBP")
+            published = [{"id": "a", "logo": "alpha.webp"}, {"id": "b", "logo": "beta.webp"}]
+            entries = [dict(e) for e in self.entries]
+            exporter.apply_logos(entries, published, [{"id": "b", "logo": ""}], logo_dir=logo_dir)
+            self.assertEqual(entries[0]["logo"], "alpha.webp")
+            self.assertEqual(list(entries[0]), ["id", "name", "category", "orgType", "logo", "channel"])
+            self.assertNotIn("logo", entries[1])
+
+    def test_invalid_missing_or_duplicate_logos_stop_the_export(self):
+        with TemporaryDirectory() as folder:
+            logo_dir = Path(folder)
+            (logo_dir / "alpha.webp").write_bytes(b"RIFF....WEBP")
+            for reviewed in (
+                [{"id": "a", "logo": "missing.webp"}],
+                [{"id": "a", "logo": "../alpha.webp"}],
+                [{"id": "a", "logo": "https://example.org/a.webp"}],
+                [{"id": "a", "logo": "alpha.jpg"}],
+                [{"id": "a", "logo": "alpha.webp"}, {"id": "a", "logo": "alpha.webp"}],
+            ):
+                with self.subTest(reviewed=reviewed), self.assertRaises(ValueError):
+                    exporter.apply_logos([dict(e) for e in self.entries], [], reviewed, logo_dir=logo_dir)
+
+
 if __name__ == "__main__":
     unittest.main()

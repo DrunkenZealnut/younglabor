@@ -193,6 +193,19 @@
     stroke: var(--map-lime);
     stroke-width: 4;
 }
+.map-pin-logo { opacity: 0; pointer-events: none; }
+.map-pin[data-has-logo]:not([data-group]) .map-pin-logo { opacity: 1; }
+.map-pin[data-group] .map-pin-logo { display: none; }
+.map-pin[data-has-logo]:not([data-group]) .map-pin-center { display: none; }
+.map-pin[data-has-logo]:not([data-group]) .map-pin-spot-edge { r: 15.5px; }
+.map-pin[data-has-logo]:not([data-group]) .map-pin-spot { r: 13.5px; fill: #fff; stroke: var(--org-color); stroke-width: 2.5; }
+.map-pin[data-has-logo]:not([data-group]) .map-pin-square-edge { transform: scale(1.29); }
+.map-pin[data-has-logo]:not([data-group]) .map-pin-square { transform: scale(1.35); fill: #fff; stroke: var(--org-color); stroke-width: 2.1; }
+.map-pin[data-has-logo]:not([data-group]) :is(.map-pin-focus-halo, .map-pin-focus) { r: 19px; }
+.map-pin[data-has-logo]:not([data-group]):is(.is-highlighted, :focus-visible, :hover) .map-pin-spot { stroke: var(--map-lime); stroke-width: 3.5; }
+.map-pin[data-has-logo]:not([data-group]):is(.is-highlighted, :focus-visible, :hover) .map-pin-square { stroke: var(--map-lime); stroke-width: 3; }
+.map-pin[data-has-logo]:not([data-group]).is-cluster-member .map-pin-spot,
+.map-pin[data-has-logo]:not([data-group]).is-cluster-member .map-pin-square { stroke: var(--map-lime); stroke-width: 3; }
 .map-layout[data-regional-view] .map-region-labels,
 .map-layout[data-regional-view] .map-density-legend { display: none; }
 .map-cluster-dock {

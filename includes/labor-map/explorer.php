@@ -123,7 +123,11 @@ foreach ($catalog as $entry) {
                 <div data-map-native>
                 <p id="map-keyboard-help" class="sr-only">확대 후 화살표 키로 지도를 이동할 수 있습니다. Tab 키로 지역과 지도에 표시된 장소를 선택하세요.</p>
                 <svg class="map-geography" viewBox="0 0 720 645" aria-label="대한민국 시·도와 표시된 장소" aria-describedby="map-keyboard-help" data-map-svg<?php if ($initial['region']): ?> data-show-pins<?php endif; ?>>
-                    <defs><pattern id="map-grid" width="52" height="52" patternUnits="userSpaceOnUse"><path d="M52 0H0V52" fill="none" stroke="#d7d1e8" stroke-width="1"/></pattern></defs>
+                    <defs>
+                        <pattern id="map-grid" width="52" height="52" patternUnits="userSpaceOnUse"><path d="M52 0H0V52" fill="none" stroke="#d7d1e8" stroke-width="1"/></pattern>
+                        <clipPath id="map-pin-clip-circle"><circle cx="0" cy="0" r="11"/></clipPath>
+                        <clipPath id="map-pin-clip-square"><rect x="-11" y="-11" width="22" height="22" rx="3"/></clipPath>
+                    </defs>
                     <rect width="720" height="645" fill="url(#map-grid)" aria-hidden="true"/>
                     <g class="map-water-labels" aria-hidden="true">
                         <text x="118" y="328">서해</text><text x="555" y="199">동해</text><text x="390" y="572">남해</text>
@@ -154,9 +158,11 @@ foreach ($catalog as $entry) {
                         if ($mapPoint === null) continue;
                         [$x, $y] = laborMapProject($mapPoint['lat'], $mapPoint['lon']);
                         $locationEntry = $office ? array_replace($entry, ['regions' => [$office['region']]]) : $entry;
+                        $logoPath = $entry['logo'] !== '' ? laborMapLogoRelativePath($entry['logo']) : null;
                         $pinLabel = $entry['name'] . ' (' . laborMapOrgTypes()[$entry['orgType']]['label'] . ')' . ($office ? ' 사무실 주소 · 방문 전 확인' : ' 방문 지점'); ?>
                     <g class="map-pin" transform="translate(<?php echo $x . ' ' . $y; ?>)" data-map-pin="<?php echo $escape($entry['id']); ?>"
                         data-x="<?php echo $x; ?>" data-y="<?php echo $y; ?>" aria-label="<?php echo $escape($pinLabel); ?>" data-org-type="<?php echo $escape($entry['orgType']); ?>"
+                        <?php if ($logoPath !== null): ?>data-pin-logo="<?php echo $escape(assetUrl($logoPath)); ?>"<?php endif; ?>
                         <?php if ($office): ?>data-pin-kind="office"<?php endif; ?>
                         <?php if (isset($mapPoint['accuracy'])): ?>data-pin-accuracy="<?php echo $escape($mapPoint['accuracy']); ?>"<?php endif; ?>
                         <?php if (!laborMapMatchesInitialFilters($locationEntry, $initial)): ?> hidden<?php endif; ?>>

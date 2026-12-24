@@ -31,7 +31,14 @@ foreach (laborMapGeocodingCandidates($baseline) as $id => $entry) {
     if (isset($approved[$id])) $pinData['candidates'][$id] = ['name' => $entry['name'], 'region' => $entry['regions'][0]];
 }
 if ($geocodingMode === 'browser') $pinData['candidates'] = laborMapBrowserGeocodingCandidates($baseline, $reviewedOffices);
-$pinData['orgTypes'] = array_intersect_key(array_column($catalog, 'orgType', 'id'), $pinData['pins'] + $pinData['candidates']);
+$mappedPins = $pinData['pins'] + $pinData['candidates'];
+$pinData['orgTypes'] = array_intersect_key(array_column($catalog, 'orgType', 'id'), $mappedPins);
+$pinData['logos'] = [];
+foreach ($catalog as $entry) {
+    if ($entry['logo'] === '' || !isset($mappedPins[$entry['id']])) continue;
+    $logoPath = laborMapLogoRelativePath($entry['logo']);
+    if ($logoPath !== null) $pinData['logos'][$entry['id']] = assetUrl($logoPath);
+}
 ?>
 <!doctype html>
 <html lang="ko">
@@ -59,6 +66,13 @@ $pinData['orgTypes'] = array_intersect_key(array_column($catalog, 'orgType', 'id
             background: linear-gradient(#fff, #fff) padding-box, var(--org-mix) border-box; box-shadow: 0 0 0 2px #fff, 0 0 0 3px #111; }
         .map-place-pin[aria-pressed="true"] { z-index: 1; }
         .map-place-pin[aria-pressed="true"] span, .map-place-pin:hover span { box-shadow: 0 0 0 1px #111, 0 0 0 4px #cee84f, 0 0 0 5px #111; }
+        .map-place-pin.has-logo:not([data-group]) span { width: 30px; min-width: 30px; height: 30px; padding: 2px;
+            border: 2.5px solid var(--org-color); background: #fff;
+            box-shadow: 0 0 0 1px #111, 0 1px 3px rgba(0, 0, 0, .24); overflow: hidden; }
+        .map-place-pin.office-pin.has-logo:not([data-group]) span { border-radius: 5px; }
+        .map-place-pin.has-logo:not([data-group]) img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+        .map-place-pin.has-logo:not([data-group]):is([aria-pressed="true"], :hover) span {
+            box-shadow: 0 0 0 1px #111, 0 0 0 4px #cee84f, 0 0 0 5px #111; }
         .map-place-pin:focus-visible { outline: 2px solid #430086; outline-offset: -3px; border-radius: 50%; }
         .map-pin-tooltip {
             position: absolute;

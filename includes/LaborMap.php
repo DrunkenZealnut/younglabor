@@ -1,6 +1,7 @@
 <?php
 
 const LABOR_MAP_SOURCE = 'https://www.geoboundaries.org/api/current/gbOpen/KOR/ADM1/';
+const LABOR_MAP_LOGO_DIR = __DIR__ . '/../assets/images/labor-map/logos';
 
 // 공개 주소 첫머리에 쓰인 시·도 표기입니다. 시·도 코드와 맞지 않는 주소는 시·군·구를 정하지 않습니다.
 const LABOR_MAP_PROVINCES = [
@@ -61,6 +62,14 @@ function laborMapRegions(): array
     return $regions;
 }
 
+function laborMapLogoRelativePath(string $logo): ?string
+{
+    if (!preg_match('/\A[a-z0-9-]{2,64}\.(?:webp|png|svg)\z/', $logo) || !is_file(LABOR_MAP_LOGO_DIR . '/' . $logo)) {
+        return null;
+    }
+    return 'assets/images/labor-map/logos/' . $logo;
+}
+
 function laborMapUrl($value): bool
 {
     if (!is_string($value) || filter_var($value, FILTER_VALIDATE_URL) === false) {
@@ -117,6 +126,11 @@ function laborMapPublicOrganization(array $row, array $regions): ?array
     if ($entry['channel'] === 'office' && (count($entry['regions']) !== 1 || $entry['topics'] !== [])) {
         return null;
     }
+    $logo = $row['logo'] ?? '';
+    if (!is_string($logo) || ($logo !== '' && laborMapLogoRelativePath($logo) === null)) {
+        return null;
+    }
+    $entry['logo'] = $logo;
     foreach (['infoUrl', 'visitUrl'] as $field) {
         $value = $row[$field] ?? '';
         if ($value !== '' && !laborMapUrl($value)) {
