@@ -1555,6 +1555,44 @@
   },
   {
     "public": true,
+    "id": "LM-TGT-GJWOMAN",
+    "name": "광주광역시 일가정양립지원본부 (직장맘지원센터)",
+    "regions": [
+      "29"
+    ],
+    "district": "서구",
+    "category": "여성",
+    "orgType": "target",
+    "channel": "consult",
+    "visit": "confirmed",
+    "address": "광주광역시 서구 상무자유로 73 일가정양립지원본부",
+    "phone": "062-613-7982",
+    "audience": "광주 지역 직장맘·직장대디·여성노동자",
+    "topicText": "출산휴가·육아휴직·모성보호·불리한 처우(해고·전보)·임금저하 공인노무사 무료 노무상담 및 권리구제 지원",
+    "hours": "평일 09:00~18:00 (점심시간 12:00~13:00 제외)",
+    "cost": "무료",
+    "reservation": "전화(062-613-7982) 상담 및 필요시 사전예약 대면상담",
+    "infoUrl": "https://www.gwangju.go.kr/woman/contentsView.do?pageId=woman21",
+    "sources": [
+      "https://www.gwangju.go.kr/woman/contentsView.do?pageId=woman21",
+      "https://www.gwangju.go.kr/woman/contentsView.do?pageId=woman20"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "equality",
+      "wages",
+      "dismissal"
+    ],
+    "point": {
+      "lat": 35.1522745,
+      "lon": 126.8421772,
+      "source": "https://www.openstreetmap.org/way/1021061851",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "checked": "2026-12-24"
+    }
+  },
+  {
+    "public": true,
     "id": "LM-CTR-GUMI",
     "name": "구미시근로자권익지원센터 (구미노동법률상담센터)",
     "regions": [
@@ -2950,6 +2988,43 @@
   },
   {
     "public": true,
+    "id": "YL-504600BE00905A",
+    "name": "김포시외국인주민지원센터",
+    "regions": [
+      "41"
+    ],
+    "district": "김포시",
+    "category": "이주",
+    "orgType": "target",
+    "channel": "consult",
+    "visit": "confirmed",
+    "address": "경기도 김포시 양촌읍 황금로110번길 52",
+    "phone": "031-986-7660",
+    "audience": "김포 및 인근 산단 외국인근로자·이주노동자·외국인주민",
+    "topicText": "외국인근로자 임금체불·산업재해·노무·체류 다국어 상담 및 방문예약 지원",
+    "hours": "운영시간 홈페이지·전화(031-986-7660) 확인",
+    "cost": "무료",
+    "reservation": "홈페이지 방문예약 또는 전화 상담",
+    "infoUrl": "https://gimpofc.kr/",
+    "sources": [
+      "https://gimpofc.kr/"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "migrant",
+      "wages",
+      "injury"
+    ],
+    "point": {
+      "lat": 37.6208005,
+      "lon": 126.6199685,
+      "source": "https://www.openstreetmap.org/way/1206604709",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "checked": "2026-12-24"
+    }
+  },
+  {
+    "public": true,
     "id": "YL-F14A2BA654635F",
     "name": "대구노동권익센터",
     "regions": [
@@ -3439,6 +3514,45 @@
   },
   {
     "public": true,
+    "id": "YL-9DA35BD6617D5E",
+    "name": "안산시외국인주민상담지원센터",
+    "regions": [
+      "41"
+    ],
+    "district": "안산시 단원구",
+    "category": "이주",
+    "orgType": "target",
+    "logo": "ansan.webp",
+    "channel": "consult",
+    "visit": "confirmed",
+    "address": "경기도 안산시 단원구 부부로 43, 1층",
+    "phone": "1644-7111",
+    "audience": "안산 및 인근 지역 외국인근로자·이주노동자·외국인주민",
+    "topicText": "외국인근로자 임금체불·산업재해·고용허가제·근로관계·체류 다국어 무료상담",
+    "hours": "월~목 09:00~18:00, 일 10:00~19:00 (점심 12:00~13:00, 금·토·공휴일 휴무)",
+    "cost": "무료 (1644-7111 유료 통화)",
+    "reservation": "방문 또는 전화 상담",
+    "infoUrl": "https://k-foreigner.com/ko/home",
+    "sources": [
+      "https://k-foreigner.com/ko/home",
+      "https://www.ansan.go.kr/global/main/main.do"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "migrant",
+      "wages",
+      "injury"
+    ],
+    "point": {
+      "lat": 37.3325497,
+      "lon": 126.7904505,
+      "source": "https://www.openstreetmap.org/way/1005504671",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "checked": "2026-12-24"
+    }
+  },
+  {
+    "public": true,
     "id": "YL-8C55F5CAB5B25D",
     "name": "여성노동법률지원센터 · 고용평등상담실",
     "regions": [
@@ -3587,6 +3701,43 @@
       "source": "https://www.data.go.kr/data/15083033/fileData.do",
       "license": "이용허락범위 제한 없음 (소상공인시장진흥공단 상가(상권)정보, 2026-09-30)",
       "checked": "2026-12-20"
+    }
+  },
+  {
+    "public": true,
+    "id": "LM-TGT-JIFSC",
+    "name": "전남이민외국인종합지원센터",
+    "regions": [
+      "46"
+    ],
+    "district": "영암군",
+    "category": "이주",
+    "orgType": "target",
+    "channel": "consult",
+    "visit": "confirmed",
+    "address": "전라남도 영암군 삼호읍 대불주거3로 75 신해양산업단지캠퍼스 B동 103호",
+    "phone": "1588-5949",
+    "audience": "전남 지역 외국인근로자·이주노동자·외국인주민",
+    "topicText": "외국인·이주노동자 임금체불·산업재해·체류·생활 고충 다국어 통합상담 (서부 061-460-7503, 동부 061-685-7784)",
+    "hours": "운영시간 홈페이지·통합콜센터(1588-5949) 확인",
+    "cost": "무료 (1588-5949 유료 통화)",
+    "reservation": "방문 또는 전화·온라인 상담",
+    "infoUrl": "https://www.jifsc.com/",
+    "sources": [
+      "https://www.jifsc.com/"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "migrant",
+      "wages",
+      "injury"
+    ],
+    "point": {
+      "lat": 34.7561278,
+      "lon": 126.4489779,
+      "source": "https://www.openstreetmap.org/way/532537679",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "checked": "2026-12-24"
     }
   },
   {
@@ -5509,6 +5660,38 @@
   },
   {
     "public": true,
+    "id": "LM-CIV-KPIL",
+    "name": "공익인권법재단 공감",
+    "regions": [
+      "11"
+    ],
+    "district": "종로구",
+    "category": "노동인권단체",
+    "orgType": "civic",
+    "logo": "kpil.webp",
+    "channel": "consult",
+    "visit": "check",
+    "address": "",
+    "phone": "02-3675-7740",
+    "audience": "이주노동자·비정규직·취약계층·차별 피해 노동자",
+    "topicText": "이주·차별·비정규직·노동인권 공익소송 및 공익법률지원 신청",
+    "hours": "평일 운영 (홈페이지 법률지원 안내 확인)",
+    "cost": "무료 (공익사건 선정 지원)",
+    "reservation": "홈페이지 신청·전화 문의",
+    "infoUrl": "https://www.kpil.org/",
+    "sources": [
+      "https://www.kpil.org/"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "migrant",
+      "equality",
+      "wages",
+      "dismissal"
+    ]
+  },
+  {
+    "public": true,
     "id": "YL-2CD1B7BA62BC5A",
     "name": "광주 외국인복지센터",
     "regions": [
@@ -5656,6 +5839,36 @@
   },
   {
     "public": true,
+    "id": "YL-507F3558EEAE59",
+    "name": "구미외국인주민센터 (꿈을이루는사람들)",
+    "regions": [
+      "47"
+    ],
+    "district": "구미시",
+    "category": "이주",
+    "orgType": "target",
+    "channel": "consult",
+    "visit": "check",
+    "address": "",
+    "phone": "054-458-0755",
+    "audience": "구미·경북 지역 외국인근로자·이주노동자",
+    "topicText": "이주노동자 임금체불·산업재해·노동상담·쉼터 및 권리구제 지원",
+    "hours": "방문 전 전화(054-458-0755) 확인",
+    "cost": "무료",
+    "reservation": "전화 문의 후 방문",
+    "infoUrl": "",
+    "sources": [
+      "https://www.buddhism.or.kr/jongdan/sub4/sub4-2-t4.php"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "migrant",
+      "wages",
+      "injury"
+    ]
+  },
+  {
+    "public": true,
     "id": "LM-NHRC-42",
     "name": "국가인권위원회 · 강원인권사무소",
     "regions": [
@@ -5785,6 +5998,36 @@
   },
   {
     "public": true,
+    "id": "LM-CIV-UNIONCRAFT",
+    "name": "권리찾기유니온",
+    "regions": [],
+    "district": "",
+    "category": "노동인권단체",
+    "orgType": "civic",
+    "logo": "unioncraft.webp",
+    "channel": "consult",
+    "visit": "check",
+    "address": "",
+    "phone": "070-5147-7042",
+    "audience": "5인 미만 사업장·가짜 3.3 위장프리랜서 등 일하는 모든 사람 (전국)",
+    "topicText": "5인 미만 사업장·가짜 3.3 위장고용 임금체불·부당해고·괴롭힘·산재 권리구제 상담 및 연대",
+    "hours": "카카오톡 상담톡·온라인 신청 및 전화 문의",
+    "cost": "무료",
+    "reservation": "홈페이지 온라인 신청·카카오톡 상담톡 이용",
+    "infoUrl": "https://www.unioncraft.kr/",
+    "sources": [
+      "https://www.unioncraft.kr/"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "wages",
+      "dismissal",
+      "harassment",
+      "injury"
+    ]
+  },
+  {
+    "public": true,
     "id": "LM-COMWEL-00",
     "name": "근로복지공단 (산재·대지급금 상담센터)",
     "regions": [],
@@ -5906,6 +6149,65 @@
   },
   {
     "public": true,
+    "id": "YL-8A5E8106B5B354",
+    "name": "노동건강연대",
+    "regions": [
+      "11"
+    ],
+    "district": "종로구",
+    "category": "산재·노동안전",
+    "orgType": "health",
+    "logo": "laborhealth.webp",
+    "channel": "consult",
+    "visit": "check",
+    "address": "",
+    "phone": "",
+    "audience": "산재 피해 노동자 및 중대재해·직업병 대응이 필요한 노동자",
+    "topicText": "산재 피해자 권리옹호·중대재해 대응·직업건강 상담 및 연대 (공식 홈페이지 연락처 안내)",
+    "hours": "공식 홈페이지 문의 안내 확인",
+    "cost": "무료",
+    "reservation": "홈페이지·이메일 문의 후 확인",
+    "infoUrl": "https://laborhealth.or.kr/",
+    "sources": [
+      "https://laborhealth.or.kr/"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "injury"
+    ]
+  },
+  {
+    "public": true,
+    "id": "LM-CIV-LABORRIGHT",
+    "name": "노동인권실현을위한노무사모임",
+    "regions": [],
+    "district": "",
+    "category": "노동인권단체",
+    "orgType": "civic",
+    "logo": "laborright.webp",
+    "channel": "consult",
+    "visit": "check",
+    "address": "",
+    "phone": "0505-930-2710",
+    "audience": "취약노동자·노동인권 상담이 필요한 노동자 (전국)",
+    "topicText": "공인노무사 공익단체 무료 노동상담·노동인권 교육 및 공익연대",
+    "hours": "전화·홈페이지 안내 확인",
+    "cost": "무료",
+    "reservation": "전화·홈페이지 문의",
+    "infoUrl": "https://laborright.net/",
+    "sources": [
+      "https://laborright.net/"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "wages",
+      "dismissal",
+      "harassment",
+      "injury"
+    ]
+  },
+  {
+    "public": true,
     "id": "YL-0B3ACDD4466E5C",
     "name": "대구 마하이주민센터",
     "regions": [
@@ -6020,6 +6322,37 @@
     "checked": "2026-12-20",
     "topics": [
       "migrant"
+    ]
+  },
+  {
+    "public": true,
+    "id": "LM-TGT-DIC",
+    "name": "대전광역시 외국인주민 통합지원센터",
+    "regions": [
+      "30"
+    ],
+    "district": "동구",
+    "category": "이주",
+    "orgType": "target",
+    "logo": "dic.webp",
+    "channel": "consult",
+    "visit": "check",
+    "address": "",
+    "phone": "042-223-0789",
+    "audience": "대전 지역 외국인근로자·이주노동자·외국인주민",
+    "topicText": "외국인·이주노동자 임금체불·산업재해·체류·고충 다국어 상담 및 통번역 지원",
+    "hours": "화·금·토 09:00~18:00, 수·목 09:00~21:00 (월·일·공휴일 휴무)",
+    "cost": "무료",
+    "reservation": "방문·전화·온라인 상담 신청",
+    "infoUrl": "https://www.dic.or.kr/kor/main/",
+    "sources": [
+      "https://www.dic.or.kr/kor/main/"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "migrant",
+      "wages",
+      "injury"
     ]
   },
   {
@@ -6235,6 +6568,35 @@
   },
   {
     "public": true,
+    "id": "LM-HLT-SAFEDU",
+    "name": "사단법인 일과건강",
+    "regions": [
+      "11"
+    ],
+    "district": "중랑구",
+    "category": "산재·노동안전",
+    "orgType": "health",
+    "logo": "safedu.webp",
+    "channel": "consult",
+    "visit": "check",
+    "address": "",
+    "phone": "02-490-2091",
+    "audience": "직업병·유해화학물질·노동안전보건 상담이 필요한 노동자",
+    "topicText": "직업병·유해화학물질·작업환경·노동자 건강권 교육 및 산업재해 예방·상담",
+    "hours": "평일 운영 (방문 전 전화 확인)",
+    "cost": "무료",
+    "reservation": "전화·온라인 문의",
+    "infoUrl": "https://www.safedu.org/",
+    "sources": [
+      "https://www.safedu.org/"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "injury"
+    ]
+  },
+  {
+    "public": true,
     "id": "YL-8623E4EA1D9054",
     "name": "서울특별시교육청 · 직업계고 현장실습 부당대우 신고창구",
     "regions": [
@@ -6320,6 +6682,68 @@
     "topics": [
       "injury",
       "youth"
+    ]
+  },
+  {
+    "public": true,
+    "id": "YL-9D358E9EE7B755",
+    "name": "수원시외국인복지센터",
+    "regions": [
+      "41"
+    ],
+    "district": "수원시 팔달구",
+    "category": "이주",
+    "orgType": "target",
+    "logo": "suwon.webp",
+    "channel": "consult",
+    "visit": "check",
+    "address": "",
+    "phone": "031-223-0075",
+    "audience": "수원 지역 외국인근로자·이주노동자·외국인주민",
+    "topicText": "외국인근로자 임금체불·산업재해·생활법률·노동 고충 다국어 상담 및 통번역 지원",
+    "hours": "운영시간 전화(031-223-0075) 확인",
+    "cost": "무료",
+    "reservation": "방문 또는 전화 상담",
+    "infoUrl": "https://www.icentral.or.kr/bbs/board.php?bo_table=0404",
+    "sources": [
+      "https://www.icentral.or.kr/bbs/board.php?bo_table=0404"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "migrant",
+      "wages",
+      "injury"
+    ]
+  },
+  {
+    "public": true,
+    "id": "YL-A420B809A0CF5B",
+    "name": "시흥시외국인복지센터",
+    "regions": [
+      "41"
+    ],
+    "district": "시흥시",
+    "category": "이주",
+    "orgType": "target",
+    "logo": "shmwc.webp",
+    "channel": "consult",
+    "visit": "check",
+    "address": "",
+    "phone": "031-434-0411",
+    "audience": "시흥·시화산단 외국인근로자·이주노동자·외국인주민",
+    "topicText": "외국인근로자 임금체불·산업재해·노무·권익·체류 다국어 상담 지원",
+    "hours": "화~금·일 09:00~18:00 (점심 12:00~13:00, 월·토·공휴일 휴관)",
+    "cost": "무료",
+    "reservation": "방문 또는 전화 상담",
+    "infoUrl": "https://www.shmwc.or.kr/",
+    "sources": [
+      "https://www.shmwc.or.kr/"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "migrant",
+      "wages",
+      "injury"
     ]
   },
   {
@@ -6470,6 +6894,37 @@
   },
   {
     "public": true,
+    "id": "LM-TGT-ULSAN-FR",
+    "name": "울산광역시 외국인주민·근로자 통합지원센터",
+    "regions": [
+      "31"
+    ],
+    "district": "남구",
+    "category": "이주",
+    "orgType": "target",
+    "logo": "usfr.webp",
+    "channel": "consult",
+    "visit": "check",
+    "address": "",
+    "phone": "1577-2818",
+    "audience": "울산 지역 외국인근로자·이주노동자·외국인주민",
+    "topicText": "외국인근로자 임금체불·산업재해·체류·고충 다국어 무료상담 및 통번역 지원",
+    "hours": "운영시간 홈페이지·대표전화(1577-2818) 확인",
+    "cost": "무료 (1577-2818 유료 통화)",
+    "reservation": "방문 또는 전화 상담",
+    "infoUrl": "https://www.usfr.or.kr/",
+    "sources": [
+      "https://www.usfr.or.kr/"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "migrant",
+      "wages",
+      "injury"
+    ]
+  },
+  {
+    "public": true,
     "id": "YL-AFB822DCF3BC52",
     "name": "울산광역시교육청 · 직업계고 현장실습 부당대우 신고창구",
     "regions": [
@@ -6528,6 +6983,37 @@
       "dismissal",
       "equality",
       "harassment"
+    ]
+  },
+  {
+    "public": true,
+    "id": "YL-B3A16AA178145F",
+    "name": "음성군외국인지원센터",
+    "regions": [
+      "43"
+    ],
+    "district": "음성군",
+    "category": "이주",
+    "orgType": "target",
+    "logo": "escf.webp",
+    "channel": "consult",
+    "visit": "check",
+    "address": "",
+    "phone": "043-883-6727",
+    "audience": "음성군 및 인근 산단 외국인근로자·이주노동자·외국인주민",
+    "topicText": "외국인·이주노동자 임금체불·산업재해·체류·생활 고충 다국어 상담 및 통번역 지원",
+    "hours": "일~금 09:00~18:00 (점심시간 12:00~13:00, 토·공휴일 휴관)",
+    "cost": "무료",
+    "reservation": "방문 또는 전화 상담",
+    "infoUrl": "",
+    "sources": [
+      "https://cweh-migrant.org/"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "migrant",
+      "wages",
+      "injury"
     ]
   },
   {
@@ -6835,6 +7321,36 @@
   },
   {
     "public": true,
+    "id": "LM-CIV-GABJIL119",
+    "name": "직장갑질119",
+    "regions": [],
+    "district": "",
+    "category": "노동인권단체",
+    "orgType": "civic",
+    "logo": "gabjil119.webp",
+    "channel": "consult",
+    "visit": "check",
+    "address": "",
+    "phone": "",
+    "audience": "직장 내 괴롭힘·갑질·부당처우를 겪는 노동자 (전국)",
+    "topicText": "직장 내 괴롭힘·갑질·임금체불·부당해고·성희롱 카카오톡 오픈채팅·이메일 무료 익명상담",
+    "hours": "카카오톡 오픈채팅·이메일 온라인 상담 (공식 안내 확인)",
+    "cost": "무료",
+    "reservation": "온라인(카카오톡 오픈채팅·이메일) 전용 상담",
+    "infoUrl": "https://gabjil119.campaignus.me/",
+    "sources": [
+      "https://gabjil119.campaignus.me/"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "harassment",
+      "wages",
+      "dismissal",
+      "equality"
+    ]
+  },
+  {
+    "public": true,
     "id": "YL-80F6C2E4A02B52",
     "name": "창원외국인근로자지원센터",
     "regions": [
@@ -6916,6 +7432,70 @@
     "checked": "2026-12-20",
     "topics": [
       "youth"
+    ]
+  },
+  {
+    "public": true,
+    "id": "HB-260000-46",
+    "name": "청주노동인권센터",
+    "regions": [
+      "43"
+    ],
+    "district": "청주시 흥덕구",
+    "category": "노동인권단체",
+    "orgType": "civic",
+    "logo": "cheongju-labor.webp",
+    "channel": "consult",
+    "visit": "check",
+    "address": "",
+    "phone": "043-296-5455",
+    "audience": "청주·충북 지역 취약노동자",
+    "topicText": "임금체불·부당해고·산업재해·직장 내 괴롭힘 무료 노동상담 및 법률 지원",
+    "hours": "평일 운영 (방문 전 전화·카카오톡 채널 확인)",
+    "cost": "무료",
+    "reservation": "전화·카카오톡 채널 문의",
+    "infoUrl": "https://pf.kakao.com/_xoBxaxan",
+    "sources": [
+      "https://pf.kakao.com/_xoBxaxan",
+      "https://workingvoice.net/posts/w9trK41"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "wages",
+      "dismissal",
+      "injury",
+      "harassment"
+    ]
+  },
+  {
+    "public": true,
+    "id": "LM-TGT-CJFSC",
+    "name": "청주시 외국인주민지원센터",
+    "regions": [
+      "43"
+    ],
+    "district": "청주시 흥덕구",
+    "category": "이주",
+    "orgType": "target",
+    "logo": "cjfsc.webp",
+    "channel": "consult",
+    "visit": "check",
+    "address": "",
+    "phone": "043-262-0977",
+    "audience": "청주·충북 지역 외국인근로자·이주노동자·외국인주민",
+    "topicText": "외국인·이주노동자 임금체불·산업재해·노무·생활 고충 다국어 상담 및 통번역 지원",
+    "hours": "운영시간 홈페이지·전화 확인",
+    "cost": "무료",
+    "reservation": "방문 또는 전화 상담",
+    "infoUrl": "https://www.cjfsc.or.kr/",
+    "sources": [
+      "https://www.cjfsc.or.kr/"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "migrant",
+      "wages",
+      "injury"
     ]
   },
   {
@@ -7008,6 +7588,37 @@
   },
   {
     "public": true,
+    "id": "YL-7DB6749D4E985B",
+    "name": "충청북도 청소년근로보호센터",
+    "regions": [
+      "43"
+    ],
+    "district": "청주시 상당구",
+    "category": "청소년·청년",
+    "orgType": "target",
+    "logo": "cbyoutheum.webp",
+    "channel": "consult",
+    "visit": "check",
+    "address": "",
+    "phone": "043-715-9072",
+    "audience": "충북 지역 일하는 청소년·아르바이트 청소년",
+    "topicText": "청소년 아르바이트 임금체불·부당처우·직장 내 괴롭힘 무료 상담 및 권리구제 지원",
+    "hours": "평일 09:00~18:00 (방문 전 전화 확인)",
+    "cost": "무료",
+    "reservation": "전화·방문 상담",
+    "infoUrl": "https://www.cbyoutheum.net/index.do",
+    "sources": [
+      "https://www.cbyoutheum.net/index.do"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "youth",
+      "wages",
+      "harassment"
+    ]
+  },
+  {
+    "public": true,
     "id": "YL-5BDD45F437CC5F",
     "name": "충청북도교육청 · 직업계고 현장실습 부당대우 신고창구",
     "regions": [
@@ -7067,6 +7678,96 @@
   },
   {
     "public": true,
+    "id": "LM-TGT-KOHWA",
+    "name": "한국가사노동자협회",
+    "regions": [],
+    "district": "",
+    "category": "대상별 전문지원",
+    "orgType": "target",
+    "logo": "kohwa.webp",
+    "channel": "consult",
+    "visit": "check",
+    "address": "",
+    "phone": "1566-7390",
+    "audience": "가사관리사·돌봄노동자 (전국)",
+    "topicText": "가사·돌봄노동자 근로기준법·임금·산재·직장 내 괴롭힘·성희롱 권익상담 (행정 대표 02-2677-3238)",
+    "hours": "평일 09:00~18:00 (토·일·공휴일 휴무)",
+    "cost": "무료 (1566-7390 유료 통화)",
+    "reservation": "전화·카카오채널 상담 (방문 전 전화 확인)",
+    "infoUrl": "",
+    "sources": [
+      "https://www.easylaw.go.kr/CSA/template/hwp/csm/1810/2-1-1-5/parsed/content.view.html?v=20261127",
+      "https://www.50plus.or.kr/in_appView.do?ANN_NO=1155"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "wages",
+      "injury",
+      "harassment",
+      "equality"
+    ]
+  },
+  {
+    "public": true,
+    "id": "LM-HLT-KILSH",
+    "name": "한국노동안전보건연구소",
+    "regions": [
+      "11"
+    ],
+    "district": "금천구",
+    "category": "산재·노동안전",
+    "orgType": "health",
+    "logo": "kilsh.webp",
+    "channel": "consult",
+    "visit": "check",
+    "address": "",
+    "phone": "02-324-8633",
+    "audience": "산업재해·직업병·작업환경 문제를 겪는 노동자",
+    "topicText": "산업재해·직업병·과로사·작업환경·위험성평가 노동안전보건 연구·상담 및 현장지원",
+    "hours": "평일 운영 (방문 전 전화·이메일 문의)",
+    "cost": "무료",
+    "reservation": "전화·온라인 문의",
+    "infoUrl": "https://kilsh.or.kr/",
+    "sources": [
+      "https://kilsh.or.kr/"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "injury"
+    ]
+  },
+  {
+    "public": true,
+    "id": "LM-TGT-KAWF",
+    "name": "한국예술인복지재단 · 예술인신문고",
+    "regions": [],
+    "district": "",
+    "category": "대상별 전문지원",
+    "orgType": "target",
+    "logo": "kawf.webp",
+    "channel": "report",
+    "visit": "check",
+    "address": "",
+    "phone": "02-3668-0200",
+    "audience": "문화예술인·예술종사자 (전국)",
+    "topicText": "출연료·보수 미지급, 서면계약 위반, 불공정행위·성폭력·권리침해 신고 및 법률·노무상담",
+    "hours": "평일 09:00~18:00 (점심시간 12:00~13:00 제외)",
+    "cost": "무료",
+    "reservation": "예술인권리보장시스템 온라인 신고·전화 상담",
+    "infoUrl": "https://sinmungo.kawf.kr/",
+    "sources": [
+      "https://sinmungo.kawf.kr/",
+      "https://www.kawf.kr/"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "wages",
+      "harassment",
+      "equality"
+    ]
+  },
+  {
+    "public": true,
     "id": "YL-922542C7CEF85A",
     "name": "한국청소년상담복지개발원 · 청소년근로보호센터 중앙지원단",
     "regions": [
@@ -7092,6 +7793,65 @@
     "checked": "2026-12-20",
     "topics": [
       "wages",
+      "youth"
+    ]
+  },
+  {
+    "public": true,
+    "id": "LM-CIV-GONGJE",
+    "name": "한국플랫폼프리랜서노동공제회",
+    "regions": [],
+    "district": "",
+    "category": "노동인권단체",
+    "orgType": "civic",
+    "logo": "nodonggongje.webp",
+    "channel": "consult",
+    "visit": "check",
+    "address": "",
+    "phone": "02-6941-0360",
+    "audience": "배달·대리·특수고용·프리랜서 플랫폼 노동자 (전국)",
+    "topicText": "불공정계약·미수금·계약서 법률검토·산재·손해사정·노무·세무 무료 권익보호상담",
+    "hours": "평일 09:00~18:00",
+    "cost": "무료",
+    "reservation": "전화·카카오톡·홈페이지 온라인 및 대면 상담 예약",
+    "infoUrl": "https://nodonggongje.org/",
+    "sources": [
+      "https://nodonggongje.org/"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "wages",
+      "injury",
+      "harassment"
+    ]
+  },
+  {
+    "public": true,
+    "id": "LM-CIV-HANBIT",
+    "name": "한빛미디어노동인권센터",
+    "regions": [],
+    "district": "",
+    "category": "노동인권단체",
+    "orgType": "civic",
+    "logo": "hanbit.webp",
+    "channel": "consult",
+    "visit": "check",
+    "address": "",
+    "phone": "1833-8261",
+    "audience": "방송·미디어 제작 스태프 및 아동·청소년 미디어 노동자 (전국)",
+    "topicText": "방송·미디어 임금체불·출연료·직장 내 괴롭힘·산업재해·청소년 미디어 노동 무료 법률·노무상담",
+    "hours": "평일 09:30~18:00",
+    "cost": "무료",
+    "reservation": "전화(1833-8261)·온라인 상담 및 사전 예약 방문",
+    "infoUrl": "https://hanbit.center/",
+    "sources": [
+      "https://hanbit.center/"
+    ],
+    "checked": "2026-12-24",
+    "topics": [
+      "wages",
+      "harassment",
+      "injury",
       "youth"
     ]
   },
@@ -7524,6 +8284,7 @@
     ],
     "category": "노동인권단체",
     "orgType": "center",
+    "logo": "goyang.webp",
     "channel": "office",
     "visit": "check",
     "address": "",
@@ -7544,6 +8305,7 @@
     ],
     "category": "노동인권단체",
     "orgType": "target",
+    "logo": "goyang.webp",
     "channel": "office",
     "visit": "check",
     "address": "",
@@ -9544,6 +10306,7 @@
     ],
     "category": "노동인권단체",
     "orgType": "target",
+    "logo": "suwon.webp",
     "channel": "office",
     "visit": "check",
     "address": "",
@@ -9584,6 +10347,7 @@
     ],
     "category": "노동인권단체",
     "orgType": "center",
+    "logo": "siheung.webp",
     "channel": "office",
     "visit": "check",
     "address": "",
@@ -9657,6 +10421,7 @@
     ],
     "category": "노동인권단체",
     "orgType": "target",
+    "logo": "ansan.webp",
     "channel": "office",
     "visit": "check",
     "address": "",
@@ -10140,6 +10905,7 @@
     ],
     "category": "노동인권단체",
     "orgType": "center",
+    "logo": "paju.webp",
     "channel": "office",
     "visit": "check",
     "address": "",

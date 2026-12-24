@@ -124,6 +124,11 @@
       "accuracy": "building"
     }
   },
+  "HB-260000-46": {
+    "region": "43",
+    "address": "충청북도 청주시 흥덕구 사직대로 42-1, 406호",
+    "source": "https://pf.kakao.com/_xoBxaxan"
+  },
   "HB-260000-5": {
     "region": "41",
     "address": "경기도 양주시 평화로1429번길 27",
@@ -240,6 +245,71 @@
     "addressHash": "d3cf1565ec13c8ecb4bcd3c372e99e5524690ddbcb1c79b9f8af73ee709972e5",
     "accuracy": "building"
   },
+  "LM-CIV-GONGJE": {
+    "region": "11",
+    "address": "서울특별시 영등포구 국제금융로6길 26 한국노총 3층",
+    "source": "https://nodonggongje.org/",
+    "point": {
+      "lat": 37.5219547,
+      "lon": 126.9269736,
+      "source": "https://www.openstreetmap.org/node/13930556937",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "accuracy": "building"
+    }
+  },
+  "LM-CIV-HANBIT": {
+    "region": "11",
+    "address": "서울특별시 마포구 매봉산로 37 DMC 산학협력연구센터 6층 604호",
+    "source": "https://hanbit.center/",
+    "point": {
+      "lat": 37.5760729,
+      "lon": 126.8905427,
+      "source": "https://www.openstreetmap.org/way/690430788",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "accuracy": "building"
+    }
+  },
+  "LM-CIV-KPIL": {
+    "region": "11",
+    "address": "서울특별시 종로구 창덕궁길 29-6 북촌창우극장 3층",
+    "source": "https://www.kpil.org/",
+    "point": {
+      "lat": 37.5788878,
+      "lon": 126.9888761,
+      "source": "https://www.openstreetmap.org/node/368635346",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "accuracy": "building"
+    }
+  },
+  "LM-CIV-UNIONCRAFT": {
+    "region": "11",
+    "address": "서울특별시 마포구 만리재로 80, 2층",
+    "source": "https://www.unioncraft.kr/"
+  },
+  "LM-HLT-KILSH": {
+    "region": "11",
+    "address": "서울특별시 금천구 가산디지털1로 100 에이스골드타워 1308호",
+    "source": "https://kilsh.or.kr/",
+    "point": {
+      "lat": 37.4748393,
+      "lon": 126.8850452,
+      "source": "https://www.openstreetmap.org/way/1385344168",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "accuracy": "building"
+    }
+  },
+  "LM-HLT-SAFEDU": {
+    "region": "11",
+    "address": "서울특별시 중랑구 사가정로49길 53 원진재단부설녹색병원 7층",
+    "source": "https://www.safedu.org/",
+    "point": {
+      "lat": 37.5835209,
+      "lon": 127.08596,
+      "source": "https://www.openstreetmap.org/way/470492219",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "accuracy": "building"
+    }
+  },
   "LM-NHRC-27": {
     "region": "27",
     "address": "대구광역시 중구 국채보상로 648 SHL 동성빌딩 15층",
@@ -288,6 +358,51 @@
     "source": "https://nlrc.go.kr/nlrc/main/main.do",
     "visit": "report",
     "visitSource": "https://nlrc.go.kr/nlrc/main/main.do"
+  },
+  "LM-TGT-CJFSC": {
+    "region": "43",
+    "address": "충청북도 청주시 흥덕구 봉명로 163",
+    "source": "https://www.cjfsc.or.kr/",
+    "visit": "consult",
+    "visitSource": "https://www.cjfsc.or.kr/"
+  },
+  "LM-TGT-DIC": {
+    "region": "30",
+    "address": "대전광역시 동구 대전로 841, 2~3층",
+    "source": "https://www.dic.or.kr/kor/main/",
+    "visit": "consult",
+    "visitSource": "https://www.dic.or.kr/kor/main/"
+  },
+  "LM-TGT-KAWF": {
+    "region": "11",
+    "address": "서울특별시 중구 한강대로 416 서울스퀘어 3층",
+    "source": "https://www.kawf.kr/",
+    "point": {
+      "lat": 37.5555354,
+      "lon": 126.9737487,
+      "source": "https://www.openstreetmap.org/way/216477743",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "accuracy": "building"
+    }
+  },
+  "LM-TGT-KOHWA": {
+    "region": "11",
+    "address": "서울특별시 영등포구 국제금융로6길 26 한국노총 빌딩 9층 904호",
+    "source": "https://www.50plus.or.kr/in_appView.do?ANN_NO=1155",
+    "point": {
+      "lat": 37.5219547,
+      "lon": 126.9269736,
+      "source": "https://www.openstreetmap.org/node/13930556937",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "accuracy": "building"
+    }
+  },
+  "LM-TGT-ULSAN-FR": {
+    "region": "31",
+    "address": "울산광역시 남구 돋질로 60 신정코아빌딩 8층",
+    "source": "https://www.usfr.or.kr/",
+    "visit": "consult",
+    "visitSource": "https://www.usfr.or.kr/"
   },
   "YL-001E9FD8C5425D": {
     "region": "41",
@@ -771,6 +886,11 @@
       "accuracy": "building"
     }
   },
+  "YL-507F3558EEAE59": {
+    "region": "47",
+    "address": "경상북도 구미시 지산1길 46-4, 2동",
+    "source": "https://www.buddhism.or.kr/jongdan/sub4/sub4-2-t4.php"
+  },
   "YL-50823FC66C1853": {
     "region": "11",
     "address": "서울 구로구 디지털로 242, 한화비즈메트로 1차 213호",
@@ -1037,6 +1157,13 @@
       "accuracy": "building"
     }
   },
+  "YL-7DB6749D4E985B": {
+    "region": "43",
+    "address": "충청북도 청주시 상당구 사직대로 375, 2층",
+    "source": "https://www.cbyoutheum.net/index.do",
+    "visit": "consult",
+    "visitSource": "https://www.cbyoutheum.net/index.do"
+  },
   "YL-7E98DDAABDBF58": {
     "region": "49",
     "address": "제주특별자치도 제주시 연사6길 63 제주특별자치도교육청 오라청사 3층 취업지원센터",
@@ -1094,6 +1221,18 @@
       "lon": 126.88733676799602,
       "source": "https://www.openstreetmap.org/way/1413213979",
       "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "accuracy": "building"
+    }
+  },
+  "YL-8A5E8106B5B354": {
+    "region": "11",
+    "address": "서울특별시 종로구 성균관로 12, 5층",
+    "source": "https://laborhealth.or.kr/",
+    "point": {
+      "lat": 37.5839810553336,
+      "lon": 126.998154570384,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
       "accuracy": "building"
     }
   },
@@ -1229,6 +1368,13 @@
       "accuracy": "building"
     }
   },
+  "YL-9D358E9EE7B755": {
+    "region": "41",
+    "address": "경기도 수원시 팔달구 중부대로 43 실로암메디컬빌딩 7~8층",
+    "source": "https://www.icentral.or.kr/bbs/board.php?bo_table=0404",
+    "visit": "consult",
+    "visitSource": "https://www.icentral.or.kr/bbs/board.php?bo_table=0404"
+  },
   "YL-9E70CF529C7F55": {
     "region": "47",
     "address": "경북 경산시 옥산로 98 3층",
@@ -1292,6 +1438,13 @@
     "placeId": "ChIJi6uzMUSGZDURlaBFTh-U3HA",
     "addressHash": "3996a3cb3fa727762ff379297abc335171a65ef61c398956b851cc3775b43df0",
     "accuracy": "building"
+  },
+  "YL-A420B809A0CF5B": {
+    "region": "41",
+    "address": "경기도 시흥시 공단1대로259번길 5",
+    "source": "https://www.shmwc.or.kr/",
+    "visit": "consult",
+    "visitSource": "https://www.shmwc.or.kr/"
   },
   "YL-A6E4E45725B15B": {
     "region": "44",
@@ -1424,6 +1577,13 @@
       "license": "이용허락범위 제한 없음",
       "accuracy": "building"
     }
+  },
+  "YL-B3A16AA178145F": {
+    "region": "43",
+    "address": "충청북도 음성군 금왕읍 금석로 71",
+    "source": "https://cweh-migrant.org/",
+    "visit": "consult",
+    "visitSource": "https://cweh-migrant.org/"
   },
   "YL-B50E61EC3AD050": {
     "region": "49",

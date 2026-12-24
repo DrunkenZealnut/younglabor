@@ -203,8 +203,8 @@ $renderEmbed = static function (array $query): string {
 };
 
 $embedDefault = $renderEmbed([]);
-$assert(str_contains($embedDefault, 'data-result-label="기관"'), '공개 임베드도 전체 공개 기관 333곳을 기관 단위로 표시합니다.');
-$assert(str_contains($embedDefault, '<span data-map-count>329</span>'), '공개 임베드의 지역 기관 수는 329곳(전국 4곳 포함 총 333곳)이어야 합니다.');
+$assert(str_contains($embedDefault, 'data-result-label="기관"'), '공개 임베드도 전체 공개 기관 357곳을 기관 단위로 표시합니다.');
+$assert(str_contains($embedDefault, '<span data-map-count>346</span>'), '공개 임베드의 지역 기관 수는 346곳(전국 11곳 포함 총 357곳)이어야 합니다.');
 $assert(str_contains($embedDefault, 'data-map-visit-only'), '공개 임베드에서도 방문 확인 필터를 제공해야 합니다.');
 $assert(str_contains($embedDefault, 'data-map-office-legend') && str_contains($embedDefault, '방문이 확인된 장소'),
     '공개 임베드 범례는 방문 확인 장소와 사무실 주소를 구분해야 합니다.');
@@ -214,17 +214,17 @@ $assert(str_contains($embedDefault, 'Overture Maps Foundation Buildings') && str
     '공개 임베드 하단에도 건물 좌표 라이선스 출처와 Foursquare NOTICE를 표시해야 합니다.');
 
 preg_match_all('~data-entry="([^"]+)"~', $embedDefault, $embedEntries);
-$assert(count($embedEntries[1]) === 333 && count(array_unique($embedEntries[1])) === 333,
-    '공개 임베드에 중복 없이 333개 기관이 렌더링되어야 합니다.');
+$assert(count($embedEntries[1]) === 357 && count(array_unique($embedEntries[1])) === 357,
+    '공개 임베드에 중복 없이 357개 기관이 렌더링되어야 합니다.');
 preg_match_all('~data-map-office="([^"]+)"~', $embedDefault, $embedOffices);
-$assert(count($embedOffices[1]) === 138, '공개 임베드에 사무실 주소 표시 대상 138곳이 포함되어야 합니다.');
+$assert(count($embedOffices[1]) === 149, '공개 임베드에 사무실 주소 표시 대상 149곳이 포함되어야 합니다.');
 preg_match_all('~data-map-visit-confirmed~', $embedDefault, $embedVisits);
-$assert(count($embedVisits[0]) === 162, '공개 임베드에 방문 확인 162곳(기본 143 + 검수 19)이 반영되어야 합니다.');
+$assert(count($embedVisits[0]) === 173, '공개 임베드에 방문 확인 173곳(기본 147 + 검수 26)이 반영되어야 합니다.');
 preg_match_all('~data-map-pin="([^"]+)"~', $embedDefault, $embedPins);
-$assert(count($embedPins[1]) === 248 && count(array_unique($embedPins[1])) === 248,
-    '공개 임베드 SVG 핀은 공개 라이선스 좌표 248곳이어야 합니다.');
+$assert(count($embedPins[1]) === 260 && count(array_unique($embedPins[1])) === 260,
+    '공개 임베드 SVG 핀은 공개 라이선스 좌표 260곳이어야 합니다.');
 preg_match_all('~data-map-pin="[^"]+"[^>]*data-pin-kind="office"~s', $embedDefault, $embedOfficePins);
-$assert(count($embedOfficePins[0]) === 130, '공개 임베드 사무실 핀은 130곳(방문 핀 118곳과 합쳐 248곳)이어야 합니다.');
+$assert(count($embedOfficePins[0]) === 138, '공개 임베드 사무실 핀은 138곳(방문 핀 122곳과 합쳐 260곳)이어야 합니다.');
 
 $googleOnly = json_decode(file_get_contents(__DIR__ . '/../includes/labor-map/browser-geocoding.json'), true, 512, JSON_THROW_ON_ERROR);
 $assert(count($googleOnly) === 36, 'Google 전용 좌표 대상은 36곳이어야 합니다.');
@@ -243,10 +243,10 @@ $renderFullMap = static function (array $query): string {
 $fullMapDefault = $renderFullMap([]);
 putenv('LABOR_MAP_GOOGLE_ENABLED=1');
 preg_match_all('~data-map-pin="([^"]+)"~', $fullMapDefault, $fullMapPins);
-$assert(count($fullMapPins[1]) === 248 && count(array_unique($fullMapPins[1])) === 248,
-    '전체 지도 SVG 핀도 공개 라이선스 좌표 248곳이어야 합니다.');
+$assert(count($fullMapPins[1]) === 260 && count(array_unique($fullMapPins[1])) === 260,
+    '전체 지도 SVG 핀도 공개 라이선스 좌표 260곳이어야 합니다.');
 preg_match_all('~data-map-pin="[^"]+"[^>]*data-pin-kind="office"~s', $fullMapDefault, $fullMapOfficePins);
-$assert(count($fullMapOfficePins[0]) === 130, '전체 지도 사무실 핀은 130곳(방문 핀 118곳과 합쳐 248곳)이어야 합니다.');
+$assert(count($fullMapOfficePins[0]) === 138, '전체 지도 사무실 핀은 138곳(방문 핀 122곳과 합쳐 260곳)이어야 합니다.');
 
 $newFourteen = [
     'YL-55AD28167C355A' => ['kind' => 'office', 'accuracy' => 'building'],
@@ -430,8 +430,15 @@ $assert(preg_match('~<section class="map-national"[^>]*>.*?</section>~s', $embed
     && str_contains($nationalMatch[0], 'data-entry="YL-ABF5B432CB2854"')
     && str_contains($nationalMatch[0], 'data-entry="LM-KLAC-00"')
     && str_contains($nationalMatch[0], 'data-entry="LM-COMWEL-00"')
-    && str_contains($nationalMatch[0], 'data-entry="LM-KOSHA-00"'),
-    '전국 상담 창구는 지역 필터가 있는 첫 응답에도 별도 표시해야 합니다.');
+    && str_contains($nationalMatch[0], 'data-entry="LM-KOSHA-00"')
+    && str_contains($nationalMatch[0], 'data-entry="LM-CIV-GABJIL119"')
+    && str_contains($nationalMatch[0], 'data-entry="LM-CIV-HANBIT"')
+    && str_contains($nationalMatch[0], 'data-entry="LM-TGT-KAWF"')
+    && str_contains($nationalMatch[0], 'data-entry="LM-CIV-GONGJE"')
+    && str_contains($nationalMatch[0], 'data-entry="LM-TGT-KOHWA"')
+    && str_contains($nationalMatch[0], 'data-entry="LM-CIV-UNIONCRAFT"')
+    && str_contains($nationalMatch[0], 'data-entry="LM-CIV-LABORRIGHT"'),
+    '전국 상담 창구 11곳은 지역 필터가 있는 첫 응답에도 별도 표시해야 합니다.');
 $assert(str_contains($embedDefault, 'data-map-refit') && str_contains($embedDefault, '지역 맞추기'),
     '공개 임베드에도 지역 맞추기 복귀 버튼이 있어야 합니다.');
 $mapCss = file_get_contents(__DIR__ . '/../assets/css/labor-map.css');
@@ -527,13 +534,13 @@ foreach (['../secret.webp', 'https://example.org/logo.webp', 'missing-org.webp',
 }
 $logoById = array_column($catalog, 'logo', 'id');
 $logoOrgs = array_filter($logoById, static fn (string $logo): bool => $logo !== '');
-$assert(count($logoOrgs) === 262, '공식 로고가 연결된 공개 기관은 262곳이어야 합니다.');
+$assert(count($logoOrgs) === 288, '공식 로고가 연결된 공개 기관은 288곳이어야 합니다.');
 $diskLogos = array_map('basename', glob(LABOR_MAP_LOGO_DIR . '/*.webp') ?: []);
 sort($diskLogos);
 $usedLogos = array_values(array_unique(array_values($logoOrgs)));
 sort($usedLogos);
-$assert($diskLogos === $usedLogos && count($diskLogos) === 66,
-    '저장된 로고 파일(66개)과 organizations.json에서 참조하는 로고가 정확히 일치해야 합니다.');
+$assert($diskLogos === $usedLogos && count($diskLogos) === 88,
+    '저장된 로고 파일(88개)과 organizations.json에서 참조하는 로고가 정확히 일치해야 합니다.');
 $assert(($logoById['HB-260000-64'] ?? '') === 'younglabor.webp', '청년노동자인권센터 로고가 연결되어야 합니다.');
 $assert(($logoById['HB-260000-60'] ?? '') === '', '공식 로고가 확인되지 않은 기관은 로고 없이 기존 핀을 유지해야 합니다.');
 foreach (['YL-8623E4EA1D9054' => 'edu-sen.webp', 'YL-0F413AB26AB652' => 'edu-gen.webp',
@@ -543,8 +550,34 @@ foreach (['YL-8623E4EA1D9054' => 'edu-sen.webp', 'YL-0F413AB26AB652' => 'edu-gen
     'LM-KLAC-00' => 'klac.webp', 'LM-NHRC-11' => 'nhrc.webp',
     'LM-COMWEL-00' => 'comwel.webp', 'LM-KOSHA-00' => 'kosha.webp',
     'YL-910E0DBE0D5258' => 'jejulabors.webp', 'LM-CTR-GUMI' => 'gumi.webp',
-    'HB-260000-20' => 'icheon.webp', 'LM-CTR-CHEONAN' => 'cheonan.webp'] as $id => $expectedLogo) {
-    $assert(($logoById[$id] ?? '') === $expectedLogo, "1단계 로고 매핑이 일치해야 합니다: $id");
+    'HB-260000-20' => 'icheon.webp', 'LM-CTR-CHEONAN' => 'cheonan.webp',
+    'LM-CIV-GABJIL119' => 'gabjil119.webp', 'LM-CIV-HANBIT' => 'hanbit.webp',
+    'LM-TGT-KAWF' => 'kawf.webp', 'LM-CIV-GONGJE' => 'nodonggongje.webp',
+    'LM-TGT-KOHWA' => 'kohwa.webp', 'LM-CIV-UNIONCRAFT' => 'unioncraft.webp',
+    'LM-HLT-KILSH' => 'kilsh.webp', 'YL-8A5E8106B5B354' => 'laborhealth.webp',
+    'LM-HLT-SAFEDU' => 'safedu.webp', 'LM-CIV-KPIL' => 'kpil.webp',
+    'LM-CIV-LABORRIGHT' => 'laborright.webp', 'HB-260000-46' => 'cheongju-labor.webp',
+    'LM-TGT-ULSAN-FR' => 'usfr.webp', 'LM-TGT-CJFSC' => 'cjfsc.webp',
+    'YL-7DB6749D4E985B' => 'cbyoutheum.webp', 'YL-B3A16AA178145F' => 'escf.webp',
+    'LM-TGT-DIC' => 'dic.webp', 'YL-9DA35BD6617D5E' => 'ansan.webp',
+    'YL-9D358E9EE7B755' => 'suwon.webp', 'YL-A420B809A0CF5B' => 'shmwc.webp',
+    'HB-260000-2' => 'goyang.webp', 'HB-260000-3' => 'goyang.webp',
+    'HB-260000-10' => 'suwon.webp', 'HB-260000-13' => 'siheung.webp',
+    'HB-260000-15' => 'ansan.webp', 'HB-260000-22' => 'paju.webp'] as $id => $expectedLogo) {
+    $assert(($logoById[$id] ?? '') === $expectedLogo, "1·2단계 로고 매핑이 일치해야 합니다: $id");
+}
+
+// 2단계 공백 해소 검증: 17개 시·도 모두에 target(이주·여성·청소년) 및 migrant 상담 창구가 존재해야 한다.
+foreach (array_keys($regions) as $regionCode) {
+    $hasTarget = false;
+    $hasMigrant = false;
+    foreach ($catalog as $item) {
+        if (!in_array((string) $regionCode, $item['regions'], true)) continue;
+        if ($item['orgType'] === 'target') $hasTarget = true;
+        if (in_array('migrant', $item['topics'], true)) $hasMigrant = true;
+    }
+    $assert($hasTarget, "시·도({$regionCode})에 target(이주·여성·청소년) 창구가 있어야 합니다.");
+    $assert($hasMigrant, "시·도({$regionCode})에 migrant(이주노동) 상담 창구가 있어야 합니다.");
 }
 
 // 복수 시·도 관할 기관: 실제 소재지 시·도 핀 1개 + 관할 시·도 목록·검색 노출 + 관할 구역 안내 확인
@@ -569,8 +602,8 @@ foreach (['전체 지도' => $fullMapDefault, '공개 임베드' => $embedDefaul
         "$surface SVG에 방문 원형·사무실 사각형 로고 클립 경로가 있어야 합니다.");
     preg_match_all('~data-map-pin="([^"]+)"[^>]*?data-pin-logo="([^"]+)"~s', $html, $logoPins, PREG_SET_ORDER);
     $expectedPinLogos = array_intersect_key($logoOrgs, array_flip($embedPins[1]));
-    $assert(count($logoPins) === count($expectedPinLogos) && count($logoPins) === 197,
-        "$surface 공개 핀 248곳 중 로고가 있는 197곳에만 data-pin-logo가 있어야 합니다.");
+    $assert(count($logoPins) === count($expectedPinLogos) && count($logoPins) === 211,
+        "$surface 공개 핀 260곳 중 로고가 있는 211곳에만 data-pin-logo가 있어야 합니다.");
     foreach ($logoPins as [, $id, $logoUrl]) {
         $assert(isset($expectedPinLogos[$id]) && str_contains($logoUrl, 'assets/images/labor-map/logos/' . $expectedPinLogos[$id]),
             "$surface 핀 로고 경로가 자료와 일치해야 합니다: $id");
@@ -595,9 +628,9 @@ putenv('LABOR_MAP_GOOGLE_BROWSER_GEOCODING_KEY=');
 $assert(preg_match('~<script type="application/json" id="google-regional-points">(.*?)</script>~s', $googleFrameHtml, $googleJsonMatch) === 1,
     'Google 프레임에 핀 JSON이 포함되어야 합니다.');
 $googlePayload = json_decode($googleJsonMatch[1], true, 512, JSON_THROW_ON_ERROR);
-$assert(count($googlePayload['logos']) === 236 && isset($googlePayload['logos']['HB-260000-64'])
+$assert(count($googlePayload['logos']) === 250 && isset($googlePayload['logos']['HB-260000-64'])
     && !isset($googlePayload['logos']['HB-260000-60']),
-    'Google 지역 지도 프레임에는 로고가 있는 핀 236곳만 전달되고 로고 없는 기관은 제외되어야 합니다.');
+    'Google 지역 지도 프레임에는 로고가 있는 핀 250곳만 전달되고 로고 없는 기관은 제외되어야 합니다.');
 $assert($googlePayload['pins']['LM-NLRC-44']['region'] === '30',
     'Google 프레임에서도 충남지방노동위원회 핀은 실제 소재지 대전(30)에만 배치되어야 합니다.');
 echo "노동인권 지도 공개 목록 검증 통과 (" . count($catalog) . "곳, 공개 좌표 " . count($embedPins[1]) . "곳, 로고 " . count($logoOrgs) . "곳)\n";
