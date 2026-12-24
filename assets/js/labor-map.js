@@ -222,6 +222,7 @@
         if (boundaries.has(region)) filters.set('region', region);
         if (sigungu) filters.set('sigungu', sigungu);
         if (topic && topicButtons.some(button => button.dataset.topic === topic)) filters.set('topic', topic);
+        if (visitOnly?.checked) filters.set('visit', 'confirmed');
         filters.set('view', layout.hasAttribute('data-list-view') ? 'list' : 'map');
         target.search = filters.toString();
         target.hash = '';

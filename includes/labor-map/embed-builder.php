@@ -36,6 +36,7 @@
                         <button type="button" class="map-action map-action-primary" data-embed-copy>코드 복사</button>
                         <button type="button" class="map-action" data-embed-preview aria-expanded="false" aria-controls="embed-preview">미리보기</button>
                         <a class="map-action map-guide-link" href="<?php echo $escape(url('map/guide')); ?>" target="_blank" rel="noopener">붙이는 방법 매뉴얼 보기<span class="sr-only"> (새 탭)</span> <span aria-hidden="true">↗</span></a>
+                        <a class="map-action" href="<?php echo $escape(url('map/embed-test')); ?>" target="_blank" rel="noopener">외부 페이지 붙이기 테스트<span class="sr-only"> (새 탭)</span> <span aria-hidden="true">↗</span></a>
                     </div>
                     <p role="status" data-embed-status></p>
                 </div>
