@@ -653,4 +653,36 @@ $assert(count($googlePayload['logos']) === 269 && isset($googlePayload['logos'][
 $assert($googlePayload['pins']['LM-NLRC-44']['region'] === '30'
     && $googlePayload['pins']['LM-NOSA-11']['region'] === '11',
     'Google 프레임에서도 복수 관할 기관 핀은 실제 소재지에만 배치되어야 합니다.');
+
+// 선택된 기관 스포트라이트 카드·목록 로고·최상단 핀 강조 마크업 및 스타일 회귀 검증
+foreach (['전체 지도' => $fullMapDefault, '공개 임베드' => $embedDefault] as $surface => $html) {
+    $assert(preg_match('~<section class="map-selected-card"[^>]*data-map-selected-card[^>]*\bhidden\b~s', $html) === 1,
+        "$surface 초기 화면의 선택된 기관 스포트라이트 카드는 hidden 상태여야 합니다(2400px 초기 높이 보존).");
+    $assert(str_contains($html, 'data-map-selected-close')
+        && str_contains($html, 'data-map-selected-phones')
+        && str_contains($html, 'data-map-selected-info')
+        && str_contains($html, 'data-map-selected-detail')
+        && str_contains($html, 'data-map-selected-logo-wrap'),
+        "$surface 스포트라이트 카드에 닫기·전화·공식 안내·상세 이동·로고 영역이 모두 있어야 합니다.");
+    $assert(str_contains($html, 'data-map-pin-visual')
+        && str_contains($html, 'map-pin-select-outer')
+        && str_contains($html, 'map-pin-select-inner'),
+        "$surface SVG 핀에 선택 확대 래퍼와 이중 강조 링이 있어야 합니다.");
+    $ylCard = $extractCard($html, 'HB-260000-64');
+    $assert(str_contains($ylCard, 'data-logo="') && str_contains($ylCard, 'class="map-result-logo"')
+        && str_contains($ylCard, 'loading="lazy"') && str_contains($ylCard, 'decoding="async"'),
+        "$surface 로고가 있는 기관 목록 카드에는 lazy/async 로고 배지가 있어야 합니다.");
+    $noLogoCard = $extractCard($html, 'HB-260000-60');
+    $assert(!str_contains($noLogoCard, 'class="map-result-logo"'),
+        "$surface 로고가 없는 기관 목록 카드에는 로고 이미지를 출력하지 않아야 합니다.");
+}
+$assert(str_contains($mapCss, '.map-selected-card')
+    && str_contains($mapCss, '.map-result:is([open], .is-selected)')
+    && str_contains($mapCss, '.map-pin:is(.is-selected, [aria-pressed="true"]) .map-pin-visual')
+    && str_contains($mapCss, '.map-embedded .map-result:not([open]):not(.is-selected) .map-result-logo-wrap { display: none; }'),
+    'labor-map.css에 스포트라이트·선택 행·핀 최상단 강조 및 좁은 임베드 초기 높이 보호 규칙이 있어야 합니다.');
+$assert(str_contains($googleFrameHtml, '.map-place-pin:is([aria-pressed="true"], .is-selected) { z-index: 10; }')
+    && str_contains($googleFrameHtml, 'transform: scale(1.26)'),
+    'Google 지역 지도 프레임에도 선택 핀 최상단 z-index와 확대·이중 링 강조가 적용되어야 합니다.');
+
 echo "노동인권 지도 공개 목록 검증 통과 (" . count($catalog) . "곳, 공개 좌표 " . count($embedPins[1]) . "곳, 로고 " . count($logoOrgs) . "곳)\n";

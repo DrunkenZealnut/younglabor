@@ -35,11 +35,15 @@ $officePoint = $office['point'] ?? null;
 $attribution = $point ?? $officePoint;
 $googlePin = isset($geocoding[$entry['id']]);
 $directions = $entry['visitUrl'] ?: ($canVisit ? 'https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode($entry['address']) : '');
+$logoPath = $entry['logo'] !== '' ? laborMapLogoRelativePath($entry['logo']) : null;
+$logoUrl = $logoPath !== null ? (function_exists('assetUrl') ? assetUrl($logoPath) : $logoPath) : '';
 $externalTarget = $embedded ? ' target="_blank" rel="noopener noreferrer"' : ' rel="noreferrer"';
 ?>
 <details class="map-result" data-entry="<?php echo $escape($entry['id']); ?>" data-search="<?php echo $escape($dataSearch); ?>"
     data-regions="<?php echo $escape(implode(' ', $entry['regions'])); ?>" data-topics="<?php echo $escape(implode(' ', $entry['topics'])); ?>"
     data-org="<?php echo $escape($entry['orgType']); ?>" data-org-label="<?php echo $escape($orgType['label']); ?>"
+    data-locality="<?php echo $escape($summaryLocality); ?>"
+    <?php if ($logoUrl !== ''): ?>data-logo="<?php echo $escape($logoUrl); ?>"<?php endif; ?>
     <?php if ($entry['sigungu'] ?? ''): ?>data-sigungu="<?php echo $escape($entry['sigungu']); ?>"<?php endif; ?>
     <?php if ($pinRegion !== ''): ?>data-map-pin-region="<?php echo $escape($pinRegion); ?>"<?php endif; ?>
     <?php if ($googlePin): ?>data-map-google-pin<?php endif; ?>
@@ -49,7 +53,8 @@ $externalTarget = $embedded ? ' target="_blank" rel="noopener noreferrer"' : ' r
     <?php if ($point !== null): ?>data-lat="<?php echo $point['lat']; ?>" data-lon="<?php echo $point['lon']; ?>"<?php endif; ?>
     <?php if ($entry['regions'] && !laborMapMatchesInitialFilters($entry, $initial)): ?>hidden<?php endif; ?>>
     <summary>
-        <span class="map-summary-meta"><span><?php echo $escape($summaryLocality); ?></span><span class="map-org-tag" data-org-type="<?php echo $escape($entry['orgType']); ?>"><i class="map-org-swatch" aria-hidden="true"></i><?php echo $escape($orgType['label']); ?></span><span class="map-distance" data-map-distance hidden></span></span>
+        <?php if ($logoUrl !== ''): ?><span class="map-result-logo-wrap" aria-hidden="true"><img class="map-result-logo" src="<?php echo $escape($logoUrl); ?>" alt="" width="36" height="36" loading="lazy" decoding="async"></span><?php endif; ?>
+        <span class="map-summary-meta"><span><?php echo $escape($summaryLocality); ?></span><span class="map-org-tag" data-org-type="<?php echo $escape($entry['orgType']); ?>"><i class="map-org-swatch" aria-hidden="true"></i><?php echo $escape($orgType['label']); ?></span><span class="map-selected-badge" aria-hidden="true">선택됨</span><span class="map-distance" data-map-distance hidden></span></span>
         <span class="map-result-name"><?php echo $escape($entry['name']); ?></span>
         <span class="map-result-meta">
             <?php if (!$officeOnly): ?><span class="map-visit-tag<?php echo $canVisit ? ' map-visit-tag-confirmed' : ''; ?>"><?php
@@ -64,29 +69,29 @@ $externalTarget = $embedded ? ' target="_blank" rel="noopener noreferrer"' : ' r
     <div class="map-result-body">
         <?php if (!$officeOnly && $entry['topicText']): ?><p class="map-result-topics"><?php echo $escape($entry['topicText']); ?></p><?php endif; ?>
         <dl>
-            <?php if ($isMultiRegion): ?><div><dt>관할 구역</dt><dd><?php echo $escape($locality); ?> (소재지: <?php echo $escape(trim($pinLabel . ' ' . $entry['district'])); ?>)</dd></div><?php endif; ?>
+            <?php if ($isMultiRegion): ?><div data-map-field="jurisdiction"><dt>관할 구역</dt><dd><?php echo $escape($locality); ?> (소재지: <?php echo $escape(trim($pinLabel . ' ' . $entry['district'])); ?>)</dd></div><?php endif; ?>
             <?php if (!$officeOnly): ?>
-            <div><dt><?php echo $isReport ? '신고 대상' : '상담 대상'; ?></dt><dd><?php echo $escape($entry['audience'] ?: '창구에 확인'); ?></dd></div>
-            <div><dt><?php echo $isReport ? '문의 시간' : '상담 시간'; ?></dt><dd><?php echo $escape($entry['hours'] ?: '문의 후 확인'); ?></dd></div>
-            <div><dt>비용</dt><dd><?php echo $escape($entry['cost'] ?: '문의 후 확인'); ?></dd></div>
-            <div><dt><?php echo $isReport ? '방문 접수' : '방문 상담'; ?></dt><dd><?php
+            <div data-map-field="audience"><dt><?php echo $isReport ? '신고 대상' : '상담 대상'; ?></dt><dd><?php echo $escape($entry['audience'] ?: '창구에 확인'); ?></dd></div>
+            <div data-map-field="hours"><dt><?php echo $isReport ? '문의 시간' : '상담 시간'; ?></dt><dd><?php echo $escape($entry['hours'] ?: '문의 후 확인'); ?></dd></div>
+            <div data-map-field="cost"><dt>비용</dt><dd><?php echo $escape($entry['cost'] ?: '문의 후 확인'); ?></dd></div>
+            <div data-map-field="visit"><dt><?php echo $isReport ? '방문 접수' : '방문 상담'; ?></dt><dd><?php
                 if ($canVisit) echo $escape($entry['reservation'] ?: '방문 전 운영시간을 확인하세요.');
                 elseif ($isReport) echo '안내된 전화 또는 공식 신고 창구를 이용하세요.';
                 else echo '방문 가능 여부는 상담처에 확인하세요.';
             ?></dd></div>
-            <?php if ($canVisit): ?><div><dt>방문 주소</dt><dd><?php echo $escape($entry['address']); ?></dd></div><?php endif; ?>
+            <?php if ($canVisit): ?><div data-map-field="address"><dt>방문 주소</dt><dd><span class="map-address-value" data-map-address-text><?php echo $escape($entry['address']); ?></span></dd></div><?php endif; ?>
             <?php endif; ?>
-            <?php if ($office): ?><div><dt>사무실 주소</dt><dd><?php echo $escape($office['address']); ?>
+            <?php if ($office): ?><div data-map-field="office-address"><dt>사무실 주소</dt><dd><span class="map-address-value" data-map-address-text><?php echo $escape($office['address']); ?></span>
                 <br><?php echo $officeOnly ? '찾아가기 전에 기관에 방문 가능 여부를 확인하세요.' : '찾아가기 전에 전화로 방문 가능 여부를 확인하세요.'; ?>
                 <a href="<?php echo $escape($office['source']); ?>"<?php echo $externalTarget; ?>>사무실 주소 출처 ↗</a>
             </dd></div><?php endif; ?>
         </dl>
         <div class="map-result-actions">
-            <?php if ($entry['laborConsultPhone']): ?><a class="map-action map-action-primary" href="tel:<?php echo $escape(str_replace('-', '', $entry['laborConsultPhone'])); ?>">노동법률상담 <?php echo $escape($entry['laborConsultPhone']); ?></a><?php endif; ?>
-            <?php if ($entry['representativePhone']): ?><a class="map-action" href="tel:<?php echo $escape(str_replace('-', '', $entry['representativePhone'])); ?>">대표전화 <?php echo $escape($entry['representativePhone']); ?></a><?php endif; ?>
-            <?php if ($entry['phone']): ?><a class="map-action<?php echo $entry['laborConsultPhone'] ? '' : ' map-action-primary'; ?>" href="tel:<?php echo $escape(str_replace('-', '', $entry['phone'])); ?>"><?php echo $phoneLabel; ?> <?php echo $escape($entry['phone']); ?></a><?php endif; ?>
-            <?php if ($entry['infoUrl']): ?><a class="map-action" href="<?php echo $escape($entry['infoUrl']); ?>"<?php echo $externalTarget; ?>><?php echo $officeOnly ? '기관 공식 안내' : ($isReport ? '공식 신고 안내' : '공식 상담 안내'); ?> ↗</a><?php endif; ?>
-            <?php if ($directions): ?><a class="map-action" href="<?php echo $escape($directions); ?>"<?php echo $externalTarget; ?>>길찾기 ↗</a><?php endif; ?>
+            <?php if ($entry['laborConsultPhone']): ?><a class="map-action map-action-phone map-action-primary" data-phone-label="노동법률상담" data-phone-number="<?php echo $escape($entry['laborConsultPhone']); ?>" href="tel:<?php echo $escape(str_replace('-', '', $entry['laborConsultPhone'])); ?>">노동법률상담 <?php echo $escape($entry['laborConsultPhone']); ?></a><?php endif; ?>
+            <?php if ($entry['representativePhone']): ?><a class="map-action map-action-phone" data-phone-label="대표전화" data-phone-number="<?php echo $escape($entry['representativePhone']); ?>" href="tel:<?php echo $escape(str_replace('-', '', $entry['representativePhone'])); ?>">대표전화 <?php echo $escape($entry['representativePhone']); ?></a><?php endif; ?>
+            <?php if ($entry['phone']): ?><a class="map-action map-action-phone<?php echo $entry['laborConsultPhone'] ? '' : ' map-action-primary'; ?>" data-phone-label="<?php echo $escape($phoneLabel); ?>" data-phone-number="<?php echo $escape($entry['phone']); ?>" href="tel:<?php echo $escape(str_replace('-', '', $entry['phone'])); ?>"><?php echo $phoneLabel; ?> <?php echo $escape($entry['phone']); ?></a><?php endif; ?>
+            <?php if ($entry['infoUrl']): ?><a class="map-action map-action-official" data-map-info-link href="<?php echo $escape($entry['infoUrl']); ?>"<?php echo $externalTarget; ?>><?php echo $officeOnly ? '기관 공식 안내' : ($isReport ? '공식 신고 안내' : '공식 상담 안내'); ?> ↗</a><?php endif; ?>
+            <?php if ($directions): ?><a class="map-action" data-map-directions-link href="<?php echo $escape($directions); ?>"<?php echo $externalTarget; ?>>길찾기 ↗</a><?php endif; ?>
             <?php if ($attribution !== null || $googlePin): ?><button class="map-action" type="button" data-map-show-location data-map-control<?php if ($googlePin): ?> hidden<?php endif; ?>>지도에서 보기</button><?php endif; ?>
         </div>
         <p class="map-entry-sources">

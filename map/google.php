@@ -64,15 +64,26 @@ foreach ($catalog as $entry) {
         .map-place-pin[data-group] span { min-width: 30px; height: 30px; }
         .map-place-pin[data-org-type="mixed"] span { min-width: 34px; height: 34px; padding: 0 1px; border: 5px solid transparent;
             background: linear-gradient(#fff, #fff) padding-box, var(--org-mix) border-box; box-shadow: 0 0 0 2px #fff, 0 0 0 3px #111; }
-        .map-place-pin[aria-pressed="true"] { z-index: 1; }
-        .map-place-pin[aria-pressed="true"] span, .map-place-pin:hover span { box-shadow: 0 0 0 1px #111, 0 0 0 4px #cee84f, 0 0 0 5px #111; }
+        .map-place-pin:hover { z-index: 5; }
+        .map-place-pin:hover span { transform: scale(1.1); box-shadow: 0 0 0 1px #111, 0 0 0 4px #cee84f, 0 0 0 5px #111; }
+        .map-place-pin:is([aria-pressed="true"], .is-selected) { z-index: 10; }
+        .map-place-pin:is([aria-pressed="true"], .is-selected) span {
+            transform: scale(1.26);
+            box-shadow: 0 0 0 2px #111, 0 0 0 5px #cee84f, 0 0 0 8px #430086, 0 0 0 9.5px #fff;
+        }
         .map-place-pin.has-logo:not([data-group]) span { width: 30px; min-width: 30px; height: 30px; padding: 2px;
             border: 2.5px solid var(--org-color); background: #fff;
             box-shadow: 0 0 0 1px #111, 0 1px 3px rgba(0, 0, 0, .24); overflow: hidden; }
         .map-place-pin.office-pin.has-logo:not([data-group]) span { border-radius: 5px; }
         .map-place-pin.has-logo:not([data-group]) img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
-        .map-place-pin.has-logo:not([data-group]):is([aria-pressed="true"], :hover) span {
-            box-shadow: 0 0 0 1px #111, 0 0 0 4px #cee84f, 0 0 0 5px #111; }
+        .map-place-pin.has-logo:not([data-group]):hover span {
+            transform: scale(1.1);
+            box-shadow: 0 0 0 1px #111, 0 0 0 4px #cee84f, 0 0 0 5px #111;
+        }
+        .map-place-pin.has-logo:not([data-group]):is([aria-pressed="true"], .is-selected) span {
+            transform: scale(1.26);
+            box-shadow: 0 0 0 2px #111, 0 0 0 5px #cee84f, 0 0 0 8px #430086, 0 0 0 9.5px #fff;
+        }
         .map-place-pin:focus-visible { outline: 2px solid #430086; outline-offset: -3px; border-radius: 50%; }
         .map-pin-tooltip {
             position: absolute;

@@ -165,6 +165,19 @@
         nativeLayer.append(pinTooltip);
     }
     const pinChoices = find('[data-map-pin-choices]');
+    const selectedCard = find('[data-map-selected-card]');
+    const selectedLocality = find('[data-map-selected-locality]');
+    const selectedClose = find('[data-map-selected-close]');
+    const selectedLogoWrap = find('[data-map-selected-logo-wrap]');
+    const selectedLogo = find('[data-map-selected-logo]');
+    const selectedBadges = find('[data-map-selected-badges]');
+    const selectedName = find('[data-map-selected-name]');
+    const selectedJurisdiction = find('[data-map-selected-jurisdiction]');
+    const selectedPhones = find('[data-map-selected-phones]');
+    const selectedTopic = find('[data-map-selected-topic]');
+    const selectedFacts = find('[data-map-selected-facts]');
+    const selectedInfo = find('[data-map-selected-info]');
+    const selectedDetail = find('[data-map-selected-detail]');
     const clusterDock = find('[data-map-cluster-dock]');
     const clusterDockText = find('[data-map-cluster-dock-text]');
     const clusterJump = find('[data-map-cluster-jump]');
@@ -199,6 +212,7 @@
     const loadedLogos = new Set();
     const failedLogos = new Set();
     let activeClusterIds = null;
+    let clusterActiveState = false;
     let selected = null;
     let distances = null;
     let zoom = 1;
@@ -256,6 +270,7 @@
         }
         const displayed = resolveDisplayedEntries(filtered, regionalNationalOffices, activeClusterIds, showing, distances);
         if (!displayed.clusterActive && activeClusterIds) activeClusterIds = null;
+        clusterActiveState = displayed.clusterActive;
         const visible = new Set(displayed.visibleItems.map(entry => entry.id));
         const displayedSet = new Set(displayed.items.map(entry => entry.id));
         const inClusterList = displayed.clusterActive ? displayedSet : new Set();
@@ -357,7 +372,7 @@
             }
         }
         if (clusterDock) {
-            clusterDock.hidden = !displayed.clusterActive;
+            clusterDock.hidden = !displayed.clusterActive || Boolean(selected);
             if (displayed.clusterActive) {
                 clusterDockText.textContent = '선택한 묶음 ' + displayed.items.length + '곳을 아래 목록에 우선 표시했어요.';
                 if (clusterJump) {
@@ -368,6 +383,7 @@
                 }
             }
         }
+        updateSelectedCard();
         if (clusterFooter) {
             clusterFooter.hidden = !displayed.clusterActive;
             if (displayed.clusterActive && clusterFooterButton) {
@@ -488,15 +504,249 @@
         }
     }
 
+    function syncClusterDock() {
+        if (clusterDock) {
+            clusterDock.hidden = !clusterActiveState || Boolean(selected);
+        }
+    }
+
+    function extractSpotlightData(entry) {
+        const el = entry.element;
+        const locality = el.dataset.locality
+            || el.querySelector('.map-summary-meta')?.children?.[0]?.textContent?.trim()
+            || '';
+        const logo = el.dataset.logo || pins.get(entry.id)?.dataset.pinLogo || '';
+        const visitTags = Array.from(el.querySelectorAll('.map-visit-tag')).map(tag => ({
+            text: tag.textContent.trim(),
+            confirmed: tag.classList.contains('map-visit-tag-confirmed'),
+            office: tag.classList.contains('map-office-tag'),
+        })).filter(tag => tag.text);
+        const phoneLinks = Array.from(el.querySelectorAll('a')).filter(a => (a.getAttribute('href') || '').startsWith('tel:'));
+        const phones = phoneLinks.map(a => ({
+            href: a.getAttribute('href'),
+            label: a.dataset.phoneLabel || '',
+            number: a.dataset.phoneNumber || '',
+            text: a.textContent.trim(),
+            primary: a.classList.contains('map-action-primary'),
+        }));
+        const visitAddress = el.querySelector('[data-map-field="address"]')?.querySelector('[data-map-address-text]')?.textContent?.trim()
+            || el.querySelector('[data-map-field="address"]')?.querySelector('dd')?.textContent?.trim()
+            || '';
+        const officeAddress = el.querySelector('[data-map-field="office-address"]')?.querySelector('[data-map-address-text]')?.textContent?.trim()
+            || '';
+        const jurisdiction = el.querySelector('[data-map-field="jurisdiction"]')?.querySelector('dd')?.textContent?.trim() || '';
+        const topicText = el.querySelector('.map-result-topics')?.textContent?.trim() || '';
+        const hours = el.querySelector('[data-map-field="hours"]')?.querySelector('dd')?.textContent?.trim() || '';
+        const cost = el.querySelector('[data-map-field="cost"]')?.querySelector('dd')?.textContent?.trim() || '';
+        const infoAnchor = el.querySelector('[data-map-info-link]');
+        const infoHref = infoAnchor?.getAttribute('href') || '';
+        const infoLabel = infoAnchor?.textContent?.replace(/\s*↗\s*$/, '').trim() || '';
+        return {
+            locality,
+            logo,
+            visitTags,
+            phones,
+            addressLabel: visitAddress ? '방문 주소' : (officeAddress ? '사무실 주소' : ''),
+            address: visitAddress || officeAddress,
+            jurisdiction,
+            topicText,
+            hours,
+            cost,
+            infoHref,
+            infoLabel,
+        };
+    }
+
+    function updateSelectedCard() {
+        for (const entry of entries) entry.element.classList.toggle('is-selected', entry === selected);
+        for (const entry of nationalEntries) entry.element.classList.toggle('is-selected', entry === selected);
+        syncClusterDock();
+        if (!selectedCard) return;
+        if (!selected) {
+            selectedCard.hidden = true;
+            return;
+        }
+        const info = extractSpotlightData(selected);
+        if (selectedLocality) {
+            selectedLocality.textContent = info.locality ? '· ' + info.locality : '';
+        }
+        if (selectedLogoWrap && selectedLogo) {
+            if (info.logo && !failedLogos.has(info.logo)) {
+                if (selectedLogo.getAttribute('src') !== info.logo) selectedLogo.setAttribute('src', info.logo);
+                selectedLogoWrap.hidden = false;
+            } else {
+                selectedLogoWrap.hidden = true;
+                selectedLogo.removeAttribute('src');
+            }
+        }
+        if (selectedBadges) {
+            const badges = [];
+            if (selected.orgType && selected.orgLabel) {
+                const orgTag = document.createElement('span');
+                orgTag.className = 'map-org-tag map-selected-org-tag';
+                orgTag.setAttribute('data-org-type', selected.orgType);
+                const swatch = document.createElement('i');
+                swatch.className = 'map-org-swatch';
+                swatch.setAttribute('aria-hidden', 'true');
+                orgTag.append(swatch, document.createTextNode(selected.orgLabel));
+                badges.push(orgTag);
+            }
+            if (info.visitTags.length) {
+                for (const tag of info.visitTags) {
+                    const chip = document.createElement('span');
+                    chip.className = 'map-visit-tag'
+                        + (tag.confirmed ? ' map-visit-tag-confirmed' : '')
+                        + (tag.office ? ' map-office-tag' : '');
+                    chip.textContent = tag.text;
+                    badges.push(chip);
+                }
+            } else if (!selected.visitConfirmed && !selected.officeRegion) {
+                const chip = document.createElement('span');
+                chip.className = 'map-visit-tag';
+                chip.textContent = '전화·온라인 상담';
+                badges.push(chip);
+            }
+            selectedBadges.replaceChildren(...badges);
+        }
+        if (selectedName) selectedName.textContent = selected.name;
+        if (selectedJurisdiction) {
+            if (info.jurisdiction) {
+                selectedJurisdiction.textContent = '관할 구역 · ' + info.jurisdiction;
+                selectedJurisdiction.hidden = false;
+            } else {
+                selectedJurisdiction.textContent = '';
+                selectedJurisdiction.hidden = true;
+            }
+        }
+        if (selectedPhones) {
+            if (info.phones.length) {
+                const phoneNodes = info.phones.map((phone, index) => {
+                    const link = document.createElement('a');
+                    link.className = 'map-phone-btn' + (phone.primary || index === 0 ? ' map-phone-btn-primary' : '');
+                    link.setAttribute('href', phone.href);
+                    if (phone.label && phone.number) {
+                        const labelEl = document.createElement('span');
+                        labelEl.className = 'map-phone-label';
+                        labelEl.textContent = phone.label;
+                        const numEl = document.createElement('strong');
+                        numEl.className = 'map-phone-number';
+                        numEl.textContent = phone.number;
+                        link.append(labelEl, numEl);
+                    } else {
+                        link.textContent = phone.text;
+                    }
+                    return link;
+                });
+                selectedPhones.replaceChildren(...phoneNodes);
+                selectedPhones.hidden = false;
+            } else {
+                selectedPhones.replaceChildren();
+                selectedPhones.hidden = true;
+            }
+        }
+        if (selectedTopic) {
+            const topicSummary = info.topicText
+                || (selected.officeOnly ? '사무실 주소가 확인된 기관이에요. 찾아가기 전에 방문 가능 여부를 확인하세요.' : '');
+            selectedTopic.textContent = topicSummary;
+            selectedTopic.hidden = !topicSummary;
+        }
+        if (selectedFacts) {
+            const rows = [];
+            const addFact = (term, value, extraClass = '') => {
+                if (!value) return;
+                const row = document.createElement('div');
+                row.className = 'map-selected-fact' + (extraClass ? ' ' + extraClass : '');
+                const dt = document.createElement('dt');
+                dt.textContent = term;
+                const dd = document.createElement('dd');
+                dd.textContent = value;
+                row.append(dt, dd);
+                rows.push(row);
+            };
+            if (info.address) {
+                addFact(info.addressLabel, info.address, 'map-selected-fact-address');
+            } else if (!selected.officeOnly) {
+                addFact('이용 방법', '전화·온라인으로 먼저 문의해 주세요.');
+            }
+            if (!selected.officeOnly) {
+                const summaryParts = [];
+                if (info.hours) summaryParts.push(info.hours);
+                if (info.cost) summaryParts.push('비용: ' + info.cost);
+                if (summaryParts.length) {
+                    addFact('운영·비용', summaryParts.join(' · '));
+                }
+            }
+            selectedFacts.replaceChildren(...rows);
+            selectedFacts.hidden = rows.length === 0;
+        }
+        if (selectedInfo) {
+            if (info.infoHref) {
+                selectedInfo.setAttribute('href', info.infoHref);
+                selectedInfo.replaceChildren(
+                    document.createTextNode((info.infoLabel || '기관 공식 안내') + ' 열기 '),
+                    Object.assign(document.createElement('span'), { textContent: '↗', ariaHidden: 'true' }),
+                );
+                selectedInfo.hidden = false;
+            } else {
+                selectedInfo.removeAttribute('href');
+                selectedInfo.hidden = true;
+            }
+        }
+        if (selectedDetail) {
+            selectedDetail.replaceChildren(
+                document.createTextNode(selected.element.open ? '목록 상세 위치로 이동 ' : '상세 정보 펼치기 '),
+                Object.assign(document.createElement('span'), { textContent: '↓', ariaHidden: 'true' }),
+            );
+        }
+        selectedCard.hidden = false;
+    }
+
+    function clearSelection({ focusTarget = false, announce = true } = {}) {
+        if (!selected) return;
+        const previous = selected;
+        selected = null;
+        previous.element.open = false;
+        updateSelectedCard();
+        highlight();
+        if (announce) {
+            find('[data-map-announcement]').textContent = '선택된 기관 정보를 닫았어요.';
+        }
+        if (focusTarget) {
+            const nativeActive = !googleLayer?.classList.contains('is-active') && !layout.hasAttribute('data-list-view');
+            const prevPin = nativeActive ? pins.get(previous.id) : null;
+            if (prevPin && !prevPin.hasAttribute('hidden')) {
+                suppressFocusTooltip = true;
+                try { prevPin.focus({ preventScroll: true }); }
+                finally { suppressFocusTooltip = false; }
+            } else {
+                mapTitle?.focus({ preventScroll: true });
+            }
+        }
+    }
+
     function highlight() {
         const clusterSet = activeClusterIds ? new Set(activeClusterIds) : null;
+        let activePin = null;
         for (const [id, group] of nativeGroups) {
             const active = group.includes(selected?.id);
             const inCluster = Boolean(clusterSet && group.every(member => clusterSet.has(member)));
             const pin = pins.get(id);
             pin.classList.toggle('is-highlighted', active);
+            pin.classList.toggle('is-selected', active);
             pin.classList.toggle('is-cluster-member', inCluster && !active);
             pin.setAttribute('aria-pressed', String(active));
+            if (active) activePin = pin;
+        }
+        if (activePin && activePin.parentElement === svg
+            && svg.children?.[svg.children.length - 1] !== activePin) {
+            const hadFocus = document.activeElement === activePin;
+            if (hadFocus) suppressFocusTooltip = true;
+            try {
+                svg.append(activePin);
+                if (hadFocus) activePin.focus({ preventScroll: true });
+            } finally {
+                if (hadFocus) suppressFocusTooltip = false;
+            }
         }
         for (const [code, path] of boundaries) path.classList.toggle('is-highlighted', Boolean(selected?.regions.includes(code)));
         syncGoogle();
@@ -670,7 +920,7 @@
     // 로고가 있는 개별 핀에만 로고 이미지를 붙이고, 로드 실패 시 기존 색·모양 핀으로 폴백합니다.
     function syncNativePinLogo(pin, isSingle, isOffice) {
         const logoUrl = pin.dataset.pinLogo;
-        const symbol = pin.querySelector('[data-map-pin-symbol]');
+        const symbol = pin.querySelector('[data-map-pin-visual]') || pin.querySelector('[data-map-pin-symbol]');
         let img = pin.querySelector('.map-pin-logo');
         if (!isSingle || !logoUrl || failedLogos.has(logoUrl)) {
             pin.removeAttribute('data-has-logo');
@@ -793,10 +1043,22 @@
         if (activeClusterIds && !activeClusterIds.includes(entry.id)) {
             activeClusterIds = null;
         }
+        if (!entry.regions.length) nationalExpanded = true;
         revealEntry(entry);
         selectEntry(entry);
-        render();
         entry.element.open = true;
+        render();
+        if (list && list.scrollHeight > list.clientHeight + 2 && entry.element.parentElement === list) {
+            list.scrollTop = Math.max(0, (entry.element.offsetTop || 0) - (list.offsetTop || 0) - 8);
+        }
+        if (selectedCard && !selectedCard.hidden && !layout.hasAttribute('data-list-view')) {
+            selectedName?.focus({ preventScroll: true });
+            const rect = selectedCard.getBoundingClientRect?.();
+            if (rect && Number.isFinite(rect.bottom) && rect.bottom > (window.innerHeight || 0) && rect.top > 80) {
+                selectedCard.scrollIntoView?.({ block: 'nearest' });
+            }
+            return;
+        }
         const summary = entry.element.querySelector('summary');
         summary.focus({ preventScroll: true });
         summary.scrollIntoView({ block: 'nearest' });
@@ -999,6 +1261,34 @@
         resultsTitle?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         resultsTitle?.focus({ preventScroll: true });
     });
+    selectedLogo?.addEventListener('error', () => {
+        const src = selectedLogo.getAttribute('src') || selectedLogo.src;
+        if (src) failedLogos.add(src);
+        if (selectedLogoWrap) selectedLogoWrap.hidden = true;
+    });
+    explorer.addEventListener('error', event => {
+        const img = event.target;
+        if (!img?.classList?.contains?.('map-result-logo')) return;
+        const src = img.getAttribute('src') || img.src;
+        if (src) failedLogos.add(src);
+        const wrap = img.closest?.('.map-result-logo-wrap');
+        if (wrap) wrap.hidden = true;
+        img.closest?.('[data-entry]')?.classList?.add('has-broken-logo');
+    }, true);
+    selectedClose?.addEventListener('click', () => clearSelection({ focusTarget: true }));
+    selectedDetail?.addEventListener('click', () => {
+        if (!selected) return;
+        if (!selected.regions.length) nationalExpanded = true;
+        revealEntry(selected);
+        selected.element.open = true;
+        render();
+        if (list && list.scrollHeight > list.clientHeight + 2 && selected.element.parentElement === list) {
+            list.scrollTop = Math.max(0, (selected.element.offsetTop || 0) - (list.offsetTop || 0) - 8);
+        }
+        const summary = selected.element.querySelector('summary');
+        selected.element.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+        summary?.focus({ preventScroll: true });
+    });
     results.addEventListener('toggle', event => {
         if (!(event.target instanceof HTMLElement)) return;
         const entry = entriesById.get(event.target.dataset.entry);
@@ -1012,6 +1302,7 @@
         } else if (selected === entry) {
             selected = null;
         }
+        updateSelectedCard();
         highlight();
     }, true);
     results.addEventListener('click', event => {
@@ -1157,10 +1448,15 @@
     window.addEventListener?.('scroll', () => { lastMousePoint = null; }, { passive: true });
     document.addEventListener?.('keydown', event => {
         if (event.key !== 'Escape') return;
+        const hadTooltip = Boolean(tooltipPinId);
         if (tooltipPinId) escapedPinId = tooltipPinId;
         hidePinTooltip();
         if (googleLayer?.classList.contains('is-active') && googleFrame && googleState === 'ready') {
             googleFrame.contentWindow.postMessage({ channel: googleChannel, type: 'hide-tooltip' }, '*');
+        }
+        if (!hadTooltip && selected && selectedCard && !selectedCard.hidden) {
+            const focusInside = Boolean(selectedCard.contains?.(document.activeElement));
+            clearSelection({ focusTarget: focusInside });
         }
     });
     window.addEventListener?.('blur', clearMouse);
@@ -1449,6 +1745,8 @@
                 updatePinSummary();
             } else if (browserGeocoding && googleState === 'ready' && data.type === 'lookup') {
                 applyBrowserLookup(data);
+            } else if (data.type === 'escape' && googleState === 'ready' && googleLayer.classList.contains('is-active')) {
+                if (selected) clearSelection({ focusTarget: false });
             } else if (data.type === 'zoom' && googleState === 'ready' && googleLayer.classList.contains('is-active')) {
                 pinChoices.hidden = true;
                 if (isValidGoogleIds(data.ids)) selectCluster([...new Set(data.ids)], { zoomed: true });
