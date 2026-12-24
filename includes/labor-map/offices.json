@@ -112,6 +112,11 @@
       "accuracy": "building"
     }
   },
+  "HB-260000-36": {
+    "region": "48",
+    "address": "경상남도 밀양시 상설시장1길 7 상권활성화지원센터 2층",
+    "source": "https://www.miryang.go.kr/dpt/staff.do?mnNo=1020000&owd=regecono"
+  },
   "HB-260000-4": {
     "region": "41",
     "address": "경기도 화성시 향남읍 행정서로3길 34-6",
@@ -286,6 +291,125 @@
     "address": "서울특별시 마포구 만리재로 80, 2층",
     "source": "https://www.unioncraft.kr/"
   },
+  "LM-FKTU-00": {
+    "region": "11",
+    "address": "서울특별시 영등포구 국제금융로6길 26 한국노총빌딩 11층",
+    "source": "https://inochong.org/consult_new",
+    "point": {
+      "lat": 37.5219547,
+      "lon": 126.9269736,
+      "source": "https://www.openstreetmap.org/node/13930556937",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "accuracy": "building"
+    }
+  },
+  "LM-FKTU-11": {
+    "region": "11",
+    "address": "서울특별시 영등포구 국회대로44길 10",
+    "source": "https://inochong.org/page_org02"
+  },
+  "LM-FKTU-26": {
+    "region": "26",
+    "address": "부산광역시 연제구 연수로 86 근로자종합복지관",
+    "source": "https://inochong.org/page_org02",
+    "point": {
+      "lat": 35.1750335169752,
+      "lon": 129.080315166472,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음",
+      "accuracy": "building"
+    }
+  },
+  "LM-FKTU-27": {
+    "region": "27",
+    "address": "대구광역시 달서구 성서공단북로 132 근로자종합복지관 4층",
+    "source": "https://inochong.org/page_org02",
+    "point": {
+      "lat": 35.8441303,
+      "lon": 128.4872156,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음 (소상공인시장진흥공단 상가(상권)정보, 2026-09-30)",
+      "accuracy": "building"
+    }
+  },
+  "LM-FKTU-29": {
+    "region": "29",
+    "address": "광주광역시 북구 서림로 94-7 근로자종합복지관 1층",
+    "source": "https://inochong.org/page_org02"
+  },
+  "LM-FKTU-30": {
+    "region": "30",
+    "address": "대전광역시 서구 둔산서로 84 근로자종합복지회관",
+    "source": "https://inochong.org/page_org02",
+    "point": {
+      "lat": 36.3543012,
+      "lon": 127.3834719,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음 (소상공인시장진흥공단 상가(상권)정보, 2026-09-30)",
+      "accuracy": "building"
+    }
+  },
+  "LM-FKTU-31": {
+    "region": "31",
+    "address": "울산광역시 남구 돋질로 129 울산노동복지센터",
+    "source": "https://inochong.org/page_org02"
+  },
+  "LM-FKTU-41": {
+    "region": "41",
+    "address": "경기도 수원시 권선구 호매실로 46-16 경기종합노동복지회관 7층",
+    "source": "https://inochong.org/page_org02",
+    "point": {
+      "lat": 37.2567308,
+      "lon": 126.9690478,
+      "source": "https://www.openstreetmap.org/way/471670543",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "accuracy": "building"
+    }
+  },
+  "LM-FKTU-42": {
+    "region": "42",
+    "address": "강원특별자치도 춘천시 효자로 7-1 노총빌딩 4층",
+    "source": "https://inochong.org/page_org02"
+  },
+  "LM-FKTU-43": {
+    "region": "43",
+    "address": "충청북도 청주시 서원구 청남로 1865-15 충청북도근로자종합복지관",
+    "source": "https://inochong.org/page_org02",
+    "point": {
+      "lat": 36.6024687,
+      "lon": 127.4752857,
+      "source": "https://www.openstreetmap.org/way/1241934520",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "accuracy": "building"
+    }
+  },
+  "LM-FKTU-45": {
+    "region": "45",
+    "address": "전북특별자치도 전주시 덕진구 가리내로 52",
+    "source": "https://inochong.org/page_org02"
+  },
+  "LM-FKTU-46": {
+    "region": "46",
+    "address": "전라남도 담양군 창평면 창평로 618",
+    "source": "https://inochong.org/page_org02"
+  },
+  "LM-FKTU-48": {
+    "region": "48",
+    "address": "경상남도 창원시 성산구 원이대로 581 노동복지회관 5층",
+    "source": "https://inochong.org/page_org02"
+  },
+  "LM-FKTU-49": {
+    "region": "49",
+    "address": "제주특별자치도 제주시 수목원길 9 제주특별자치도 노동자종합복지관",
+    "source": "https://inochong.org/page_org02",
+    "point": {
+      "lat": 33.469718,
+      "lon": 126.486147,
+      "source": "https://www.openstreetmap.org/node/10694705163",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "accuracy": "building"
+    }
+  },
   "LM-HLT-KILSH": {
     "region": "11",
     "address": "서울특별시 금천구 가산디지털1로 100 에이스골드타워 1308호",
@@ -359,6 +483,50 @@
     "visit": "report",
     "visitSource": "https://nlrc.go.kr/nlrc/main/main.do"
   },
+  "LM-NOSA-11": {
+    "region": "11",
+    "address": "서울특별시 구로구 디지털로32길 29 키콕스벤처센터 3층",
+    "source": "https://www.nosa.or.kr/portal/intro/org/orgChart.jsp",
+    "point": {
+      "lat": 37.484817,
+      "lon": 126.8973203,
+      "source": "https://www.openstreetmap.org/node/1924627745",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "accuracy": "building"
+    }
+  },
+  "LM-NOSA-27": {
+    "region": "27",
+    "address": "대구광역시 중구 국채보상로 648 SHL동성빌딩 7M층",
+    "source": "https://www.nosa.or.kr/portal/intro/location.jsp"
+  },
+  "LM-NOSA-28": {
+    "region": "28",
+    "address": "인천광역시 남동구 미래로 7 현대해상빌딩 3층",
+    "source": "https://www.nosa.or.kr/portal/intro/location.jsp"
+  },
+  "LM-NOSA-30": {
+    "region": "30",
+    "address": "대전광역시 서구 둔산중로 8 한국교직원공제회 대전회관 15층",
+    "source": "https://www.nosa.or.kr/portal/intro/location.jsp"
+  },
+  "LM-NOSA-45": {
+    "region": "45",
+    "address": "전북특별자치도 전주시 완산구 홍산로 261",
+    "source": "https://www.nosa.or.kr/portal/intro/location.jsp"
+  },
+  "LM-NOSA-48": {
+    "region": "48",
+    "address": "경상남도 창원시 의창구 창원대로18번길 46 경남테크노파크 1019호",
+    "source": "https://www.nosa.or.kr/portal/intro/org/orgChart.jsp",
+    "point": {
+      "lat": 35.2521335,
+      "lon": 128.6034059,
+      "source": "https://www.data.go.kr/data/15083033/fileData.do",
+      "license": "이용허락범위 제한 없음 (소상공인시장진흥공단 상가(상권)정보, 2026-09-30)",
+      "accuracy": "building"
+    }
+  },
   "LM-TGT-CJFSC": {
     "region": "43",
     "address": "충청북도 청주시 흥덕구 봉명로 163",
@@ -372,6 +540,13 @@
     "source": "https://www.dic.or.kr/kor/main/",
     "visit": "consult",
     "visitSource": "https://www.dic.or.kr/kor/main/"
+  },
+  "LM-TGT-GIMHAE-MOM": {
+    "region": "48",
+    "address": "경상남도 김해시 신어산길 46 김해시여성센터 2층",
+    "source": "https://www.ghwf.or.kr/00003/00039.web",
+    "visit": "consult",
+    "visitSource": "https://www.ghwomencenter.or.kr/02892/02895.web"
   },
   "LM-TGT-KAWF": {
     "region": "11",
@@ -403,6 +578,18 @@
     "source": "https://www.usfr.or.kr/",
     "visit": "consult",
     "visitSource": "https://www.usfr.or.kr/"
+  },
+  "LM-UNI-CARENOJO": {
+    "region": "11",
+    "address": "서울특별시 서대문구 경기대로 29, 3층",
+    "source": "https://carenojo.com/%EC%B0%BE%EC%95%84%EC%98%A4%EB%8A%94-%EA%B8%B8",
+    "point": {
+      "lat": 37.5621371,
+      "lon": 126.9617132,
+      "source": "https://www.openstreetmap.org/node/12074598469",
+      "license": "ODbL 1.0 · © OpenStreetMap contributors",
+      "accuracy": "building"
+    }
   },
   "YL-001E9FD8C5425D": {
     "region": "41",
@@ -645,6 +832,13 @@
       "license": "이용허락범위 제한 없음",
       "accuracy": "building"
     }
+  },
+  "YL-2A5A08A4604E5C": {
+    "region": "11",
+    "address": "서울특별시 강동구 천호옛길 67 샬롬빌딩 5층",
+    "source": "https://mcfamily.or.kr/guide/center/labor",
+    "visit": "consult",
+    "visitSource": "https://mcfamily.or.kr/guide/center/labor"
   },
   "YL-2C4C1C106F5F58": {
     "region": "27",
@@ -1096,6 +1290,13 @@
       "license": "이용허락범위 제한 없음",
       "accuracy": "building"
     }
+  },
+  "YL-702EFCB46DE757": {
+    "region": "11",
+    "address": "서울특별시 은평구 은평로21길 14-26 녹번종합사회복지관 3층",
+    "source": "https://mcfamily.or.kr/guide/center/labor",
+    "visit": "consult",
+    "visitSource": "https://nokbeon.or.kr/migrant-workers-center/"
   },
   "YL-729EF2B4B5315A": {
     "region": "42",
@@ -1623,6 +1824,13 @@
       "accuracy": "building"
     }
   },
+  "YL-BE2D66E60CE55C": {
+    "region": "11",
+    "address": "서울특별시 양천구 목동동로12길 59 시립신목종합사회복지관 교육관 3층",
+    "source": "https://mcfamily.or.kr/guide/center/labor",
+    "visit": "consult",
+    "visitSource": "https://mcfamily.or.kr/guide/center/labor"
+  },
   "YL-C26209A3BE1D5C": {
     "region": "42",
     "address": "강원특별자치도 강릉시 옥가로19번길 26",
@@ -1642,6 +1850,13 @@
       "license": "이용허락범위 제한 없음",
       "accuracy": "building"
     }
+  },
+  "YL-CE62C36C32D951": {
+    "region": "41",
+    "address": "경기도 남양주시 화도읍 가구단지중앙길 2",
+    "source": "https://shalomhouse.or.kr/",
+    "visit": "consult",
+    "visitSource": "https://shalomhouse.or.kr/"
   },
   "YL-CECA310E6E9D59": {
     "region": "47",
@@ -1752,6 +1967,13 @@
       "license": "이용허락범위 제한 없음",
       "accuracy": "building"
     }
+  },
+  "YL-DD16390BC89F5F": {
+    "region": "41",
+    "address": "경기도 여주시 여흥로109번길 15 동방빌딩 6층",
+    "source": "https://www.yjmc.or.kr/25",
+    "visit": "consult",
+    "visitSource": "https://www.yjmc.or.kr/58"
   },
   "YL-DDD586D7D1D758": {
     "region": "28",

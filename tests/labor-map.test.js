@@ -81,10 +81,10 @@ test('공개 좌표로만 직선거리를 계산하고 좌표 없는 항목은 �
     assert.deepEqual([regional, far, near].sort((a, b) => distanceOrder(a, b, distances)), [near, far, regional]);
 });
 
-test('공개 기관 357곳·공개 좌표 260곳·Google 전용 42곳(방문 36 + 사무실 6) 구성을 검증한다', () => {
+test('공개 기관 388곳·공개 좌표 273곳·Google 전용 42곳(방문 36 + 사무실 6) 구성을 검증한다', () => {
     const { describeMapPinGroup } = require('../assets/js/labor-map-pins.js');
-    assert.equal(catalog.length, 357);
-    assert.equal(Object.keys(offices).length, 175);
+    assert.equal(catalog.length, 388);
+    assert.equal(Object.keys(offices).length, 203);
     const publicPinIds = new Set();
     let visitPins = 0;
     let officePins = 0;
@@ -96,9 +96,9 @@ test('공개 기관 357곳·공개 좌표 260곳·Google 전용 42곳(방문 36 
         if (entry.point || office?.visit) visitPins++;
         else officePins++;
     }
-    assert.equal(publicPinIds.size, 260);
-    assert.equal(visitPins, 122);
-    assert.equal(officePins, 138);
+    assert.equal(publicPinIds.size, 273);
+    assert.equal(visitPins, 125);
+    assert.equal(officePins, 148);
     assert.equal(Object.keys(googleOnly).length, 36);
     for (const id of Object.keys(googleOnly)) {
         assert(!publicPinIds.has(id), 'Google 전용 좌표 ID는 공개 핀에 포함되지 않는다: ' + id);
@@ -129,7 +129,7 @@ test('공개 기관 357곳·공개 좌표 260곳·Google 전용 42곳(방문 36 
         ...Object.values(googleOnlyOffices),
     ]);
     assert.equal(allGooglePlaceIds.size, 42);
-    assert.equal(publicPinIds.size + allGooglePlaceIds.size, 302);
+    assert.equal(publicPinIds.size + allGooglePlaceIds.size, 315);
     for (const pendingId of ['YL-CFF1EE2C77D251', 'YL-DEFD80A634DE57', 'HB-260000-13']) {
         assert(!publicPinIds.has(pendingId));
         assert(!offices[pendingId]?.placeId);
@@ -390,7 +390,7 @@ test('실제 PHP가 렌더링한 data-search로 8개 시 별칭 검색 시 지�
         if (!regions.length) continue;
         rendered.push({ id, search: searchKey(rawSearch), regions, topics: [] });
     }
-    assert.equal(rendered.length, 346);
+    assert.equal(rendered.length, 375);
     for (const [code, query] of [
         ['11', '서울시'], ['26', '부산시'], ['27', '대구시'], ['28', '인천시'],
         ['29', '광주시'], ['30', '대전시'], ['31', '울산시'], ['50', '세종시'],
@@ -881,7 +881,7 @@ test('기관 성격은 한 곳에 하나씩 자료에 적혀 있고 핀 색·글
     const { planMapPinOrgRing, mapPinOrgType, mapPinOrgName, describeMapPinGroup } = require('../assets/js/labor-map-pins.js');
     const counts = {};
     for (const { orgType } of catalog) counts[orgType] = (counts[orgType] ?? 0) + 1;
-    assert.deepEqual(counts, { government: 91, union: 68, center: 62, health: 54, target: 60, civic: 22 });
+    assert.deepEqual(counts, { government: 97, union: 84, center: 63, health: 54, target: 68, civic: 22 });
 
     assert.equal(mapPinOrgType(['union']), 'union');
     assert.equal(mapPinOrgType(['union', 'union']), 'union');
