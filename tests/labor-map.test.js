@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { test } = require('node:test');
 const vm = require('node:vm');
-const { searchKey, matches, sigunguCounts, distanceKm, distanceOrder, density, resolveDisplayedEntries, planPinchCamera } = require('../assets/js/labor-map.js');
+const { searchKey, parseSearchTokens, matches, buildEmptyRecoveryActions, sigunguCounts, distanceKm, distanceOrder, density, resolveDisplayedEntries, planPinchCamera } = require('../assets/js/labor-map.js');
 const catalog = require('../includes/labor-map/organizations.json');
 const offices = require('../includes/labor-map/offices.json');
 const googleOnly = require('../includes/labor-map/browser-geocoding.json');
@@ -2524,4 +2524,455 @@ test('선택된 기관 스포트라이트 카드·최상단 핀·묶음 도크 �
     googleDoc.dispatch('keydown', { key: 'Escape' });
     assert.equal(selectedCard.hidden, true, 'Google 프레임에서 Esc를 누르면 상위 스포트라이트 카드도 닫혀야 한다');
     assert.equal(gOrgA.classList.contains('is-selected'), false);
+});
+
+test('17개 시·도 별칭·복수 어절 AND·띄어쓰기 무시·일상 유의어·기관 성격 검색을 정확히 처리한다', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const html = execFileSync('php', ['-r',
+        '$_GET = []; putenv("LABOR_MAP_GOOGLE_ENABLED=0"); ob_start(); require "map/index.php"; echo ob_get_clean();',
+    ], { cwd: repoRoot, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
+    const rendered = [];
+    const cardPattern = /<details class="map-result"[^>]*data-entry="([^"]+)"[^>]*data-search="([^"]+)"[^>]*data-regions="([^"]*)"[^>]*data-topics="([^"]*)"[^>]*data-org="([^"]*)"/gs;
+    for (const [, id, rawSearch, rawRegions, rawTopics, orgType] of html.matchAll(cardPattern)) {
+        rendered.push({
+            id,
+            search: searchKey(rawSearch),
+            regions: rawRegions.split(' ').filter(Boolean),
+            topics: rawTopics.split(' ').filter(Boolean),
+            orgType,
+        });
+    }
+    const regional = rendered.filter(entry => entry.regions.length > 0);
+    assert.equal(rendered.length, 388);
+    assert.equal(regional.length, 375);
+
+    // 1) 17개 시·도 별칭 전체 누락 0건 확인
+    const regionAliasChecks = [
+        ['11', ['서울', '서울시', '서울특별시']],
+        ['26', ['부산', '부산시', '부산광역시']],
+        ['27', ['대구', '대구시', '대구광역시']],
+        ['28', ['인천', '인천시', '인천광역시']],
+        ['29', ['광주', '광주시', '광주광역시']],
+        ['30', ['대전', '대전시', '대전광역시']],
+        ['31', ['울산', '울산시', '울산광역시']],
+        ['41', ['경기', '경기도']],
+        ['42', ['강원', '강원도', '강원특별자치도']],
+        ['43', ['충북', '충청북도']],
+        ['44', ['충남', '충청남도']],
+        ['45', ['전북', '전라북도', '전북특별자치도']],
+        ['46', ['전남', '전라남도']],
+        ['47', ['경북', '경상북도']],
+        ['48', ['경남', '경상남도']],
+        ['49', ['제주', '제주도', '제주특별자치도']],
+        ['50', ['세종', '세종시', '세종특별자치시']],
+    ];
+    for (const [code, aliases] of regionAliasChecks) {
+        const byRegion = regional.filter(entry => entry.regions.includes(code));
+        assert(byRegion.length > 0, `시·도(${code}) 기관이 있어야 한다`);
+        for (const alias of aliases) {
+            const bySearch = new Set(regional.filter(entry => matches(entry, parseSearchTokens(alias), '', '', '')).map(e => e.id));
+            for (const entry of byRegion) {
+                assert(bySearch.has(entry.id), `'${alias}' 검색에 시·도(${code}) 기관 누락: ${entry.id}`);
+            }
+        }
+    }
+
+    // 2) 띄어쓰기 무시 동등성 확인
+    const idsFor = q => rendered.filter(e => matches(e, parseSearchTokens(q), '', '', '')).map(e => e.id);
+    assert.deepEqual(idsFor('민주 노총'), idsFor('민주노총'));
+    assert(idsFor('민주노총').length >= 40);
+    assert.deepEqual(idsFor('근로 복지 공단'), idsFor('근로복지공단'));
+    assert(idsFor('근로복지공단').includes('LM-COMWEL-00'));
+    assert.deepEqual(idsFor('직장 내 괴롭힘'), idsFor('직장내괴롭힘'));
+    assert(idsFor('직장내괴롭힘').length >= 50);
+
+    // 3) 복수 어절 AND 검색 확인
+    const seoulInjury = regional.filter(e => matches(e, parseSearchTokens('서울 산재'), '', '', ''));
+    assert(seoulInjury.length >= 10);
+    assert(seoulInjury.every(e => e.regions.includes('11') || e.search.includes('서울')));
+    assert(seoulInjury.every(e => e.topics.includes('injury') || e.search.includes('산재')));
+
+    const suwonMigrant = regional.filter(e => matches(e, parseSearchTokens('수원 외국인'), '', '', ''));
+    assert(suwonMigrant.length >= 1);
+    assert(suwonMigrant.every(e => e.search.includes('수원') && (e.topics.includes('migrant') || e.search.includes('외국인'))));
+
+    const busanUnion = regional.filter(e => matches(e, parseSearchTokens('부산 노조'), '', '', ''));
+    assert(busanUnion.length >= 2);
+    assert(busanUnion.every(e => (e.regions.includes('26') || e.search.includes('부산')) && (e.orgType === 'union' || e.search.includes('노조'))));
+
+    const daejeonDismissal = regional.filter(e => matches(e, parseSearchTokens('대전 해고'), '', '', ''));
+    assert(daejeonDismissal.length >= 2);
+    assert(daejeonDismissal.some(e => e.id === 'LM-NLRC-44'));
+
+    // 4) 일상 유의어 & 기관 키워드 검색 확인
+    for (const [query, expectedTopic] of [
+        ['퇴직금', 'wages'], ['월급', 'wages'], ['주휴수당', 'wages'], ['최저임금', 'wages'], ['대지급금', 'wages'],
+        ['다쳤어요', 'injury'], ['직업병', 'injury'], ['트라우마', 'injury'], ['과로', 'injury'],
+        ['부당해고', 'dismissal'], ['권고사직', 'dismissal'], ['복직', 'dismissal'],
+        ['갑질', 'harassment'], ['폭언', 'harassment'], ['따돌림', 'harassment'],
+        ['알바', 'youth'], ['아르바이트', 'youth'], ['현장실습', 'youth'], ['특성화고', 'youth'],
+        ['성희롱', 'equality'], ['육아휴직', 'equality'], ['직장맘', 'equality'], ['비정규직차별', 'equality'],
+        ['외국인', 'migrant'], ['이주민', 'migrant'], ['다문화', 'migrant'], ['고용허가', 'migrant'], ['비자', 'migrant'],
+    ]) {
+        const hits = rendered.filter(e => matches(e, parseSearchTokens(query), '', '', ''));
+        assert(hits.length > 0, `일상어 '${query}' 검색 결과가 있어야 한다`);
+        const topicMatches = rendered.filter(e => e.topics.includes(expectedTopic));
+        for (const tm of topicMatches) {
+            assert(hits.some(h => h.id === tm.id), `'${query}' 검색에 ${expectedTopic} 기관이 포함되어야 한다: ${tm.id}`);
+        }
+    }
+    assert(idsFor('지노위').includes('LM-NLRC-44'));
+    assert(idsFor('노동청').length >= 40);
+    assert(idsFor('법률구조').includes('LM-KLAC-00'));
+    assert(idsFor('인권위').length >= 5);
+    assert(idsFor('근로자건강센터').length >= 45);
+    assert(idsFor('없는기관명XYZ123').length === 0);
+
+    // 말하듯 쓴 검색어: 조사·어미·빈말을 걷어 내고, 붙여 쓴 '지역+상황'을 나눈다
+    for (const [spoken, plain] of [
+        ['월급을 못 받았어요', '월급'], ['월급 못 받음', '월급'], ['퇴직금 안줌', '퇴직금'],
+        ['해고당했어요', '해고'], ['산재신청', '산재'], ['서울에서 산재', '서울 산재'],
+        ['서울산재', '서울 산재'], ['서울, 산재', '서울 산재'], ['부산노동청', '부산 노동청'],
+    ]) {
+        assert.deepEqual(parseSearchTokens(spoken), parseSearchTokens(plain), `'${spoken}'는 '${plain}'로 찾아야 한다`);
+        assert(idsFor(spoken).length > 0, `'${spoken}' 검색 결과가 있어야 한다`);
+    }
+    // 기관 이름은 상황 단어로 시작해도 바꾸지 않는다
+    for (const name of ['청년유니온', '안전보건공단', '서울노동권익센터', '주안', '못']) {
+        assert.deepEqual(parseSearchTokens(name), [name]);
+    }
+    assert(idsFor('근로자건강센터').every(id => rendered.find(e => e.id === id).search.includes('근로자건강센터')));
+
+    // 지역 이름이 다른 지역 기관의 주소·상급청 이름에 우연히 들어 있어도 섞이지 않는다
+    for (const [alias, code] of [['부산', '26'], ['대구', '27'], ['광주', '29'], ['대전', '30'], ['전남', '46']]) {
+        const strays = regional.filter(e => !e.regions.includes(code) && matches(e, parseSearchTokens(alias), '', '', ''));
+        assert.deepEqual(strays.map(e => e.id), [], `'${alias}' 검색에 다른 지역 기관이 섞이면 안 된다`);
+    }
+
+    // 5) orgType 필터 및 0건 복구 후보 계산 검증
+    const unionOnly = regional.filter(e => matches(e, [], '11', '', 'union'));
+    assert(unionOnly.length > 0 && unionOnly.every(e => e.orgType === 'union' && e.regions.includes('11')));
+    const sampleEntries = [
+        { id: 'a', regions: ['11'], sigungu: '11:종로구', topics: ['wages'], orgType: 'center', visitConfirmed: false, search: searchKey('서울 종로구 노동센터') },
+        { id: 'b', regions: ['41'], sigungu: '41:수원시', topics: ['injury'], orgType: 'union', visitConfirmed: true, search: searchKey('경기도 수원시 노조') },
+    ];
+    const recovery = buildEmptyRecoveryActions(sampleEntries, {
+        tokens: [], region: '11', sigungu: '종로구', topic: 'wages', org: 'center', visitOnly: true, hasSearch: false,
+    }, { regionName: '서울특별시' });
+    assert.equal(recovery[0].key, 'visit', '단일 조건 해제로 결과를 복구하는 행동이 우선 정렬되어야 한다');
+    assert.equal(recovery[0].count, 1);
+});
+
+test('실제 labor-map.js의 검색 지우기·Esc·예시 검색·기관 성격 필터·활성 필터 칩 해제·0건 복구 버튼이 연동된다', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const pinsSrc = fs.readFileSync(path.join(repoRoot, 'assets/js/labor-map-pins.js'), 'utf8');
+    const mapSrc = fs.readFileSync(path.join(repoRoot, 'assets/js/labor-map.js'), 'utf8');
+
+    class MockElement {
+        constructor(tag, attrs = {}, text = '') {
+            this.tagName = tag.toUpperCase();
+            this.attrs = new Map();
+            this.dataset = {};
+            this.children = [];
+            this.parentElement = null;
+            this.hidden = false;
+            this.open = false;
+            this.disabled = false;
+            this.checked = false;
+            this.value = '';
+            this.scrollTop = 0;
+            this.style = { setProperty(n, v) { this[n] = v; }, getPropertyValue(n) { return this[n] ?? ''; } };
+            this._text = text;
+            this._listeners = new Map();
+            this.classList = {
+                _set: new Set(),
+                add: (...cls) => cls.forEach(c => this.classList._set.add(c)),
+                remove: (...cls) => cls.forEach(c => this.classList._set.delete(c)),
+                toggle: (c, force) => {
+                    const on = force === undefined ? !this.classList._set.has(c) : Boolean(force);
+                    if (on) this.classList._set.add(c); else this.classList._set.delete(c);
+                    return on;
+                },
+                contains: c => this.classList._set.has(c),
+            };
+            for (const [k, v] of Object.entries(attrs)) {
+                if (k === 'class') v.split(' ').filter(Boolean).forEach(c => this.classList._set.add(c));
+                else this.setAttribute(k, v);
+            }
+        }
+        get className() { return Array.from(this.classList._set).join(' '); }
+        set className(val) { this.classList._set = new Set(String(val ?? '').split(/\s+/).filter(Boolean)); }
+        get textContent() { return this.children.length ? this.children.map(c => c.textContent).join('') : this._text; }
+        set textContent(val) { this.children = []; this._text = String(val ?? ''); }
+        setAttribute(name, val) {
+            const str = String(val);
+            this.attrs.set(name, str);
+            if (name === 'id') this.id = str;
+            if (name === 'class') this.className = str;
+            if (name === 'hidden') this.hidden = true;
+            if (name === 'value') this.value = str;
+            if (name.startsWith('data-')) {
+                const key = name.slice(5).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
+                this.dataset[key] = str;
+            }
+        }
+        getAttribute(name) { return this.attrs.has(name) ? this.attrs.get(name) : null; }
+        hasAttribute(name) { return name === 'hidden' ? (this.hidden || this.attrs.has('hidden')) : this.attrs.has(name); }
+        removeAttribute(name) {
+            this.attrs.delete(name);
+            if (name === 'hidden') this.hidden = false;
+            if (name.startsWith('data-')) {
+                const key = name.slice(5).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
+                delete this.dataset[key];
+            }
+        }
+        toggleAttribute(name, force) {
+            const on = force === undefined ? !this.hasAttribute(name) : Boolean(force);
+            if (on) this.setAttribute(name, ''); else this.removeAttribute(name);
+            return on;
+        }
+        append(...nodes) {
+            for (const node of nodes) {
+                if (node.parentElement) {
+                    const idx = node.parentElement.children.indexOf(node);
+                    if (idx >= 0) node.parentElement.children.splice(idx, 1);
+                }
+                node.parentElement = this;
+                this.children.push(node);
+            }
+        }
+        replaceChildren(...nodes) { this.children = []; this._text = ''; this.append(...nodes); }
+        remove() {
+            if (!this.parentElement) return;
+            const idx = this.parentElement.children.indexOf(this);
+            if (idx >= 0) this.parentElement.children.splice(idx, 1);
+            this.parentElement = null;
+        }
+        addEventListener(type, fn) {
+            if (!this._listeners.has(type)) this._listeners.set(type, []);
+            this._listeners.get(type).push(fn);
+        }
+        dispatch(type, event = {}) {
+            const ev = { type, target: this, preventDefault() {}, stopPropagation() {}, ...event };
+            for (const fn of (this._listeners.get(type) ?? [])) fn(ev);
+        }
+        matches(sel) {
+            return sel.split(',').some(part => {
+                const s = part.trim();
+                if (s.includes(':not([hidden])')) return !this.hasAttribute('hidden') && this.matches(s.replace(':not([hidden])', ''));
+                if (s.startsWith('#')) return this.id === s.slice(1);
+                if (s.startsWith('.')) return this.classList.contains(s.slice(1));
+                const attrEq = s.match(/^\[([a-z0-9-]+)="([^"]*)"\]$/i);
+                if (attrEq) return this.getAttribute(attrEq[1]) === attrEq[2];
+                const attrOnly = s.match(/^\[([a-z0-9-]+)\]$/i);
+                if (attrOnly) return this.hasAttribute(attrOnly[1]);
+                return this.tagName.toLowerCase() === s.toLowerCase();
+            });
+        }
+        querySelectorAll(sel) {
+            const out = [];
+            const parts = sel.trim().split(/\s+/);
+            const visit = (node, depth) => {
+                for (const child of node.children) {
+                    if (child.matches && child.matches(parts[depth])) {
+                        if (depth === parts.length - 1) out.push(child);
+                        else visit(child, depth + 1);
+                    }
+                    visit(child, depth);
+                }
+            };
+            visit(this, 0);
+            return out;
+        }
+        querySelector(sel) { return this.querySelectorAll(sel)[0] ?? null; }
+        closest(sel) { let c = this; while (c) { if (c.matches?.(sel)) return c; c = c.parentElement; } return null; }
+        contains(other) { let c = other; while (c) { if (c === this) return true; c = c.parentElement; } return false; }
+        focus() { if (this._doc) this._doc.activeElement = this; }
+        scrollIntoView() {}
+        getBBox() { return { x: 240, y: 145, width: 30, height: 25 }; }
+        getScreenCTM() { return { a: 1, d: 1, e: 0, f: 0 }; }
+    }
+
+    const doc = {
+        activeElement: null,
+        createElement: tag => { const el = new MockElement(tag); el._doc = doc; return el; },
+        createElementNS: (_, tag) => new MockElement(tag),
+        createTextNode: text => ({ textContent: String(text), children: [] }),
+    };
+    const explorer = new MockElement('section', { 'data-map-explorer': '', 'data-result-label': '기관', 'data-region': '', 'data-sigungu': '', 'data-topic': '', 'data-org': '', 'data-view': 'map' });
+    const filters = new MockElement('div', { 'data-map-control': '' });
+    const search = new MockElement('input', { id: 'map-search' });
+    search._doc = doc;
+    const searchClear = new MockElement('button', { 'data-map-search-clear': '', hidden: '' });
+    const exampleBtn = new MockElement('button', { 'data-map-search-example': '서울 산재' }, '서울 산재');
+    const regionSelect = new MockElement('select', { 'data-map-region': '', 'data-map-area-region': '' });
+    const optAll = new MockElement('option', { value: '', 'data-label': '전국' }, '전국');
+    const opt11 = new MockElement('option', { value: '11', 'data-label': '서울특별시' }, '서울특별시');
+    const opt41 = new MockElement('option', { value: '41', 'data-label': '경기도' }, '경기도');
+    regionSelect.append(optAll, opt11, opt41);
+    Object.defineProperty(regionSelect, 'selectedOptions', { get: () => [regionSelect.children.find(o => o.value === regionSelect.value) || optAll] });
+    const sigunguSelect = new MockElement('select', { 'data-map-sigungu': '', 'data-map-area-sigungu': '' });
+    const sigunguNote = new MockElement('p', { 'data-map-sigungu-note': '' });
+    const visitOnly = new MockElement('input', { 'data-map-visit-only': '' });
+
+    const makeFilterBtn = (attr, value, label, countAttr) => {
+        const btn = new MockElement('button', { [attr]: value, 'data-label': label });
+        btn.append(new MockElement('span', {}, label), new MockElement('span', { [countAttr]: '' }, '0'));
+        return btn;
+    };
+    const topicAll = makeFilterBtn('data-topic', '', '모든 상황', 'data-topic-count');
+    const topicWages = makeFilterBtn('data-topic', 'wages', '임금체불', 'data-topic-count');
+    const topicInjury = makeFilterBtn('data-topic', 'injury', '산재·안전', 'data-topic-count');
+    const orgAll = makeFilterBtn('data-org-filter', '', '전체 성격', 'data-org-count');
+    const orgUnion = makeFilterBtn('data-org-filter', 'union', '노동조합', 'data-org-count');
+    const orgCenter = makeFilterBtn('data-org-filter', 'center', '지역 노동센터', 'data-org-count');
+
+    const activeFiltersBar = new MockElement('div', { 'data-map-active-filters': '', hidden: '' });
+    const activeSummary = new MockElement('span', { 'data-map-active-summary': '' });
+    const activeChips = new MockElement('div', { 'data-map-active-chips': '' });
+    const resetAllBtn = new MockElement('button', { 'data-map-reset-all': '' }, '조건 모두 초기화');
+    activeFiltersBar.append(activeSummary, resetAllBtn, activeChips);
+
+    filters.append(search, searchClear, exampleBtn, regionSelect, sigunguSelect, visitOnly,
+        topicAll, topicWages, topicInjury, orgAll, orgUnion, orgCenter, activeFiltersBar);
+
+    const viewToggle = new MockElement('button', { 'data-map-view-toggle': '' });
+    const skip = new MockElement('a', { 'data-map-skip': '' });
+    const layout = new MockElement('div', { class: 'map-layout' });
+    const mapTitle = new MockElement('h2', { 'data-map-title': '' });
+    const refit = new MockElement('button', { 'data-map-refit': '' });
+    const reset = new MockElement('button', { 'data-map-reset': '' });
+    const pinSummary = new MockElement('p', { 'data-map-pin-summary': '' });
+    const nativeLayer = new MockElement('div', { 'data-map-native': '' });
+    const svg = new MockElement('svg', { 'data-map-svg': '' });
+    const zoomIn = new MockElement('button', { 'data-map-zoom': 'in' });
+    const zoomOut = new MockElement('button', { 'data-map-zoom': 'out' });
+    for (const [code, label] of [['11', '서울특별시'], ['41', '경기도']]) {
+        svg.append(new MockElement('path', { 'data-map-boundary': code }));
+        const rb = new MockElement('g', { 'data-map-region-button': code, 'data-x': '250', 'data-y': '150', 'data-label': label });
+        const sym = new MockElement('g', { 'data-map-region-symbol': '' });
+        sym.append(new MockElement('span', { 'data-map-region-count': '' }));
+        rb.append(sym);
+        svg.append(rb);
+    }
+    const legend = new MockElement('ul', { class: 'map-org-legend' });
+    const legendUnion = new MockElement('li', { 'data-org-type': 'union' }, '노동조합');
+    const legendCenter = new MockElement('li', { 'data-org-type': 'center' }, '지역 노동센터');
+    legend.append(legendUnion, legendCenter);
+
+    const results = new MockElement('section', { class: 'map-results' });
+    const resultsTitle = new MockElement('h2', { id: 'map-results-title' });
+    const countEl = new MockElement('span', { 'data-map-count': '' });
+    resultsTitle.append(countEl);
+    const scopeEl = new MockElement('p', { 'data-map-scope': '' });
+    const emptyBox = new MockElement('div', { 'data-map-empty': '' });
+    const emptyTitle = new MockElement('h3', { 'data-map-empty-title': '' });
+    const emptyBody = new MockElement('p', { 'data-map-empty-body': '' });
+    const emptyActions = new MockElement('div', { 'data-map-empty-actions': '' });
+    const clearBtn = new MockElement('button', { 'data-map-clear': '' });
+    emptyBox.append(emptyTitle, emptyBody, emptyActions, clearBtn);
+    const list = new MockElement('div', { 'data-map-list': '' });
+    const pagination = new MockElement('div', { 'data-map-pagination': '' });
+    pagination.append(new MockElement('button', { 'data-map-more': '' }));
+    const pinChoices = new MockElement('div', { 'data-map-pin-choices': '' });
+    const announcement = new MockElement('p', { 'data-map-announcement': '' });
+
+    const orgData = [
+        { id: 's1', name: '서울권익센터', regions: '11', sigungu: '11:종로구', topics: 'wages injury', org: 'center', label: '지역 노동센터', visit: true, search: '서울권익센터 서울특별시 서울시 서울 종로구 임금체불 산재' },
+        { id: 's2', name: '서울민주노총', regions: '11', sigungu: '11:마포구', topics: 'wages', org: 'union', label: '노동조합', visit: false, search: '서울민주노총 서울특별시 서울시 서울 마포구 노동조합 임금체불' },
+        { id: 'g1', name: '수원권익센터', regions: '41', sigungu: '41:수원시', topics: 'wages', org: 'center', label: '지역 노동센터', visit: true, search: '수원권익센터 경기도 경기 수원시 임금체불' },
+    ];
+    for (const d of orgData) {
+        const card = new MockElement('details', {
+            'data-entry': d.id, 'data-search': d.search, 'data-regions': d.regions, 'data-sigungu': d.sigungu,
+            'data-topics': d.topics, 'data-org': d.org, 'data-org-label': d.label,
+            ...(d.visit ? { 'data-map-visit-confirmed': '' } : {}),
+        });
+        const summary = new MockElement('summary');
+        summary.append(new MockElement('span', { class: 'map-result-name' }, d.name), new MockElement('span', { 'data-map-distance': '' }));
+        card.append(summary);
+        list.append(card);
+    }
+
+    nativeLayer.append(svg, zoomIn, zoomOut);
+    results.append(resultsTitle, scopeEl, sigunguNote, emptyBox, list, pagination);
+    layout.append(mapTitle, refit, reset, pinSummary, nativeLayer, legend, pinChoices, results);
+    explorer.append(filters, viewToggle, skip, layout, announcement);
+
+    doc.querySelector = sel => sel === '[data-map-explorer]' ? explorer : explorer.querySelector(sel);
+    const parentWindow = { innerWidth: 1200, location: { href: 'http://127.0.0.1/younglabor/map', origin: 'http://127.0.0.1' }, addEventListener() {} };
+    const parentCtx = { window: parentWindow, document: doc, HTMLElement: MockElement, URL, URLSearchParams, Intl, ResizeObserver: class { observe() {} }, setTimeout: () => 0, clearTimeout: () => 0 };
+    parentCtx.window.ResizeObserver = parentCtx.ResizeObserver;
+    vm.runInNewContext(pinsSrc, parentCtx);
+    vm.runInNewContext(mapSrc, parentCtx);
+
+    // 1) 초기 상태: 활성 필터 바 숨김, 검색 지우기 버튼 숨김, 실시간 건수 배지 정확
+    assert.equal(activeFiltersBar.hidden, true);
+    assert.equal(searchClear.hidden, true);
+    assert.equal(countEl.textContent, '3');
+    assert.equal(topicAll.querySelector('[data-topic-count]').textContent, '3');
+    assert.equal(topicInjury.querySelector('[data-topic-count]').textContent, '1');
+    assert.equal(orgUnion.querySelector('[data-org-count]').textContent, '1');
+    assert.equal(orgCenter.querySelector('[data-org-count]').textContent, '2');
+
+    // 2) 예시 검색어 클릭 -> 복수 어절 AND 검색 적용 + 검색 지우기 표시 + 활성 필터 칩 생성
+    exampleBtn.dispatch('click');
+    assert.equal(search.value, '서울 산재');
+    assert.equal(searchClear.hidden, false);
+    assert.equal(countEl.textContent, '1');
+    assert.equal(activeFiltersBar.hidden, false);
+    assert.equal(activeChips.children.length, 1);
+    assert.equal(activeChips.children[0].dataset.removeFilter, 'search');
+
+    // 3) 검색 지우기 버튼 클릭 -> 검색어 초기화 + 포커스 유지 + 활성 필터 바 숨김
+    searchClear.dispatch('click');
+    assert.equal(search.value, '');
+    assert.equal(doc.activeElement, search);
+    assert.equal(searchClear.hidden, true);
+    assert.equal(activeFiltersBar.hidden, true);
+    assert.equal(countEl.textContent, '3');
+
+    // 4) 검색창 Esc 키 -> 검색어 지우고 포커스 유지
+    search.value = '퇴직금';
+    search.dispatch('input');
+    assert.equal(countEl.textContent, '3');
+    search.dispatch('keydown', { key: 'Escape' });
+    assert.equal(search.value, '');
+    assert.equal(doc.activeElement, search);
+
+    // 5) 지역 + 기관 성격 + 방문 확인만 조합 -> 0건 발생 + 복구 버튼 생성 + 원클릭 복구!
+    regionSelect.value = '11';
+    regionSelect.dispatch('change');
+    assert.equal(sigunguSelect.disabled, false, '시·도를 고르면 상단 시·군·구 선택이 즉시 열려야 한다');
+    orgUnion.dispatch('click');
+    assert.equal(orgUnion.getAttribute('aria-pressed'), 'true');
+    assert.equal(legendUnion.classList.contains('is-active'), true);
+    assert.equal(legendCenter.classList.contains('is-dimmed'), true);
+    assert.equal(countEl.textContent, '1');
+    visitOnly.checked = true;
+    visitOnly.dispatch('change');
+    assert.equal(countEl.textContent, '0');
+    assert.equal(emptyBox.hidden, false);
+    assert(emptyActions.children.length >= 2, '0건 화면에 조건 완화 버튼이 생성되어야 한다');
+    const visitRelaxBtn = emptyActions.children.find(b => b.dataset.mapRelax === 'visit');
+    assert(visitRelaxBtn, '방문 확인만 보기 해제 복구 버튼이 있어야 한다');
+    assert.match(visitRelaxBtn.textContent, /\(1곳\)/);
+
+    // 원클릭 복구 실행
+    emptyActions.dispatch('click', { target: visitRelaxBtn });
+    assert.equal(visitOnly.checked, false);
+    assert.equal(emptyBox.hidden, true);
+    assert.equal(countEl.textContent, '1');
+
+    // 6) 활성 필터 칩 개별 해제 & 전체 초기화
+    assert.equal(activeChips.children.length, 2, '지역·기관 성격 칩 2개가 표시되어야 한다');
+    const orgChip = activeChips.children.find(c => c.dataset.removeFilter === 'org');
+    activeChips.dispatch('click', { target: orgChip });
+    assert.equal(orgUnion.getAttribute('aria-pressed'), 'false');
+    assert.equal(countEl.textContent, '2');
+
+    resetAllBtn.dispatch('click');
+    assert.equal(regionSelect.value, '');
+    assert.equal(activeFiltersBar.hidden, true);
+    assert.equal(countEl.textContent, '3');
 });

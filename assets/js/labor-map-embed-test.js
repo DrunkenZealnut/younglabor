@@ -2,7 +2,7 @@
     'use strict';
 
     const PROD_ORIGIN = 'https://younglabor.kr';
-    const ALLOWED_QUERY_KEYS = new Set(['region', 'sigungu', 'topic', 'view', 'visit']);
+    const ALLOWED_QUERY_KEYS = new Set(['region', 'sigungu', 'topic', 'org', 'view', 'visit']);
     const DEFAULT_TITLE = '내 곁의 노동인권 지도';
     const DEFAULT_LINK_TEXT = '내 곁의 노동인권 지도 · 청쎈 ↗';
     const MIN_HEIGHT = 120;
@@ -99,6 +99,7 @@
         if (options.region) url.searchParams.set('region', options.region);
         if (options.sigungu) url.searchParams.set('sigungu', options.sigungu);
         if (options.topic) url.searchParams.set('topic', options.topic);
+        if (options.org) url.searchParams.set('org', options.org);
         if (options.visit === 'confirmed') url.searchParams.set('visit', 'confirmed');
         url.searchParams.set('view', options.view === 'list' ? 'list' : 'map');
         return url.href;
@@ -287,6 +288,7 @@
 
     const regionSelect = find('[data-test-region]');
     const topicSelect = find('[data-test-topic]');
+    const orgSelect = find('[data-test-org]');
     const viewSelect = find('[data-test-view]');
     const visitCheckbox = find('[data-test-visit]');
     const presetButtons = all('[data-test-preset]');
@@ -318,13 +320,13 @@
     };
 
     const PRESETS = {
-        default: { region: '', topic: '', view: 'map', visit: '' },
-        seoul: { region: '11', topic: '', view: 'map', visit: '' },
-        gyeonggi: { region: '41', topic: '', view: 'map', visit: '' },
-        wages: { region: '', topic: 'wages', view: 'map', visit: '' },
-        injury: { region: '', topic: 'injury', view: 'map', visit: '' },
-        visit: { region: '', topic: '', view: 'map', visit: 'confirmed' },
-        'seoul-list': { region: '11', topic: 'wages', view: 'list', visit: '' },
+        default: { region: '', topic: '', org: '', view: 'map', visit: '' },
+        seoul: { region: '11', topic: '', org: '', view: 'map', visit: '' },
+        gyeonggi: { region: '41', topic: '', org: '', view: 'map', visit: '' },
+        wages: { region: '', topic: 'wages', org: '', view: 'map', visit: '' },
+        injury: { region: '', topic: 'injury', org: '', view: 'map', visit: '' },
+        visit: { region: '', topic: '', org: '', view: 'map', visit: 'confirmed' },
+        'seoul-list': { region: '11', topic: 'wages', org: '', view: 'list', visit: '' },
     };
 
     const WIDTH_LABELS = {
@@ -338,6 +340,7 @@
     const state = {
         region: '',
         topic: '',
+        org: '',
         view: 'map',
         visit: '',
         format: 'widget',
@@ -423,12 +426,14 @@
             const matchesPreset = !state.custom && Boolean(preset)
                 && preset.region === state.region
                 && preset.topic === state.topic
+                && preset.org === state.org
                 && preset.view === state.view
                 && preset.visit === state.visit;
             button.setAttribute('aria-pressed', String(matchesPreset));
         }
         regionSelect.value = state.region;
         topicSelect.value = state.topic;
+        if (orgSelect) orgSelect.value = state.org;
         viewSelect.value = state.view;
         visitCheckbox.checked = state.visit === 'confirmed';
     }
@@ -534,6 +539,7 @@
             if (!preset) return;
             state.region = preset.region;
             state.topic = preset.topic;
+            state.org = preset.org || '';
             state.view = preset.view;
             state.visit = preset.visit;
             applyStateMount();
@@ -546,6 +552,10 @@
     });
     topicSelect.addEventListener('change', () => {
         state.topic = topicSelect.value;
+        applyStateMount();
+    });
+    orgSelect?.addEventListener('change', () => {
+        state.org = orgSelect.value;
         applyStateMount();
     });
     viewSelect.addEventListener('change', () => {
@@ -608,6 +618,7 @@
         snippetInput.value = '';
         state.region = '';
         state.topic = '';
+        state.org = '';
         state.view = 'map';
         state.visit = '';
         state.format = 'widget';

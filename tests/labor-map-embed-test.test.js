@@ -16,8 +16,8 @@ const config = {
 };
 
 test('허용된 노동인권 지도 URL만 통과시키고 알 수 없는 매개변수는 제거한다', () => {
-    const prod = validateAllowedUrl('https://younglabor.kr/map/embed?region=11&topic=wages&visit=confirmed&view=map&evil=1', 'embed', config);
-    assert.equal(prod.href, 'https://younglabor.kr/map/embed?region=11&topic=wages&visit=confirmed&view=map');
+    const prod = validateAllowedUrl('https://younglabor.kr/map/embed?region=11&topic=wages&org=center&visit=confirmed&view=map&evil=1', 'embed', config);
+    assert.equal(prod.href, 'https://younglabor.kr/map/embed?region=11&topic=wages&org=center&visit=confirmed&view=map');
     assert.deepEqual(prod.droppedParams, ['evil']);
 
     const local = validateAllowedUrl('http://127.0.0.1:18764/younglabor/assets/js/labor-map-widget.js?v=12345&foo=bar', 'widget', config);
@@ -107,10 +107,11 @@ test('높이 범위와 삽입 URL·스니펫 생성을 일관되게 처리한다
     const url = buildEmbedUrl('https://younglabor.kr/map/embed', {
         region: '11',
         topic: 'wages',
+        org: 'union',
         visit: 'confirmed',
         view: 'list',
     });
-    assert.equal(url, 'https://younglabor.kr/map/embed?region=11&topic=wages&visit=confirmed&view=list');
+    assert.equal(url, 'https://younglabor.kr/map/embed?region=11&topic=wages&org=union&visit=confirmed&view=list');
 
     const snippet = buildEmbedSnippet(
         { region: '11', topic: 'wages', visit: '', view: 'map', format: 'widget' },

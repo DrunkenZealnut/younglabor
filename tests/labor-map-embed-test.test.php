@@ -47,6 +47,7 @@ foreach ([
     'data-test-origin="local"', 'data-test-origin="prod"',
     'data-test-width="360px"', 'data-test-width="390px"', 'data-test-width="768px"',
     'data-test-width="960px"', 'data-test-width="100%"',
+    'data-test-region', 'data-test-topic', 'data-test-org', 'data-test-view', 'data-test-visit',
     'data-telemetry-height', 'data-telemetry-url',
     'data-snippet-input', 'data-snippet-apply',
 ] as $needle) {

@@ -21,6 +21,12 @@
                         <option value="<?php echo $escape($code); ?>"><?php echo $escape($topic); ?></option>
                         <?php endforeach; ?>
                     </select></div>
+                    <div><label for="embed-org">기관 성격</label><select id="embed-org">
+                        <option value="">전체 성격</option>
+                        <?php foreach (laborMapOrgTypes() as $code => $type): ?>
+                        <option value="<?php echo $escape($code); ?>"><?php echo $escape($type['label']); ?></option>
+                        <?php endforeach; ?>
+                    </select></div>
                     <div><label for="embed-view">첫 화면</label><select id="embed-view">
                         <option value="map">지도와 기관</option><option value="list">기관 목록</option>
                     </select></div>

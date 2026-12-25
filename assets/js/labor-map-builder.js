@@ -11,7 +11,7 @@
     const previewToggle = find('[data-embed-preview]');
     const previewContent = find('[data-embed-preview-content]');
     const label = '내 곁의 노동인권 지도';
-    const inputs = ['region', 'topic', 'view'].map(name => [name, find('#embed-' + name)]);
+    const inputs = ['region', 'topic', 'org', 'view'].map(name => [name, find('#embed-' + name)]).filter(([, el]) => Boolean(el));
 
     function address(base) {
         const url = new URL(base, window.location.href);
