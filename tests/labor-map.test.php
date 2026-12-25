@@ -685,4 +685,68 @@ $assert(str_contains($googleFrameHtml, '.map-place-pin:is([aria-pressed="true"],
     && str_contains($googleFrameHtml, 'transform: scale(1.26)'),
     'Google 지역 지도 프레임에도 선택 핀 최상단 z-index와 확대·이중 링 강조가 적용되어야 합니다.');
 
+// 검색·필터 사용성 보완 회귀 검증: 17개 시·도 별칭 색인, org 초기 필터, 통합 시·도/시·군·구, 활성 필터 바, 0건 복구, 임베드 접이식 상세 필터
+foreach (LABOR_MAP_REGION_SEARCH_ALIASES as $code => $aliases) {
+    $matched = 0;
+    foreach ($cardRows as $row) {
+        $entryRegions = array_filter(explode(' ', $row[3]));
+        if (!in_array((string) $code, $entryRegions, true)) continue;
+        $matched++;
+        foreach ($aliases as $alias) {
+            $assert(str_contains($row[2], $alias), "시·도({$code}) 별칭 '{$alias}'이 data-search에 포함되어야 합니다: {$row[1]}");
+        }
+    }
+    $assert($matched > 0, "시·도({$code}) 기관이 렌더링되어야 합니다.");
+}
+$suwonCard = $extractCard($fullMapDefault, 'YL-9838374E278557');
+$assert(str_contains($suwonCard, '덕영대로 924 수원역 2층') && preg_match('~data-search="[^"]*덕영대로 924~u', $suwonCard) === 1,
+    '방문 확인 기관의 공개 주소도 data-search 색인에 포함되어야 합니다.');
+
+foreach (array_keys($orgTypes) as $orgKey) {
+    $assert(laborMapInitialFilters(['org' => $orgKey], $regions) === ['region' => '', 'topic' => '', 'view' => 'map', 'org' => $orgKey],
+        "허용된 기관 성격 초기 필터({$orgKey})를 받아야 합니다.");
+}
+foreach ([['org' => 'unknown'], ['org' => ''], ['org' => ['union']], ['org' => '<script>']] as $badOrgQuery) {
+    $assert(!isset(laborMapInitialFilters($badOrgQuery, $regions)['org']),
+        '허용되지 않은 org 쿼리 값은 무시해야 합니다.');
+}
+
+$embedUnion = $renderEmbed(['org' => 'union']);
+$fullMapUnion = $renderFullMap(['region' => '11', 'org' => 'center']);
+putenv('LABOR_MAP_GOOGLE_ENABLED=1');
+$expectedUnionRegional = count(array_filter($catalog, static fn ($e) => $e['regions'] !== [] && $e['orgType'] === 'union'));
+$assert(str_contains($embedUnion, '<span data-map-count>' . $expectedUnionRegional . '</span>')
+    && str_contains($embedUnion, 'data-org="union"')
+    && preg_match('~data-org-filter="union"[^>]*aria-pressed="true"~', $embedUnion) === 1
+    && preg_match('~<details class="map-extra-filters"[^>]*\bopen\b~', $embedUnion) === 1,
+    '/map/embed?org=union은 노동조합 건수·선택 상태와 상세 필터 펼침을 초기 렌더에 반영해야 합니다.');
+preg_match_all('~href="([^"]+)" data-map-full-link~', $embedUnion, $unionLinks);
+$assert(count($unionLinks[1]) === 2, 'org 필터 임베드에도 전체 지도 링크 2개가 있어야 합니다.');
+foreach ($unionLinks[1] as $link) {
+    parse_str(parse_url(html_entity_decode($link), PHP_URL_QUERY), $q);
+    $assert(($q['org'] ?? null) === 'union', '임베드 전체 지도 링크가 org 초기 필터를 전달해야 합니다.');
+}
+$expectedSeoulCenter = count(array_filter($catalog, static fn ($e) => in_array('11', $e['regions'], true) && $e['orgType'] === 'center'));
+$assert(str_contains($fullMapUnion, '<span data-map-count>' . $expectedSeoulCenter . '</span>')
+    && str_contains($fullMapUnion, '서울특별시 · 모든 상황 · 지역 노동센터'),
+    '/map?region=11&org=center는 지역+기관 성격 조합 건수와 범위 안내를 정확히 렌더링해야 합니다.');
+
+foreach (['전체 지도' => $fullMapDefault, '공개 임베드' => $embedDefault] as $surface => $html) {
+    $assert(str_contains($html, 'data-map-region data-map-area-region')
+        && str_contains($html, 'data-map-sigungu data-map-area-sigungu')
+        && str_contains($html, 'data-map-search-clear')
+        && str_contains($html, 'data-map-active-filters')
+        && str_contains($html, 'data-map-reset-all')
+        && str_contains($html, 'data-map-empty-actions')
+        && str_contains($html, 'data-org-filter=""')
+        && str_contains($html, 'data-topic-count')
+        && str_contains($html, 'data-org-count'),
+        "$surface 에 통합 지역/시군구·검색 지우기·기관 성격 필터·건수 배지·활성 필터 바·0건 복구 영역이 있어야 합니다.");
+}
+$assert(str_contains($fullMapDefault, 'data-map-search-example=')
+    && !str_contains($embedDefault, 'data-map-search-example='),
+    '추천 검색어 버튼은 전체 지도(/map)에 표시하고 외부 삽입판(/map/embed) 초기 높이에는 넣지 않아야 합니다.');
+$assert(preg_match('~<details class="map-extra-filters" data-map-extra-filters>~', $embedDefault) === 1,
+    '외부 삽입판(/map/embed) 기본 로드에서 기관 성격 상세 필터는 접힌 상태여야 합니다.');
+
 echo "노동인권 지도 공개 목록 검증 통과 (" . count($catalog) . "곳, 공개 좌표 " . count($embedPins[1]) . "곳, 로고 " . count($logoOrgs) . "곳)\n";

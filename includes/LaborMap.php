@@ -14,6 +14,93 @@ const LABOR_MAP_PROVINCES = [
     '47' => ['경상북도', '경북'], '48' => ['경상남도', '경남'], '49' => ['제주특별자치도', '제주도', '제주'],
 ];
 
+// 17개 시·도 검색 별칭입니다. 정식 명칭·약칭·일상 표기(○○시·○○도·과거 명칭)를 모두 색인해 누락을 막습니다.
+const LABOR_MAP_REGION_SEARCH_ALIASES = [
+    '11' => ['서울특별시', '서울시', '서울'],
+    '26' => ['부산광역시', '부산시', '부산'],
+    '27' => ['대구광역시', '대구시', '대구'],
+    '28' => ['인천광역시', '인천시', '인천'],
+    '29' => ['광주광역시', '광주시', '광주'],
+    '30' => ['대전광역시', '대전시', '대전'],
+    '31' => ['울산광역시', '울산시', '울산'],
+    '41' => ['경기도', '경기'],
+    '42' => ['강원특별자치도', '강원도', '강원'],
+    '43' => ['충청북도', '충북'],
+    '44' => ['충청남도', '충남'],
+    '45' => ['전북특별자치도', '전라북도', '전북'],
+    '46' => ['전라남도', '전남'],
+    '47' => ['경상북도', '경북'],
+    '48' => ['경상남도', '경남'],
+    '49' => ['제주특별자치도', '제주도', '제주'],
+    '50' => ['세종특별자치시', '세종시', '세종'],
+];
+
+function laborMapRegionSearchAliases(string $code): array
+{
+    return LABOR_MAP_REGION_SEARCH_ALIASES[$code] ?? [];
+}
+
+function laborMapSearchText(array $entry, array $regions, ?array $office = null): string
+{
+    $parts = [$entry['name'] ?? ''];
+    $entryRegions = $entry['regions'] ?? [];
+    if ($entryRegions === []) {
+        $parts[] = '전국';
+    } else {
+        foreach ($entryRegions as $code) {
+            if (isset($regions[$code])) {
+                $parts[] = $regions[$code]['name'];
+                $parts[] = $regions[$code]['label'];
+            }
+            foreach (laborMapRegionSearchAliases((string) $code) as $alias) {
+                $parts[] = $alias;
+            }
+        }
+    }
+    if (($entry['district'] ?? '') !== '') {
+        $parts[] = $entry['district'];
+    }
+    $sigungu = $entry['sigungu'] ?? '';
+    if ($sigungu !== '' && str_contains($sigungu, ':')) {
+        [, $sigunguName] = explode(':', $sigungu, 2);
+        if ($sigunguName !== '') {
+            $parts[] = $sigunguName;
+        }
+    }
+    if (($entry['visit'] ?? '') === 'confirmed' && ($entry['address'] ?? '') !== '') {
+        $parts[] = $entry['address'];
+    }
+    if (isset($office['address']) && is_string($office['address']) && $office['address'] !== '') {
+        $parts[] = $office['address'];
+    }
+    $orgTypes = laborMapOrgTypes();
+    $orgTypeKey = $entry['orgType'] ?? '';
+    if (isset($orgTypes[$orgTypeKey])) {
+        $parts[] = $orgTypes[$orgTypeKey]['label'];
+    }
+    if (($entry['channel'] ?? '') !== 'office') {
+        $topics = laborMapTopics();
+        foreach ($entry['topics'] ?? [] as $topicKey) {
+            if (isset($topics[$topicKey])) {
+                $parts[] = $topics[$topicKey];
+            }
+        }
+        foreach (['category', 'topicText', 'audience'] as $field) {
+            if (($entry[$field] ?? '') !== '') {
+                $parts[] = $entry[$field];
+            }
+        }
+    }
+    $unique = [];
+    foreach ($parts as $part) {
+        $trimmed = trim((string) $part);
+        if ($trimmed !== '' && !isset($unique[$trimmed])) {
+            $unique[$trimmed] = true;
+        }
+    }
+    return implode(' ', array_keys($unique));
+}
+
 function laborMapTopics(): array
 {
     return [
@@ -351,6 +438,9 @@ function laborMapInitialFilters(array $query, array $regions): array
         && in_array($filters['region'] . ':' . $sigungu, laborMapSigunguKeys(), true)) {
         $filters['sigungu'] = $sigungu;
     }
+    if (in_array($query['org'] ?? null, array_keys(laborMapOrgTypes()), true)) {
+        $filters['org'] = $query['org'];
+    }
     if (($query['visit'] ?? null) === 'confirmed') {
         $filters['visit'] = 'confirmed';
     }
@@ -362,6 +452,7 @@ function laborMapMatchesInitialFilters(array $entry, array $filters): bool
     return ($filters['region'] === '' || in_array($filters['region'], $entry['regions'], true))
         && (($filters['sigungu'] ?? '') === '' || ($entry['sigungu'] ?? '') === $filters['region'] . ':' . $filters['sigungu'])
         && ($filters['topic'] === '' || in_array($filters['topic'], $entry['topics'], true))
+        && (($filters['org'] ?? '') === '' || ($entry['orgType'] ?? '') === $filters['org'])
         && (($filters['visit'] ?? '') !== 'confirmed' || ($entry['visit'] ?? '') === 'confirmed');
 }
 

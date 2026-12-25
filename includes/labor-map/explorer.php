@@ -2,6 +2,7 @@
 $regions = $regions ?? laborMapRegions();
 $baseline = laborMapOrganizations();
 $topics = laborMapTopics();
+$orgTypes = laborMapOrgTypes();
 $embedded = $embedded ?? false;
 $externalTarget = $embedded ? ' target="_blank" rel="noopener noreferrer"' : ' rel="noreferrer"';
 $reviewedOffices = laborMapOffices($baseline);
@@ -19,11 +20,24 @@ $geocoding = match ($geocodingMode) {
 $initial = $initial ?? laborMapInitialFilters($_GET, $regions);
 $escape = 'publicEscape';
 $counts = array_fill_keys(array_keys($regions), 0);
+$topicCounts = ['' => 0] + array_fill_keys(array_keys($topics), 0);
+$orgCounts = ['' => 0] + array_fill_keys(array_keys($orgTypes), 0);
 $initialCount = 0;
 $national = [];
 $initialSigungu = $initial['sigungu'] ?? '';
+$initialOrg = $initial['org'] ?? '';
 $initialVisitOnly = ($initial['visit'] ?? '') === 'confirmed';
-$initialScope = trim(($regions[$initial['region']]['name'] ?? '전국') . ' ' . $initialSigungu) . ' · ' . ($topics[$initial['topic']] ?? '모든 상황') . ($initialVisitOnly ? ' · 방문 확인' : '');
+$initialScopeParts = [
+    trim(($regions[$initial['region']]['name'] ?? '전국') . ' ' . $initialSigungu),
+    $topics[$initial['topic']] ?? '모든 상황',
+];
+if ($initialOrg !== '' && isset($orgTypes[$initialOrg])) {
+    $initialScopeParts[] = $orgTypes[$initialOrg]['label'];
+}
+if ($initialVisitOnly) {
+    $initialScopeParts[] = '방문 확인';
+}
+$initialScope = implode(' · ', $initialScopeParts);
 $hasOsmPoints = false;
 $hasOverturePoints = false;
 $hasOvertureBuildings = false;
@@ -41,46 +55,117 @@ foreach ($catalog as $entry) {
     if (laborMapMatchesInitialFilters($entry, $initial)) {
         $initialCount++;
     }
+    $matchesRegionSigunguVisit = ($initial['region'] === '' || in_array($initial['region'], $entry['regions'], true))
+        && ($initialSigungu === '' || ($entry['sigungu'] ?? '') === $initial['region'] . ':' . $initialSigungu)
+        && (!$initialVisitOnly || $entry['visit'] === 'confirmed');
+    if ($matchesRegionSigunguVisit && ($initialOrg === '' || $entry['orgType'] === $initialOrg)) {
+        $topicCounts['']++;
+        foreach ($entry['topics'] as $topicKey) {
+            if (isset($topicCounts[$topicKey])) {
+                $topicCounts[$topicKey]++;
+            }
+        }
+    }
+    if ($matchesRegionSigunguVisit && ($initial['topic'] === '' || in_array($initial['topic'], $entry['topics'], true))) {
+        $orgCounts['']++;
+        if (isset($orgCounts[$entry['orgType']])) {
+            $orgCounts[$entry['orgType']]++;
+        }
+    }
     if ((!$initial['topic'] || in_array($initial['topic'], $entry['topics'], true))
+        && ($initialOrg === '' || $entry['orgType'] === $initialOrg)
         && (!$initialVisitOnly || $entry['visit'] === 'confirmed')) {
         foreach ($entry['regions'] as $region) {
             $counts[$region]++;
         }
     }
 }
+$searchExamples = ['서울 산재', '퇴직금', '부당해고', '갑질', '알바', '외국인', '민주노총'];
 ?>
 <style><?php echo laborMapOrgTypeCss(); ?></style>
 <section class="container map-explorer" aria-label="노동인권 기관 찾기" data-map-explorer data-result-label="<?php echo $resultLabel; ?>"
     data-region="<?php echo $escape($initial['region']); ?>" data-sigungu="<?php echo $escape($initialSigungu); ?>" data-topic="<?php echo $escape($initial['topic']); ?>"
+    data-org="<?php echo $escape($initialOrg); ?>"
     data-view="<?php echo $escape($initial['view']); ?>"<?php if ($embedded): ?> data-embedded<?php endif; ?>>
     <div class="map-filters" data-map-control>
         <div class="map-search-line">
             <div class="map-search-field">
-                <label for="map-search">지역이나 기관 이름</label>
+                <label for="map-search">지역·상황·기관 검색</label>
                 <div class="map-search-input">
                     <span class="map-search-icon" aria-hidden="true"></span>
-                    <input type="search" id="map-search" placeholder="예: 수원, 권익센터" maxlength="100" autocomplete="off">
+                    <input type="search" id="map-search" placeholder="예: 서울 임금체불, 수원 외국인, 부당해고, 민주노총" maxlength="100" autocomplete="off">
+                    <button type="button" class="map-search-clear" data-map-search-clear aria-label="검색어 지우기" hidden><span aria-hidden="true">×</span></button>
                 </div>
-            </div>
-            <div>
-                <label for="map-region">지역</label>
-                <select id="map-region" data-map-region>
-                    <option value="">전국</option>
-                    <?php foreach ($regions as $code => $region): ?>
-                    <option value="<?php echo $escape((string) $code); ?>"<?php if ((string) $code === $initial['region']): ?> selected<?php endif; ?>><?php echo $escape($region['name']); ?></option>
+                <?php if (!$embedded): ?>
+                <div class="map-search-examples" aria-label="추천 검색어">
+                    <span class="map-search-examples-label">예시</span>
+                    <?php foreach ($searchExamples as $example): ?>
+                    <button type="button" class="map-example-chip" data-map-search-example="<?php echo $escape($example); ?>"><?php echo $escape($example); ?></button>
                     <?php endforeach; ?>
-                </select>
+                </div>
+                <?php endif; ?>
+            </div>
+            <div class="map-region-pair" role="group" aria-label="지역 선택">
+                <div>
+                    <label for="map-region">시·도</label>
+                    <select id="map-region" data-map-region data-map-area-region>
+                        <option value="" data-label="전국">전국</option>
+                        <?php foreach ($regions as $code => $region): ?>
+                        <option value="<?php echo $escape((string) $code); ?>" data-label="<?php echo $escape($region['name']); ?>"<?php if ((string) $code === $initial['region']): ?> selected<?php endif; ?>><?php echo $escape($region['name'] . ' ' . $counts[$code] . '곳'); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div>
+                    <label for="map-sigungu">시·군·구</label>
+                    <select id="map-sigungu" data-map-sigungu data-map-area-sigungu disabled><option value="">시·도 먼저 선택</option></select>
+                </div>
             </div>
         </div>
         <fieldset class="map-topic-picker">
             <legend>어떤 도움이 필요한가요?</legend>
             <div class="map-topic-buttons">
                 <?php foreach (['' => '모든 상황'] + $topics as $key => $topic): ?>
-                <button type="button" data-topic="<?php echo $escape($key); ?>" aria-pressed="<?php echo $key === $initial['topic'] ? 'true' : 'false'; ?>"><?php echo $escape($topic); ?></button>
+                <button type="button" data-topic="<?php echo $escape($key); ?>" data-label="<?php echo $escape($topic); ?>" aria-pressed="<?php echo $key === $initial['topic'] ? 'true' : 'false'; ?>"<?php if (($topicCounts[$key] ?? 0) === 0 && $key !== $initial['topic']): ?> data-empty="true"<?php endif; ?>><span class="map-filter-label"><?php echo $escape($topic); ?></span><span class="map-filter-count" data-topic-count><?php echo (int) ($topicCounts[$key] ?? 0); ?></span></button>
                 <?php endforeach; ?>
             </div>
         </fieldset>
-        <label class="map-visit-filter"><input type="checkbox" data-map-visit-only<?php if ($initialVisitOnly): ?> checked<?php endif; ?>> 방문이 확인된 곳만</label>
+        <?php if ($embedded): ?>
+        <div class="map-filter-footer map-filter-footer-embedded">
+            <label class="map-visit-filter"><input type="checkbox" data-map-visit-only<?php if ($initialVisitOnly): ?> checked<?php endif; ?>> 방문이 확인된 곳만</label>
+            <details class="map-extra-filters" data-map-extra-filters<?php if ($initialOrg !== ''): ?> open<?php endif; ?>>
+                <summary>상세 필터 · 기관 성격<?php if ($initialOrg !== '' && isset($orgTypes[$initialOrg])): ?> <span class="map-extra-badge" data-map-extra-badge><?php echo $escape($orgTypes[$initialOrg]['label']); ?></span><?php else: ?><span class="map-extra-badge" data-map-extra-badge hidden></span><?php endif; ?></summary>
+                <fieldset class="map-org-picker">
+                    <legend class="sr-only">기관 성격으로 거르기</legend>
+                    <div class="map-org-buttons">
+                        <button type="button" data-org-filter="" data-label="전체 성격" aria-pressed="<?php echo $initialOrg === '' ? 'true' : 'false'; ?>"><span class="map-filter-label">전체 성격</span><span class="map-filter-count" data-org-count><?php echo (int) $orgCounts['']; ?></span></button>
+                        <?php foreach ($orgTypes as $key => $type): ?>
+                        <button type="button" data-org-filter="<?php echo $escape($key); ?>" data-org-type="<?php echo $escape($key); ?>" data-label="<?php echo $escape($type['label']); ?>" aria-pressed="<?php echo $key === $initialOrg ? 'true' : 'false'; ?>"<?php if (($orgCounts[$key] ?? 0) === 0 && $key !== $initialOrg): ?> data-empty="true"<?php endif; ?>><i class="map-org-swatch" aria-hidden="true"></i><span class="map-filter-label"><?php echo $escape($type['label']); ?></span><span class="map-filter-count" data-org-count><?php echo (int) ($orgCounts[$key] ?? 0); ?></span></button>
+                        <?php endforeach; ?>
+                    </div>
+                </fieldset>
+            </details>
+        </div>
+        <?php else: ?>
+        <div class="map-org-row">
+            <fieldset class="map-org-picker">
+                <legend>기관 성격</legend>
+                <div class="map-org-buttons">
+                    <button type="button" data-org-filter="" data-label="전체 성격" aria-pressed="<?php echo $initialOrg === '' ? 'true' : 'false'; ?>"><span class="map-filter-label">전체 성격</span><span class="map-filter-count" data-org-count><?php echo (int) $orgCounts['']; ?></span></button>
+                    <?php foreach ($orgTypes as $key => $type): ?>
+                    <button type="button" data-org-filter="<?php echo $escape($key); ?>" data-org-type="<?php echo $escape($key); ?>" data-label="<?php echo $escape($type['label']); ?>" aria-pressed="<?php echo $key === $initialOrg ? 'true' : 'false'; ?>"<?php if (($orgCounts[$key] ?? 0) === 0 && $key !== $initialOrg): ?> data-empty="true"<?php endif; ?>><i class="map-org-swatch" aria-hidden="true"></i><span class="map-filter-label"><?php echo $escape($type['label']); ?></span><span class="map-filter-count" data-org-count><?php echo (int) ($orgCounts[$key] ?? 0); ?></span></button>
+                    <?php endforeach; ?>
+                </div>
+            </fieldset>
+            <label class="map-visit-filter"><input type="checkbox" data-map-visit-only<?php if ($initialVisitOnly): ?> checked<?php endif; ?>> 방문이 확인된 곳만</label>
+        </div>
+        <?php endif; ?>
+        <div class="map-active-filters" data-map-active-filters role="region" aria-label="적용 중인 검색·필터 조건" hidden>
+            <div class="map-active-head">
+                <span class="map-active-summary" data-map-active-summary></span>
+                <button type="button" class="map-action map-active-reset" data-map-reset-all>조건 모두 초기화</button>
+            </div>
+            <div class="map-active-chips" data-map-active-chips></div>
+        </div>
     </div>
     <noscript><p class="map-noscript">아래 목록에서 <?php echo $resultLabel; ?> 정보를 펼칠 수 있습니다. 검색, 상황 필터와 지도 조작에는 자바스크립트가 필요합니다.</p></noscript>
     <div class="map-view-actions" data-map-control>
@@ -96,19 +181,6 @@ foreach ($catalog as $entry) {
                     <button class="map-text-button" type="button" data-map-refit hidden>지역 맞추기</button>
                     <button class="map-text-button" type="button" data-map-reset>전국 보기</button>
                 </div>
-            </div>
-            <div class="map-area-picker" role="group" aria-label="지도에서 볼 지역" data-map-control>
-                <label>시·도
-                    <select data-map-area-region>
-                        <option value="">전국</option>
-                        <?php foreach ($regions as $code => $region): ?>
-                        <option value="<?php echo $escape((string) $code); ?>" data-label="<?php echo $escape($region['name']); ?>"><?php echo $escape($region['name'] . ' ' . $counts[$code] . '곳'); ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </label>
-                <label>시·군·구
-                    <select data-map-area-sigungu disabled><option value="">시·도 먼저 선택</option></select>
-                </label>
             </div>
             <p class="map-pin-summary" data-map-pin-summary hidden></p>
             <?php if ($googleAvailable): ?>
@@ -327,7 +399,8 @@ foreach ($catalog as $entry) {
             <div class="map-empty" data-map-empty hidden>
                 <h3 data-map-empty-title>조건에 맞는 지역 창구가 없어요.</h3>
                 <p data-map-empty-body>가까운 시·군·구 이름이나 기관 이름 일부로 찾아보세요.</p>
-                <button class="map-action" type="button" data-map-clear>검색·필터 초기화</button>
+                <div class="map-empty-actions" data-map-empty-actions></div>
+                <button class="map-action" type="button" data-map-clear>조건 모두 초기화</button>
             </div>
             <div class="map-result-list" data-map-list>
                 <?php foreach ($catalog as $entry): if ($entry['regions']) require __DIR__ . '/result.php'; endforeach; ?>

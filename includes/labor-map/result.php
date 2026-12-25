@@ -1,20 +1,5 @@
 <?php
 $locality = implode('·', array_map(static fn ($region) => $regions[$region]['label'], $entry['regions'])) ?: '전국';
-$areaText = implode(' ', array_map(static fn ($region) => $regions[$region]['name'] . ' ' . $regions[$region]['label'], $entry['regions'])) ?: '전국';
-$regionAliases = [
-    '11' => '서울시',
-    '26' => '부산시',
-    '27' => '대구시',
-    '28' => '인천시',
-    '29' => '광주시',
-    '30' => '대전시',
-    '31' => '울산시',
-    '42' => '강원도',
-    '45' => '전라북도',
-    '49' => '제주도',
-    '50' => '세종시',
-];
-$aliases = array_intersect_key($regionAliases, array_flip($entry['regions']));
 $canVisit = $entry['visit'] === 'confirmed';
 $office = $offices[$entry['id']] ?? null;
 $pinRegion = laborMapPinRegion($entry, $office);
@@ -25,8 +10,7 @@ $summaryLocality = $isMultiRegion
     : trim($locality . ' ' . $entry['district']);
 $officeOnly = $entry['channel'] === 'office';
 $officeLabel = $officeOnly ? '사무실 주소 · 방문 전 확인' : '사무실 주소 · 방문 전 전화 확인';
-$reviewedAddress = isset($entry['visitSource']) ? $entry['address'] : ($office['address'] ?? '');
-$dataSearch = implode(' ', [$entry['name'], $areaText, $entry['district'], implode(' ', $aliases), $reviewedAddress]);
+$dataSearch = laborMapSearchText($entry, $regions, $office);
 $orgType = laborMapOrgTypes()[$entry['orgType']];
 $isReport = $entry['channel'] === 'report';
 $phoneLabel = $entry['phoneLabel'] ?: ($entry['phone'] === '1350' ? '고용노동부 제도 문의' : ($isReport ? '신고 문의' : '전화'));

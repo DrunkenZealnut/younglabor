@@ -51,6 +51,7 @@ require __DIR__ . '/../includes/header.php';
 <tr><td>지도 높이(iframe)</td><td><code>height="720"</code>의 숫자를 바꿉니다.</td></tr>
 <tr><td>목록부터 보이기</td><td><code>view=map</code>을 <code>view=list</code>로 바꿉니다.</td></tr>
 <tr><td>구·시·군부터 보이기</td><td>지역 번호 뒤에 <code>&amp;amp;sigungu=종로구</code>를 붙입니다.<br>예: <code>?region=11&amp;amp;sigungu=종로구&amp;amp;view=map</code></td></tr>
+<tr><td>기관 성격부터 고르기</td><td>삽입 코드 만들기에서 기관 성격을 고르거나 주소에 <code>&amp;amp;org=union</code>을 붙입니다.<br><code>government</code> 정부·교육청, <code>union</code> 노동조합, <code>center</code> 지역 노동센터, <code>health</code> 노동건강, <code>target</code> 이주·여성·청소년, <code>civic</code> 민간 노동단체</td></tr>
 </table>
 <h2>잘 안 될 때</h2>
 <table>

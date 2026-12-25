@@ -2,13 +2,262 @@
     'use strict';
 
     function searchKey(value) {
-        return value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+        return String(value ?? '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
     }
 
-    function matches(entry, tokens, region, topic) {
-        return (!region || entry.regions.includes(region))
-            && (!topic || entry.topics.includes(topic))
-            && tokens.every(token => entry.search.includes(token));
+    const SEARCH_PHRASE_PATTERNS = [
+        [/직장\s+내\s+괴롭힘/gu, '직장내괴롭힘'],
+        [/근로\s+복지\s+공단/gu, '근로복지공단'],
+        [/안전\s+보건\s+공단/gu, '안전보건공단'],
+        [/국가\s+인권\s+위원회/gu, '국가인권위원회'],
+        [/인권\s+위원회/gu, '인권위원회'],
+        [/근로자\s+건강\s+센터/gu, '근로자건강센터'],
+        [/직업\s+트라우마\s+센터/gu, '직업트라우마센터'],
+        [/법률\s+구조\s+공단/gu, '법률구조공단'],
+        [/법률\s+구조/gu, '법률구조'],
+        [/민주\s+노총/gu, '민주노총'],
+        [/한국\s+노총/gu, '한국노총'],
+        [/고용\s+노동부/gu, '고용노동부'],
+        [/고용\s+노동청/gu, '고용노동청'],
+        [/노동\s+위원회/gu, '노동위원회'],
+        [/노동\s+조합/gu, '노동조합'],
+        [/임금\s+체불/gu, '임금체불'],
+        [/부당\s+해고/gu, '부당해고'],
+        [/권고\s+사직/gu, '권고사직'],
+        [/계약\s+해지/gu, '계약해지'],
+        [/계약\s+만료/gu, '계약만료'],
+        [/최저\s+임금/gu, '최저임금'],
+        [/최저\s+시급/gu, '최저시급'],
+        [/주휴\s+수당/gu, '주휴수당'],
+        [/연장\s+수당/gu, '연장수당'],
+        [/야간\s+수당/gu, '야간수당'],
+        [/휴일\s+수당/gu, '휴일수당'],
+        [/산재\s+보험/gu, '산재보험'],
+        [/업무상\s+질병/gu, '업무상질병'],
+        [/업무상\s+재해/gu, '업무상재해'],
+        [/안전\s+보건/gu, '안전보건'],
+        [/노동\s+안전/gu, '노동안전'],
+        [/직장\s+갑질/gu, '직장갑질'],
+        [/현장\s+실습/gu, '현장실습'],
+        [/특성화\s+고/gu, '특성화고'],
+        [/성\s+희롱/gu, '성희롱'],
+        [/성\s+차별/gu, '성차별'],
+        [/육아\s+휴직/gu, '육아휴직'],
+        [/출산\s+휴가/gu, '출산휴가'],
+        [/모성\s+보호/gu, '모성보호'],
+        [/비정규직\s+차별/gu, '비정규직차별'],
+        [/이주\s+노동자/gu, '이주노동자'],
+        [/이주\s+노동/gu, '이주노동'],
+        [/외국인\s+근로자/gu, '외국인근로자'],
+        [/고용\s+허가제/gu, '고용허가제'],
+        [/고용\s+허가/gu, '고용허가'],
+    ];
+
+    const REGION_ALIAS_TO_CODE = new Map([
+        ['서울특별시', '11'], ['서울시', '11'], ['서울', '11'],
+        ['부산광역시', '26'], ['부산시', '26'], ['부산', '26'],
+        ['대구광역시', '27'], ['대구시', '27'], ['대구', '27'],
+        ['인천광역시', '28'], ['인천시', '28'], ['인천', '28'],
+        ['광주광역시', '29'], ['광주시', '29'], ['광주', '29'],
+        ['대전광역시', '30'], ['대전시', '30'], ['대전', '30'],
+        ['울산광역시', '31'], ['울산시', '31'], ['울산', '31'],
+        ['경기도', '41'], ['경기', '41'],
+        ['강원특별자치도', '42'], ['강원도', '42'], ['강원', '42'],
+        ['충청북도', '43'], ['충북', '43'],
+        ['충청남도', '44'], ['충남', '44'],
+        ['전북특별자치도', '45'], ['전라북도', '45'], ['전북', '45'],
+        ['전라남도', '46'], ['전남', '46'],
+        ['경상북도', '47'], ['경북', '47'],
+        ['경상남도', '48'], ['경남', '48'],
+        ['제주특별자치도', '49'], ['제주도', '49'], ['제주', '49'],
+        ['세종특별자치시', '50'], ['세종시', '50'], ['세종', '50'],
+    ]);
+
+    const TOPIC_SYNONYM_GROUPS = {
+        wages: ['임금체불', '임금', '월급', '급여', '체불', '퇴직금', '주휴수당', '주휴', '연장수당', '야간수당', '휴일수당', '수당', '최저임금', '최저시급', '시급', '대지급금', '체당금', '미지급', '못받', '월급체불'],
+        injury: ['산재', '산업재해', '산재보험', '다쳤', '다침', '부상', '사고', '직업병', '업무상질병', '업무상재해', '안전보건', '노동안전', '트라우마', '과로', '과로사', '유해물질', '작업환경'],
+        dismissal: ['해고', '부당해고', '권고사직', '계약해지', '계약만료', '갱신거절', '복직', '징계', '부당징계', '실업', '실업급여', '해고예고'],
+        harassment: ['괴롭힘', '직장내괴롭힘', '갑질', '직장갑질', '폭언', '폭행', '따돌림', '왕따', '괴롭'],
+        youth: ['알바', '아르바이트', '청년', '청소년', '현장실습', '특성화고', '직업계고', '수습', '인턴', '단시간'],
+        equality: ['성희롱', '성차별', '성폭력', '차별', '육아휴직', '출산휴가', '출산전후휴가', '모성보호', '직장맘', '비정규직차별', '임신', '육아'],
+        migrant: ['이주', '이주민', '이주노동', '이주노동자', '외국인', '외국인근로자', '다문화', '고용허가', '고용허가제', '비자', '체류', '미등록'],
+    };
+
+    const TOPIC_SYNONYM_MAP = new Map();
+    for (const [topicKey, words] of Object.entries(TOPIC_SYNONYM_GROUPS)) {
+        for (const word of words) {
+            const key = searchKey(word);
+            if (!TOPIC_SYNONYM_MAP.has(key)) TOPIC_SYNONYM_MAP.set(key, []);
+            TOPIC_SYNONYM_MAP.get(key).push(topicKey);
+        }
+    }
+
+    const TOPIC_STEM_PREFIXES = [
+        ['다쳤', 'injury'],
+        ['괴롭', 'harassment'],
+        ['체불', 'wages'],
+        ['못받', 'wages'],
+    ];
+
+    const ORG_ALIAS_MAP = new Map([
+        ['노조', { orgTypes: ['union'], terms: ['노조', '노동조합', '유니온'] }],
+        ['노동조합', { orgTypes: ['union'], terms: ['노조', '노동조합', '유니온'] }],
+        ['유니온', { orgTypes: ['union'], terms: ['유니온'] }],
+        ['민주노총', { terms: ['민주노총'] }],
+        ['민노총', { terms: ['민주노총'] }],
+        ['한국노총', { terms: ['한국노총'] }],
+        ['한노총', { terms: ['한국노총'] }],
+        ['고용노동부', { terms: ['고용노동', '노동청', '지청'] }],
+        ['고용노동청', { terms: ['고용노동', '노동청', '지청'] }],
+        ['노동부', { terms: ['고용노동', '노동청', '지청'] }],
+        ['노동청', { terms: ['고용노동', '노동청', '지청'] }],
+        ['지청', { terms: ['고용노동', '노동청', '지청'] }],
+        ['근로감독', { terms: ['고용노동', '노동청', '지청'] }],
+        ['노동위원회', { terms: ['노동위원회'] }],
+        ['지노위', { terms: ['노동위원회'] }],
+        ['중노위', { terms: ['노동위원회'] }],
+        ['법률구조', { terms: ['법률구조'] }],
+        ['법률구조공단', { terms: ['법률구조'] }],
+        ['대한법률구조공단', { terms: ['법률구조'] }],
+        ['인권위', { terms: ['인권위원회'] }],
+        ['국가인권위원회', { terms: ['인권위원회'] }],
+        ['인권위원회', { terms: ['인권위원회'] }],
+        ['근로자건강센터', { terms: ['근로자건강센터'] }],
+        ['건강센터', { terms: ['건강센터'] }],
+        ['직업트라우마센터', { terms: ['트라우마센터'] }],
+        ['트라우마센터', { terms: ['트라우마센터'] }],
+        ['노동건강', { orgTypes: ['health'] }],
+        ['근로복지공단', { terms: ['근로복지공단'] }],
+        ['안전보건공단', { terms: ['안전보건공단'] }],
+        ['권익센터', { orgTypes: ['center'], terms: ['권익센터', '노동센터'] }],
+        ['노동센터', { orgTypes: ['center'], terms: ['노동센터', '권익센터', '비정규'] }],
+        ['지역노동센터', { orgTypes: ['center'] }],
+        ['비정규직센터', { orgTypes: ['center'], terms: ['비정규'] }],
+        ['교육청', { terms: ['교육청'] }],
+        ['정부', { orgTypes: ['government'] }],
+        ['공공', { orgTypes: ['government'] }],
+        ['공공기관', { orgTypes: ['government'] }],
+        ['민간', { orgTypes: ['civic'] }],
+        ['민간노동단체', { orgTypes: ['civic'] }],
+        ['시민단체', { orgTypes: ['civic'] }],
+        ['노동단체', { orgTypes: ['civic'], terms: ['노동단체', '노동인권'] }],
+    ]);
+
+    const PARTICLE = /(?:에서|에게|한테|으로|까지|이랑|을|를|이|가|은|는|에|의|도|로|와|과|랑)$/u;
+    // '해고당했어요', '산재신청'처럼 상황 단어 뒤에 붙는 말입니다. '청년유니온' 같은 기관 이름은 걸리지 않습니다.
+    const TOPIC_TAIL = /^(?:(?:을|를|이|가|도)?(?:당했|당함|당한|됐|되었|했|하고|하는|받|안|못).*|신청|상담|문제|피해)$/u;
+    // 다른 검색어가 함께 있을 때만 뺍니다. 기관 정보에 나오지 않는 말이라 AND 검색을 0건으로 만듭니다.
+    const FILLER = /^(?:못|안|어디|어디서|관련|때문에|문제|(?:못|안)?(?:받았|받은|받아|받음|받고|줬|줌|줘).*)$/u;
+
+    function isKnownTerm(key) {
+        return REGION_ALIAS_TO_CODE.has(key) || TOPIC_SYNONYM_MAP.has(key) || ORG_ALIAS_MAP.has(key);
+    }
+
+    function everydayTerm(key) {
+        if (isKnownTerm(key)) return key;
+        const stem = key.replace(PARTICLE, '');
+        if (stem !== key && isKnownTerm(stem)) return stem;
+        for (let end = key.length - 1; end >= 2; end--) {
+            const head = key.slice(0, end);
+            if (TOPIC_SYNONYM_MAP.has(head) && TOPIC_TAIL.test(key.slice(end))) return head;
+        }
+        return key;
+    }
+
+    // '서울산재'는 지역과 상황으로 나누고, 그 밖의 붙여 쓴 말은 그대로 둡니다.
+    function splitRegionTerm(key) {
+        if (isKnownTerm(key)) return [key];
+        for (let end = key.length - 2; end >= 2; end--) {
+            const rest = everydayTerm(key.slice(end));
+            if (REGION_ALIAS_TO_CODE.has(key.slice(0, end)) && isKnownTerm(rest) && !REGION_ALIAS_TO_CODE.has(rest)) {
+                return [key.slice(0, end), rest];
+            }
+        }
+        return [everydayTerm(key)];
+    }
+
+    function parseSearchTokens(rawQuery) {
+        let normalized = String(rawQuery ?? '').normalize('NFKC').trim();
+        if (!normalized) return [];
+        for (const [pattern, replacement] of SEARCH_PHRASE_PATTERNS) {
+            normalized = normalized.replace(pattern, replacement);
+        }
+        const keys = normalized.split(/[\s,/]+/u).map(searchKey).filter(Boolean);
+        const meaningful = keys.filter(key => !FILLER.test(key));
+        return [...new Set((meaningful.length ? meaningful : keys).flatMap(splitRegionTerm))];
+    }
+
+    // '대구'가 '해운대구'에, '부산'이 울산지청 이름 앞의 '부산지방고용노동청'에 걸리지 않게 합니다.
+    function mentionsRegion(entry, token) {
+        return entry.regions.includes(REGION_ALIAS_TO_CODE.get(token))
+            || entry.search.replace(/해운대구|전남광주통합특별시|\p{L}{2}지방고용노동청/gu, ' ').includes(token);
+    }
+
+    function tokenMatchesEntry(entry, token) {
+        if (!token) return true;
+        if (REGION_ALIAS_TO_CODE.has(token)) return mentionsRegion(entry, token);
+        if (entry.search.includes(token)) return true;
+        const exactTopics = TOPIC_SYNONYM_MAP.get(token);
+        if (exactTopics && exactTopics.some(topicKey => entry.topics.includes(topicKey))) return true;
+        for (const [prefix, topicKey] of TOPIC_STEM_PREFIXES) {
+            if (token.startsWith(prefix) && entry.topics.includes(topicKey)) return true;
+        }
+        const orgAlias = ORG_ALIAS_MAP.get(token);
+        if (orgAlias) {
+            if (orgAlias.orgTypes && entry.orgType && orgAlias.orgTypes.includes(entry.orgType)) return true;
+            if (orgAlias.terms && orgAlias.terms.some(term => entry.search.includes(term))) return true;
+        }
+        return false;
+    }
+
+    function matches(entry, tokens, region, topic, orgType = '') {
+        if (region && !entry.regions.includes(region)) return false;
+        if (topic && !entry.topics.includes(topic)) return false;
+        if (orgType && entry.orgType !== orgType) return false;
+        if (!tokens.length) return true;
+        if (tokens.every(token => tokenMatchesEntry(entry, token))) return true;
+        return tokens.length > 1 && tokenMatchesEntry(entry, tokens.join(''));
+    }
+
+    function buildEmptyRecoveryActions(entries, state, labels = {}) {
+        const { tokens = [], region = '', sigungu = '', topic = '', org = '', visitOnly = false, hasSearch = false } = state;
+        const countWith = overrides => {
+            const nextRegion = overrides.region ?? region;
+            const nextSigungu = overrides.sigungu ?? sigungu;
+            const nextTopic = overrides.topic ?? topic;
+            const nextOrg = overrides.org ?? org;
+            const nextVisit = overrides.visitOnly ?? visitOnly;
+            const nextTokens = overrides.tokens ?? tokens;
+            let count = 0;
+            for (const entry of entries) {
+                if (nextVisit && !entry.visitConfirmed) continue;
+                if (!matches(entry, nextTokens, nextRegion, nextTopic, nextOrg)) continue;
+                if (nextSigungu && entry.sigungu !== nextRegion + ':' + nextSigungu) continue;
+                count++;
+            }
+            return count;
+        };
+        const actions = [];
+        if (hasSearch) {
+            actions.push({ key: 'search', label: '검색어 지우기', count: countWith({ tokens: [] }) });
+        }
+        if (visitOnly) {
+            actions.push({ key: 'visit', label: '방문 확인만 보기 해제', count: countWith({ visitOnly: false }) });
+        }
+        if (org) {
+            actions.push({ key: 'org', label: '기관 성격 전체로 보기', count: countWith({ org: '' }) });
+        }
+        if (topic) {
+            actions.push({ key: 'topic', label: '상황 전체로 보기', count: countWith({ topic: '' }) });
+        }
+        if (sigungu && region) {
+            const regionName = labels.regionName || '시·도';
+            actions.push({ key: 'sigungu', label: regionName + ' 전체에서 보기', count: countWith({ sigungu: '' }) });
+        }
+        if (region) {
+            actions.push({ key: 'region', label: '전국 전체에서 다시 찾기', count: countWith({ region: '', sigungu: '' }) });
+        }
+        return actions.sort((a, b) => Number(b.count > 0) - Number(a.count > 0));
     }
 
     // Unlisted addresses stay in the province total; they are never assigned to a district.
@@ -94,7 +343,7 @@
     }
 
     if (typeof module === 'object' && module.exports) {
-        module.exports = { searchKey, matches, sigunguCounts, distanceKm, distanceOrder, density, resolveDisplayedEntries, planPinchCamera };
+        module.exports = { searchKey, parseSearchTokens, tokenMatchesEntry, matches, buildEmptyRecoveryActions, sigunguCounts, distanceKm, distanceOrder, density, resolveDisplayedEntries, planPinchCamera };
         return;
     }
 
@@ -104,9 +353,12 @@
     const find = selector => explorer.querySelector(selector);
     const all = selector => Array.from(explorer.querySelectorAll(selector));
     const search = find('#map-search');
+    const searchClear = find('[data-map-search-clear]');
+    const searchExamples = all('[data-map-search-example]');
     const regionSelect = find('[data-map-region]');
     const areaRegion = find('[data-map-area-region]');
     const areaSigungu = find('[data-map-area-sigungu]');
+    const topSigungu = find('[data-map-sigungu]');
     const visitOnly = find('[data-map-visit-only]');
     const national = find('.map-national');
     const nationalCount = find('[data-map-national-count]');
@@ -116,6 +368,14 @@
     const list = find('[data-map-list]');
     const svg = find('[data-map-svg]');
     const topicButtons = all('[data-map-control] [data-topic]');
+    const orgButtons = all('[data-map-control] [data-org-filter]');
+    const orgLegendItems = all('.map-org-legend [data-org-type]');
+    const extraFilters = find('[data-map-extra-filters]');
+    const extraBadge = find('[data-map-extra-badge]');
+    const activeFiltersBar = find('[data-map-active-filters]');
+    const activeSummary = find('[data-map-active-summary]');
+    const activeChips = find('[data-map-active-chips]');
+    const resetAllButton = find('[data-map-reset-all]');
     const regionButtons = all('[data-map-region-button]');
     const svgRegions = Array.from(svg.querySelectorAll('[data-map-region-button]'));
     const boundaries = new Map(all('[data-map-boundary]').map(path => [path.dataset.mapBoundary, path]));
@@ -190,6 +450,7 @@
     const emptyBox = find('[data-map-empty]');
     const emptyTitle = find('[data-map-empty-title]');
     const emptyBody = find('[data-map-empty-body]');
+    const emptyActions = find('[data-map-empty-actions]');
     const resultsTitle = find('#map-results-title');
     const officeLegend = find('[data-map-office-legend]');
     const pageSize = embedded ? 5 : 10;
@@ -201,6 +462,7 @@
     let region = explorer.dataset.region;
     let sigungu = explorer.dataset.sigungu || '';
     let topic = explorer.dataset.topic;
+    let org = explorer.dataset.org || '';
     let showing = pageSize;
     let filtered = [];
     let visiblePins = [];
@@ -235,6 +497,15 @@
     let googleCooldown;
     let googleRetryTimer;
 
+    function buttonLabel(button) {
+        return button?.dataset?.label || button?.textContent?.trim() || '';
+    }
+
+    function selectedRegionLabel() {
+        const option = regionSelect?.selectedOptions?.[0];
+        return option?.dataset?.label || option?.textContent?.trim() || '전국';
+    }
+
     function updateFullMapLinks() {
         if (!fullMapLinks.length) return;
         const target = new URL(embedShell.dataset.mapTarget, window.location.href);
@@ -242,6 +513,7 @@
         if (boundaries.has(region)) filters.set('region', region);
         if (sigungu) filters.set('sigungu', sigungu);
         if (topic && topicButtons.some(button => button.dataset.topic === topic)) filters.set('topic', topic);
+        if (org && orgButtons.some(button => button.dataset.orgFilter === org)) filters.set('org', org);
         if (visitOnly?.checked) filters.set('visit', 'confirmed');
         filters.set('view', layout.hasAttribute('data-list-view') ? 'list' : 'map');
         target.search = filters.toString();
@@ -249,14 +521,147 @@
         for (const link of fullMapLinks) link.href = target.href;
     }
 
+    function renderFilterCounts(tokens, visits) {
+        if (topicButtons.length) {
+            const topicPool = entries.filter(entry => (!visits || entry.visitConfirmed)
+                && matches(entry, tokens, region, '', org) && inSigungu(entry));
+            const countsByTopic = new Map([['', topicPool.length]]);
+            for (const entry of topicPool) {
+                for (const key of entry.topics) countsByTopic.set(key, (countsByTopic.get(key) || 0) + 1);
+            }
+            for (const button of topicButtons) {
+                const key = button.dataset.topic || '';
+                const count = countsByTopic.get(key) || 0;
+                const badge = button.querySelector?.('[data-topic-count]');
+                if (badge) badge.textContent = String(count);
+                button.toggleAttribute?.('data-empty', count === 0 && key !== topic);
+            }
+        }
+        if (orgButtons.length) {
+            const orgPool = entries.filter(entry => (!visits || entry.visitConfirmed)
+                && matches(entry, tokens, region, topic, '') && inSigungu(entry));
+            const countsByOrg = new Map([['', orgPool.length]]);
+            for (const entry of orgPool) {
+                if (entry.orgType) countsByOrg.set(entry.orgType, (countsByOrg.get(entry.orgType) || 0) + 1);
+            }
+            for (const button of orgButtons) {
+                const key = button.dataset.orgFilter || '';
+                const count = countsByOrg.get(key) || 0;
+                button.setAttribute('aria-pressed', String(key === org));
+                const badge = button.querySelector?.('[data-org-count]');
+                if (badge) badge.textContent = String(count);
+                button.toggleAttribute?.('data-empty', count === 0 && key !== org);
+            }
+        }
+        for (const item of orgLegendItems) {
+            item.classList.toggle('is-active', Boolean(org) && item.dataset.orgType === org);
+            item.classList.toggle('is-dimmed', Boolean(org) && item.dataset.orgType !== org);
+        }
+        if (extraBadge) {
+            const activeOrgButton = org ? orgButtons.find(button => button.dataset.orgFilter === org) : null;
+            const label = activeOrgButton ? buttonLabel(activeOrgButton) : '';
+            extraBadge.textContent = label;
+            extraBadge.hidden = !label;
+        }
+    }
+
+    function renderActiveFilters(rawSearch, visits, regionalCount, visibleNationalCount) {
+        if (!activeFiltersBar || !activeChips) return;
+        const chips = [];
+        const addChip = (filterKey, prefix, text, ariaLabel, orgTypeKey = '') => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'map-active-chip';
+            btn.setAttribute('data-remove-filter', filterKey);
+            btn.setAttribute('aria-label', ariaLabel);
+            if (orgTypeKey) {
+                btn.setAttribute('data-org-type', orgTypeKey);
+                const swatch = document.createElement('i');
+                swatch.className = 'map-org-swatch';
+                swatch.setAttribute('aria-hidden', 'true');
+                btn.append(swatch);
+            }
+            const labelEl = document.createElement('span');
+            labelEl.textContent = prefix ? prefix + ': ' + text : text;
+            const closeEl = document.createElement('span');
+            closeEl.className = 'map-active-chip-x';
+            closeEl.setAttribute('aria-hidden', 'true');
+            closeEl.textContent = '×';
+            btn.append(labelEl, closeEl);
+            chips.push(btn);
+        };
+        if (region) {
+            const regionName = selectedRegionLabel();
+            addChip('region', '지역', regionName, '지역 ' + regionName + ' 필터 해제');
+        }
+        if (sigungu) {
+            addChip('sigungu', '시·군·구', sigungu, '시·군·구 ' + sigungu + ' 필터 해제');
+        }
+        if (topic) {
+            const topicLabel = buttonLabel(topicButtons.find(button => button.dataset.topic === topic));
+            addChip('topic', '상황', topicLabel, '상황 ' + topicLabel + ' 필터 해제');
+        }
+        if (org) {
+            const orgLabel = buttonLabel(orgButtons.find(button => button.dataset.orgFilter === org));
+            addChip('org', '성격', orgLabel, '기관 성격 ' + orgLabel + ' 필터 해제', org);
+        }
+        if (visits) {
+            addChip('visit', '', '방문 확인만', '방문 확인만 보기 해제');
+        }
+        if (rawSearch) {
+            addChip('search', '검색', rawSearch, '검색어 ' + rawSearch + ' 지우기');
+        }
+        activeFiltersBar.hidden = chips.length === 0;
+        if (!chips.length) {
+            activeChips.replaceChildren();
+            return;
+        }
+        activeChips.replaceChildren(...chips);
+        if (activeSummary) {
+            const countText = regionalCount + '곳';
+            const summaryStrong = document.createElement('strong');
+            summaryStrong.textContent = countText;
+            const parts = [document.createTextNode('적용된 조건 ' + chips.length + '개 · 지역 ' + resultLabel + ' '), summaryStrong];
+            if (visibleNationalCount > 0) {
+                parts.push(document.createTextNode(' (전국 ' + visibleNationalCount + '곳)'));
+            }
+            activeSummary.replaceChildren(...parts);
+        }
+    }
+
+    function renderEmptyActions(tokens, rawSearch, visits) {
+        if (!emptyActions) return;
+        const recovery = buildEmptyRecoveryActions(entries, {
+            tokens,
+            region,
+            sigungu,
+            topic,
+            org,
+            visitOnly: Boolean(visits),
+            hasSearch: Boolean(rawSearch),
+        }, { regionName: selectedRegionLabel() });
+        const buttons = recovery.map((item, index) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'map-action' + (index === 0 && item.count > 0 ? ' map-action-primary' : '');
+            btn.setAttribute('data-map-relax', item.key);
+            btn.textContent = item.count > 0 ? item.label + ' (' + item.count + '곳)' : item.label;
+            return btn;
+        });
+        emptyActions.replaceChildren(...buttons);
+        emptyActions.hidden = buttons.length === 0;
+    }
+
     function render(camera = null, options = {}) {
-        const tokens = search.value.trim().split(/\s+/).map(searchKey).filter(Boolean);
+        const rawSearch = search.value.trim();
+        if (searchClear) searchClear.hidden = search.value.length === 0;
+        const tokens = parseSearchTokens(rawSearch);
         const visits = visitOnly?.checked;
-        const matchingTopics = entries.filter(entry => (!visits || entry.visitConfirmed) && matches(entry, tokens, '', topic));
+        const matchingTopics = entries.filter(entry => (!visits || entry.visitConfirmed) && matches(entry, tokens, '', topic, org));
         const regional = region ? matchingTopics.filter(entry => entry.regions.includes(region)) : matchingTopics;
         filtered = regional.filter(inSigungu);
         // Keep map grouping stable when the same results are sorted by local distance.
-        const nationalMatches = nationalEntries.filter(entry => (!visits || entry.visitConfirmed) && matches(entry, tokens, '', topic));
+        const nationalMatches = nationalEntries.filter(entry => (!visits || entry.visitConfirmed) && matches(entry, tokens, '', topic, org));
         nationalOfficeMatches = visits ? [] : nationalMatches.filter(entry => Boolean(entry.officeRegion));
         const regionalNationalOffices = nationalOfficeMatches.filter(entry => entry.officeRegion === region && inSigungu(entry));
         const regionalEntries = [...filtered, ...regionalNationalOffices];
@@ -345,6 +750,7 @@
         for (const button of topicButtons) button.setAttribute('aria-pressed', String(button.dataset.topic === topic));
         regionSelect.value = region;
         const unknownCount = renderAreas(counts, regional);
+        renderFilterCounts(tokens, visits);
         mapTitle.textContent = region
             ? svgRegions.find(button => button.dataset.mapRegionButton === region).dataset.label + (sigungu ? ' ' + sigungu : '') + ' 지도'
             : '전국 지도';
@@ -354,14 +760,16 @@
         const displayedCount = displayed.clusterActive ? displayed.items.length : filtered.length;
         find('[data-map-count]').textContent = displayedCount;
         const visibleNationalCount = national ? national.querySelectorAll('[data-entry]:not([hidden])').length : 0;
+        renderActiveFilters(rawSearch, visits, filtered.length, visibleNationalCount);
         emptyBox.hidden = displayed.clusterActive || filtered.length > 0;
         if (!emptyBox.hidden && emptyTitle && emptyBody) {
+            renderEmptyActions(tokens, rawSearch, visits);
             if (visibleNationalCount > 0) {
                 emptyTitle.textContent = '조건에 맞는 지역 ' + resultLabel + '은 없지만 전국 상담 창구 ' + visibleNationalCount + '곳이 있어요.';
-                emptyBody.textContent = '위 전국 상담 창구를 이용하거나 검색어·필터를 초기화해 보세요.';
+                emptyBody.textContent = '위 전국 상담 창구를 이용하거나 아래 버튼으로 조건을 한 가지씩 넓혀 보세요.';
             } else {
-                emptyTitle.textContent = '조건에 맞는 지역 창구가 없어요.';
-                emptyBody.textContent = '가까운 시·군·구 이름이나 기관 이름 일부로 찾아보세요.';
+                emptyTitle.textContent = '조건에 맞는 지역 ' + resultLabel + '이 없어요.';
+                emptyBody.textContent = '아래 버튼으로 조건을 넓히거나 다른 지역·상황으로 다시 찾아보세요.';
             }
         }
         if (clusterBanner) {
@@ -391,8 +799,10 @@
             }
         }
         find('[data-map-pagination]').hidden = !displayed.hasMore;
-        const scope = [regionSelect.selectedOptions[0].textContent + (sigungu ? ' ' + sigungu : ''), topicButtons.find(button => button.dataset.topic === topic).textContent];
+        const scope = [selectedRegionLabel() + (sigungu ? ' ' + sigungu : ''), buttonLabel(topicButtons.find(button => button.dataset.topic === topic))];
+        if (org) scope.push(buttonLabel(orgButtons.find(button => button.dataset.orgFilter === org)));
         if (visits) scope.push('방문 확인');
+        if (rawSearch) scope.push('검색 "' + rawSearch + '"');
         if (distances) scope.push('방문 거리순');
         if (displayed.clusterActive) scope.push('지도 묶음 ' + displayed.items.length + '곳');
         find('[data-map-scope]').textContent = scope.join(' · ');
@@ -439,10 +849,14 @@
             ? [['', '전체 ' + regional.length + '곳'], ...[...counts].sort(([a], [b]) => a.localeCompare(b, 'ko'))
                 .map(([name, count]) => [name, name + ' ' + count + '곳'])]
             : [['', region ? '구분 없음' : '시·도 먼저 선택']];
-        areaSigungu.replaceChildren(...options.map(([value, textContent]) =>
-            Object.assign(document.createElement('option'), { value, textContent })));
-        areaSigungu.disabled = !available;
-        areaSigungu.value = sigungu;
+        const sigunguSelects = topSigungu && topSigungu !== areaSigungu ? [areaSigungu, topSigungu] : [areaSigungu];
+        for (const select of sigunguSelects) {
+            if (!select) continue;
+            select.replaceChildren(...options.map(([value, textContent]) =>
+                Object.assign(document.createElement('option'), { value, textContent })));
+            select.disabled = !available;
+            select.value = sigungu;
+        }
         const note = find('[data-map-sigungu-note]');
         note.hidden = !sigungu;
         note.textContent = sigungu
@@ -1224,13 +1638,90 @@
             if (tooltipPinId === id) hidePinTooltip();
         });
     }
+    function resetAllFilters({ focusSearch = true } = {}) {
+        topic = '';
+        org = '';
+        search.value = '';
+        if (visitOnly) visitOnly.checked = false;
+        setRegion('');
+        if (focusSearch) search.focus();
+    }
+
+    // 누른 단추가 다시 그려져 사라지면 키보드 위치를 가까운 곳으로 옮깁니다.
+    function keepFocus(next) {
+        if (document.activeElement && document.activeElement !== document.body) return;
+        (next || resultsTitle)?.focus({ preventScroll: true });
+    }
+
+    function relaxFilter(key) {
+        if (key === 'search') {
+            search.value = '';
+            changeFilters();
+            search.focus();
+        } else if (key === 'visit') {
+            if (visitOnly) visitOnly.checked = false;
+            changeFilters();
+        } else if (key === 'org') {
+            org = '';
+            changeFilters();
+        } else if (key === 'topic') {
+            topic = '';
+            changeFilters();
+        } else if (key === 'sigungu') {
+            setRegion(region, null, '');
+        } else if (key === 'region') {
+            setRegion('');
+        }
+    }
+
     for (const [code, boundary] of boundaries) boundary.addEventListener('click', () => { if (!isDragging && code !== region) setRegion(code); });
     search.addEventListener('input', () => changeFilters());
+    search.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || !search.value) return;
+        event.preventDefault();
+        event.stopPropagation();
+        search.value = '';
+        changeFilters();
+        find('[data-map-announcement]').textContent = '검색어를 지웠어요.';
+        search.focus();
+    });
+    searchClear?.addEventListener('click', () => {
+        search.value = '';
+        changeFilters();
+        find('[data-map-announcement]').textContent = '검색어를 지웠어요.';
+        search.focus();
+    });
+    for (const exampleBtn of searchExamples) {
+        exampleBtn.addEventListener('click', () => {
+            search.value = exampleBtn.dataset.mapSearchExample || '';
+            changeFilters();
+            search.focus();
+        });
+    }
     regionSelect.addEventListener('change', () => setRegion(regionSelect.value));
-    areaRegion.addEventListener('change', () => setRegion(areaRegion.value));
+    if (areaRegion && areaRegion !== regionSelect) {
+        areaRegion.addEventListener('change', () => setRegion(areaRegion.value));
+    }
     areaSigungu.addEventListener('change', () => setRegion(region, null, areaSigungu.value));
+    if (topSigungu && topSigungu !== areaSigungu) {
+        topSigungu.addEventListener('change', () => setRegion(region, null, topSigungu.value));
+    }
     visitOnly?.addEventListener('change', () => changeFilters());
     for (const button of topicButtons) button.addEventListener('click', () => { topic = button.dataset.topic; changeFilters(); });
+    for (const button of orgButtons) button.addEventListener('click', () => { org = button.dataset.orgFilter || ''; changeFilters(); });
+    activeChips?.addEventListener('click', event => {
+        const chip = event.target.closest?.('[data-remove-filter]');
+        if (!chip) return;
+        relaxFilter(chip.dataset.removeFilter);
+        keepFocus(activeChips.querySelector('[data-remove-filter]'));
+    });
+    emptyActions?.addEventListener('click', event => {
+        const btn = event.target.closest?.('[data-map-relax]');
+        if (!btn) return;
+        relaxFilter(btn.dataset.mapRelax);
+        keepFocus(emptyBox.hidden ? resultsTitle : emptyActions.querySelector('[data-map-relax]'));
+    });
+    resetAllButton?.addEventListener('click', () => resetAllFilters({ focusSearch: true }));
     viewToggle.addEventListener('click', () => {
         pinChoices.hidden = true;
         const listOnly = !layout.hasAttribute('data-list-view');
@@ -1239,13 +1730,7 @@
     });
     find('[data-map-reset]').addEventListener('click', () => setRegion(''));
     refit.addEventListener('click', () => setRegion(region, null, sigungu));
-    find('[data-map-clear]').addEventListener('click', () => {
-        topic = '';
-        search.value = '';
-        if (visitOnly) visitOnly.checked = false;
-        setRegion('');
-        search.focus();
-    });
+    find('[data-map-clear]').addEventListener('click', () => resetAllFilters({ focusSearch: true }));
     find('[data-map-more]').addEventListener('click', () => {
         const firstNew = filtered[showing];
         showing += pageSize;

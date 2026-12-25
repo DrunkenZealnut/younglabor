@@ -6,6 +6,7 @@ require_once __DIR__ . '/../includes/WorkPresenter.php';
 
 $regions = laborMapRegions();
 $topics = laborMapTopics();
+$orgTypes = laborMapOrgTypes();
 $escape = 'publicEscape';
 
 $localEmbedUrl = url('map/embed');
@@ -80,6 +81,15 @@ require __DIR__ . '/../includes/header.php';
                             <option value="">모든 상황</option>
                             <?php foreach ($topics as $code => $topic): ?>
                             <option value="<?php echo $escape($code); ?>"><?php echo $escape($topic); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="test-org">기관 성격</label>
+                        <select id="test-org" data-test-org>
+                            <option value="">전체 성격</option>
+                            <?php foreach ($orgTypes as $code => $type): ?>
+                            <option value="<?php echo $escape($code); ?>"><?php echo $escape($type['label']); ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
